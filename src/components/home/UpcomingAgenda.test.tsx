@@ -25,6 +25,7 @@ const training = (overrides: Partial<TrainingSession> = {}): TrainingSession => 
 
 const tournament = (overrides: Partial<Tournament> = {}): Tournament => ({
   id: 2,
+  slug: "sydney-sand-series",
   name: "Sydney Sand Series",
   organisation: { id: 1, name: "Beach Club", acronym: "BC" } as Tournament["organisation"],
   scope: "club",
@@ -86,7 +87,7 @@ describe("UpcomingAgenda", () => {
     expect(links).toHaveLength(2);
     expect(links[0]).toHaveTextContent("Sydney Sand Series");
     expect(links[1]).toHaveTextContent("Morning passing");
-    expect(links[0]).toHaveAttribute("href", "/tournaments/2");
+    expect(links[0]).toHaveAttribute("href", "/tournaments/sydney-sand-series");
     expect(links[1]).toHaveAttribute("href", "/training/1");
   });
 

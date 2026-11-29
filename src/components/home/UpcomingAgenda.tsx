@@ -302,7 +302,7 @@ export default function UpcomingAgenda({
               return (
                 <CalendarEvent
                   key={`tournament-${item.tournament.id}-${key}`}
-                  to={`/tournaments/${item.tournament.id}`}
+                  to={`/tournaments/${item.tournament.slug}`}
                   className="home-agenda-item home-agenda-item--tournament"
                   icon={<Trophy size={14} />}
                   eyebrow="Tournament"

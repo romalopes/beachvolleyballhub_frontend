@@ -444,9 +444,9 @@ export default function App() {
                     </AuthenticatedRoute>
                   }
                 />
-                <Route path="/tournaments/:id" element={<TournamentDetail />} />
+                <Route path="/tournaments/:slug" element={<TournamentDetail />} />
                 <Route
-                  path="/tournaments/:id/edit"
+                  path="/tournaments/:slug/edit"
                   element={
                     <AuthenticatedRoute>
                       <TournamentFormPage />
@@ -592,7 +592,7 @@ export default function App() {
                   }
                 />
                 <Route
-                  path="/tournaments/:id/edit"
+                  path="/tournaments/:slug/edit"
                   element={
                     <AuthenticatedRoute>
                       <TournamentFormPage />

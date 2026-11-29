@@ -270,7 +270,7 @@ export default function TournamentsPage() {
                   <CalendarEvent
                     key={`${tournament.id}-${key}`}
                     className={`tournament-calendar-event${tournament.publication_state === "cancelled" ? " cancelled" : ""}${relationship ? ` tournament-calendar-event--${relationship}` : ""}`}
-                    onClick={() => navigate(`/tournaments/${tournament.id}`)}
+                    onClick={() => navigate(`/tournaments/${tournament.slug}`)}
                     title={tournament.name}
                     details={
                       <>

@@ -2624,6 +2624,11 @@ export interface WatchLink {
 
 export interface Tournament {
   id: number;
+  /**
+   * Stable public identifier used in URLs (`/tournaments/:slug`, issue #271).
+   * `id` remains in the payload for relationship references and legacy links.
+   */
+  slug: string;
   name: string;
   organisation: Organisation;
   scope: TournamentScope;

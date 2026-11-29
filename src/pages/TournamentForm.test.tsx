@@ -72,6 +72,7 @@ const watchLink = (overrides: Partial<WatchLink> = {}): WatchLink => ({
 
 const tournament = (overrides: Partial<Tournament> = {}): Tournament => ({
   id: 7,
+  slug: "sand-series",
   name: "Sand Series",
   organisation,
   scope: "club",

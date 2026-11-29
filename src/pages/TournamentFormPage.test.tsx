@@ -94,6 +94,7 @@ const watchLink = (overrides: Partial<any> = {}): any => ({
 
 const tournament = (overrides: Partial<Tournament> = {}): Tournament => ({
   id: 7,
+  slug: "sand-series",
   name: "Sand Series",
   organisation,
   scope: "club",
@@ -132,15 +133,15 @@ const auth = (roles: string[] = ["player"], impersonation?: AuthContextValue["im
 });
 
 function renderPage(
-  tournamentData: Tournament,
+  _tournamentData: Tournament,
   roles: string[] = ["player"],
   impersonation?: AuthContextValue["impersonation"]
 ) {
   return render(
     <AuthContext.Provider value={auth(roles, impersonation)}>
-      <MemoryRouter initialEntries={["/tournaments/7/edit"]}>
+      <MemoryRouter initialEntries={["/tournaments/sand-series/edit"]}>
         <Routes>
-          <Route path="/tournaments/:id/edit" element={<TournamentFormPage />} />
+          <Route path="/tournaments/:slug/edit" element={<TournamentFormPage />} />
         </Routes>
       </MemoryRouter>
     </AuthContext.Provider>

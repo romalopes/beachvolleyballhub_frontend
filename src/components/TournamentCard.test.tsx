@@ -6,6 +6,7 @@ import TournamentCard from "./TournamentCard";
 
 const tournament = (overrides: Partial<Tournament> = {}): Tournament => ({
   id: 1,
+  slug: "sand-series",
   name: "Sand Series",
   organisation: { id: 3, name: "Beach Club", acronym: "BC" } as Tournament["organisation"],
   scope: "club",

@@ -15,6 +15,7 @@ const mockedApi = vi.mocked(api, true);
 const auth = (user: AuthContextValue["user"] = null): AuthContextValue => ({ user, loading: false, login: vi.fn(), register: vi.fn(), resetPassword: vi.fn(), logout: vi.fn(), impersonation: { active: false, realAdmin: null }, startImpersonating: vi.fn(), stopImpersonating: vi.fn() });
 const tournament = (overrides: Partial<Tournament> = {}): Tournament => ({
   id: 1,
+  slug: "sand-series",
   name: "Sand Series",
   organisation: { id: 3, name: "Beach Club", acronym: "BC" } as Tournament["organisation"],
   scope: "club", division_scheme: "letter", publication_state: "active",

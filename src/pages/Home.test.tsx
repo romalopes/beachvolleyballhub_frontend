@@ -82,6 +82,7 @@ beforeEach(() => {
 
 const tournament = (overrides: Partial<Tournament> = {}): Tournament => ({
   id: 2,
+  slug: "future-sand-series",
   name: "Future Sand Series",
   organisation: { id: 1, name: "Beach Club", acronym: "BC" } as Tournament["organisation"],
   scope: "club",

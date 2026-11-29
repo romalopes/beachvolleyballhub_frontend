@@ -47,7 +47,7 @@ export default function TournamentList({
     <TournamentCard
       key={tournament.id}
       tournament={tournament}
-      onClick={() => navigate(`/tournaments/${tournament.id}`)}
+      onClick={() => navigate(`/tournaments/${tournament.slug}`)}
     />
   );
 

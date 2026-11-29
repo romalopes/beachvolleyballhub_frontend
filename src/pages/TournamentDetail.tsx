@@ -17,7 +17,9 @@ const ROLE_LABELS: Record<ParticipationRole, string> = {
 const DIVISION_ROLES = new Set<ParticipationRole>(["player", "coach"]);
 
 export default function TournamentDetail() {
-  const { id } = useParams<{ id: string }>();
+  // Canonical URLs address the tournament by slug (issue #271); legacy
+  // numeric URLs still resolve server-side, so either value works here.
+  const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const location = useLocation();
   const { user, impersonation } = useAuth();
@@ -28,11 +30,11 @@ export default function TournamentDetail() {
   const [mutationError, setMutationError] = useState<string | null>(null);
   const [followBusy, setFollowBusy] = useState(false);
   const loadTournament = useCallback(async () => {
-    if (!id) return;
+    if (!slug) return;
     setLoading(true);
     setError(null);
     try {
-      setTournament(await api.tournament(id));
+      setTournament(await api.tournament(slug));
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Failed to load tournament.",
@@ -40,7 +42,7 @@ export default function TournamentDetail() {
     } finally {
       setLoading(false);
     }
-  }, [id]);
+  }, [slug]);
   // The watching-list bookmark. Following returns the refreshed payload;
   // unfollowing returns no body, so the local flag flips instead.
   const toggleFollow = useCallback(async () => {
@@ -124,7 +126,7 @@ export default function TournamentDetail() {
               {canEdit && (
                 <button
                   className="admin-btn"
-                  onClick={() => navigate(`/tournaments/${tournament.id}/edit`)}
+                  onClick={() => navigate(`/tournaments/${tournament.slug}/edit`)}
                 >
                   Edit
                 </button>

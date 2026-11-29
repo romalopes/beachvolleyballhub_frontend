@@ -7,22 +7,24 @@ import SettingsLayout from "../components/settings/SettingsLayout";
 import TournamentForm from "./TournamentForm";
 
 export default function TournamentFormPage() {
-  const { id } = useParams<{ id: string }>();
+  // The edit route addresses the tournament by slug (issue #271); the API
+  // still resolves legacy numeric ids, so either value works.
+  const { slug } = useParams<{ slug: string }>();
   const { user } = useAuth();
   const navigate = useNavigate();
-  const isNew = !id;
+  const isNew = !slug;
   const [initial, setInitial] = useState<Tournament | null>(null);
   const [loading, setLoading] = useState(!isNew);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (isNew || !id) return;
+    if (isNew || !slug) return;
     api
-      .tournament(Number(id))
+      .tournament(slug)
       .then(setInitial)
       .catch((e: Error) => setError(e.message))
       .finally(() => setLoading(false));
-  }, [id, isNew]);
+  }, [slug, isNew]);
 
   // Only organisation owner/administrators (plus real admins) may create or edit
   // tournaments. The server enforces this, but we also gate the page to avoid
@@ -101,13 +103,13 @@ export default function TournamentFormPage() {
         </div>
       ) : (
         <TournamentForm
-          key={isNew ? "new" : (initial?.id ?? id)}
+          key={isNew ? "new" : (initial?.id ?? slug)}
           initial={isNew ? null : initial}
           onCancel={() => navigate(backTo)}
           onSuccess={(saved) =>
             // Land on the detail page so the freshly-saved tournament (and its
             // info) is immediately visible — same convention as DrillFormPage.
-            navigate(`/tournaments/${saved.id}`)
+            navigate(`/tournaments/${saved.slug}`)
           }
         />
       )}
