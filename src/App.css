@@ -8710,6 +8710,64 @@
 .organisations-page .admin-success {
   margin: 0;
 }
+/* Edit form mirrors the create form's two-column grid, so editing an
+   organisation reads as the same form the creator filled in. Textareas and
+   the join-policy toggle span both columns; everything else pairs up. */
+.organisations-edit-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 1.25rem;
+}
+
+.organisations-edit-form .form-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.organisations-edit-form .form-row > label:not(.organisations-approval-toggle) {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.organisations-edit-form .form-row:has(textarea),
+.organisations-edit-form .form-row:has(.organisations-approval-toggle),
+.organisations-edit-form .form-error,
+.organisations-edit-form .form-actions {
+  grid-column: 1 / -1;
+}
+
+/* The join-policy toggle reads as a settings card inside the form. */
+.organisations-edit-form .organisations-approval-toggle {
+  padding: 0.875rem 1rem;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+}
+
+.organisations-edit-form .form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+@media (max-width: 640px) {
+  .organisations-edit-form {
+    grid-template-columns: 1fr;
+  }
+
+  .organisations-edit-form .form-actions {
+    flex-direction: column-reverse;
+  }
+
+  .organisations-edit-form .form-actions .admin-btn {
+    width: 100%;
+  }
+}
+
 
 .organisations-archived-toggle {
   display: inline-flex;
@@ -9192,6 +9250,13 @@
   margin-bottom: 0.5rem;
 }
 
+.organisations-roster-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
 .organisations-roster-head h3 {
   display: flex;
   align-items: center;
@@ -9266,6 +9331,27 @@
   border-radius: var(--radius-sm, 4px);
   background: var(--amber-50);
   color: var(--amber-600);
+}
+
+/* Join-policy pill in the details list — same visual language as the roster
+   status tag, but with per-policy colours (open = green, approval = amber). */
+.organisation-join-policy {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.organisation-join-policy-open {
+  background: #e8f5e9;
+  color: #2e7d32;
+}
+
+.organisation-join-policy-approval {
+  background: var(--amber-50);
+  color: var(--amber-700);
 }
 
 .organisations-roster-role {

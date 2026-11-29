@@ -93,7 +93,7 @@ describe("TournamentDetail", () => {
   });
 
   it("shows Edit button when organisation.can_edit is true", async () => {
-    mockedApi.tournament.mockResolvedValue(tournament({ organisation: { id: 2, name: "Beach Club", acronym: "BC", can_edit: true } }));
+    mockedApi.tournament.mockResolvedValue(tournament({ organisation: { id: 2, name: "Beach Club", acronym: "BC", can_edit: true } as Tournament["organisation"] }));
     renderPage({ id: 1, name: "Org Admin", email_address: "orgadmin@example.com", roles: ["player"], account_id: 999 });
     await screen.findByText("Sand Series");
     expect(screen.getByRole("button", { name: /edit/i })).toBeInTheDocument();

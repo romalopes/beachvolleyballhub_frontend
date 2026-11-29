@@ -28,7 +28,10 @@ const ORGANISATION_TYPES: Array<{ value: OrganisationType; label: string }> = [
   { value: "other", label: "Other" },
 ];
 
-const MEMBERSHIP_ROLES: Array<{ value: OrganisationMembershipRole; label: string }> = [
+const MEMBERSHIP_ROLES: Array<{
+  value: OrganisationMembershipRole;
+  label: string;
+}> = [
   { value: "owner", label: "Owner" },
   { value: "administrator", label: "Administrator" },
   { value: "coach", label: "Coach" },
@@ -46,7 +49,8 @@ const MAX_LOGO_BYTES = 10 * 1024 * 1024;
  * server normalises new saves, but this keeps older bare values linkable.
  */
 function websiteHref(website: string): string {
-  return /^[a-z][a-z0-9+.-]*:\/\//i.test(website) || /^(mailto|tel):/i.test(website)
+  return /^[a-z][a-z0-9+.-]*:\/\//i.test(website) ||
+    /^(mailto|tel):/i.test(website)
     ? website
     : `https://${website}`;
 }
@@ -63,8 +67,12 @@ export default function OrganisationDetail() {
   const [busy, setBusy] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const canCreateGroups = Boolean(
-    user?.roles?.some((role) =>
-      role === "player" || role === "coach" || role === "curator" || role === "admin"
+    user?.roles?.some(
+      (role) =>
+        role === "player" ||
+        role === "coach" ||
+        role === "curator" ||
+        role === "admin",
     ),
   );
 
@@ -86,7 +94,11 @@ export default function OrganisationDetail() {
       setGroups(groupsRes.data);
       setError(null);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Failed to load organisation.");
+      setError(
+        reason instanceof Error
+          ? reason.message
+          : "Failed to load organisation.",
+      );
     }
   }, [id, user]);
 
@@ -102,8 +114,12 @@ export default function OrganisationDetail() {
 
   const saveOrganisation = (saved: Organisation) => {
     setOrganisation(saved);
-    setOrganisations((current) => [saved, ...current.filter((org) => org.id !== saved.id)]);
-    if (id !== saved.slug) navigate(`/organisations/${saved.slug}`, { replace: true });
+    setOrganisations((current) => [
+      saved,
+      ...current.filter((org) => org.id !== saved.id),
+    ]);
+    if (id !== saved.slug)
+      navigate(`/organisations/${saved.slug}`, { replace: true });
   };
 
   const uploadLogo = async (file: File) => {
@@ -125,7 +141,11 @@ export default function OrganisationDetail() {
       saveOrganisation(saved);
       setNotice(`Logo updated for ${organisation.name}.`);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "The logo could not be uploaded.");
+      setError(
+        reason instanceof Error
+          ? reason.message
+          : "The logo could not be uploaded.",
+      );
     } finally {
       setBusy(null);
     }
@@ -137,13 +157,20 @@ export default function OrganisationDetail() {
     setError(null);
     setNotice(null);
     try {
-      const saved = organisation.status === "archived"
-        ? await api.restoreOrganisation(organisation.id)
-        : await api.archiveOrganisation(organisation.id);
+      const saved =
+        organisation.status === "archived"
+          ? await api.restoreOrganisation(organisation.id)
+          : await api.archiveOrganisation(organisation.id);
       saveOrganisation(saved);
-      setNotice(`${saved.name} ${saved.status === "archived" ? "archived" : "restored"}.`);
+      setNotice(
+        `${saved.name} ${saved.status === "archived" ? "archived" : "restored"}.`,
+      );
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "The action could not be completed.");
+      setError(
+        reason instanceof Error
+          ? reason.message
+          : "The action could not be completed.",
+      );
     } finally {
       setBusy(null);
     }
@@ -151,7 +178,12 @@ export default function OrganisationDetail() {
 
   const deleteOrganisation = async () => {
     if (!organisation) return;
-    if (!window.confirm(`Delete ${organisation.name} permanently? This cannot be undone.`)) return;
+    if (
+      !window.confirm(
+        `Delete ${organisation.name} permanently? This cannot be undone.`,
+      )
+    )
+      return;
     setBusy("delete");
     setError(null);
     setNotice(null);
@@ -159,13 +191,21 @@ export default function OrganisationDetail() {
       await api.deleteOrganisation(organisation.id);
       navigate("/organisations", { replace: true });
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "The organisation could not be deleted.");
+      setError(
+        reason instanceof Error
+          ? reason.message
+          : "The organisation could not be deleted.",
+      );
       setBusy(null);
     }
   };
 
   if (error && !organisation) {
-    return <div className="page"><div className="auth-flash auth-flash-error">{error}</div></div>;
+    return (
+      <div className="page">
+        <div className="auth-flash auth-flash-error">{error}</div>
+      </div>
+    );
   }
 
   if (!organisation) return <div className="loading">Loading…</div>;
@@ -175,15 +215,26 @@ export default function OrganisationDetail() {
       <header className="page-header organisation-detail-header">
         <div className="organisation-detail-title">
           {organisation.logo_url ? (
-            <img className="organisations-logo" src={organisation.logo_url} alt="" />
+            <img
+              className="organisations-logo"
+              src={organisation.logo_url}
+              alt=""
+            />
           ) : (
-            <span className="organisations-logo organisations-logo-fallback" aria-hidden="true">
-              {organisation.acronym ?? organisation.name.slice(0, 2).toUpperCase()}
+            <span
+              className="organisations-logo organisations-logo-fallback"
+              aria-hidden="true"
+            >
+              {organisation.acronym ??
+                organisation.name.slice(0, 2).toUpperCase()}
             </span>
           )}
           <div>
             <h1>{organisation.name}</h1>
-            <p>{organisation.description || organisation.organisation_type.replaceAll("_", " ")}</p>
+            <p>
+              {organisation.description ||
+                organisation.organisation_type.replaceAll("_", " ")}
+            </p>
             {organisation.website && (
               <a
                 href={websiteHref(organisation.website)}
@@ -196,18 +247,34 @@ export default function OrganisationDetail() {
             )}
           </div>
         </div>
-        <Link className="admin-btn" to="/organisations">Back to organisations</Link>
+        <Link className="admin-btn" to="/organisations">
+          Back to organisations
+        </Link>
       </header>
 
-      {error && <div className="admin-error" role="alert"><AlertCircle size={16} /> <span>{error}</span></div>}
-      {notice && !error && <p className="admin-success" role="status">{notice}</p>}
+      {error && (
+        <div className="admin-error" role="alert">
+          <AlertCircle size={16} /> <span>{error}</span>
+        </div>
+      )}
+      {notice && !error && (
+        <p className="admin-success" role="status">
+          {notice}
+        </p>
+      )}
 
       <section className="detail-section">
         <div className="organisations-detail-section-head">
           <h2>Details</h2>
           <div className="organisations-row-actions">
             {organisation.can_edit && !editing && (
-              <button type="button" className="admin-btn" onClick={() => setEditing(true)}>Edit</button>
+              <button
+                type="button"
+                className="admin-btn"
+                onClick={() => setEditing(true)}
+              >
+                Edit
+              </button>
             )}
             {organisation.can_edit && (
               <label className="organisations-logo-upload">
@@ -242,39 +309,102 @@ export default function OrganisationDetail() {
           />
         ) : (
           <dl className="identity-context">
-            <dt>Type</dt><dd>{organisation.organisation_type.replaceAll("_", " ")}</dd>
-            <dt>Status</dt><dd>{organisation.status_label}</dd>
-            <dt>Slug</dt><dd><code>{organisation.slug}</code></dd>
-            {organisation.acronym && <><dt>Acronym</dt><dd>{organisation.acronym}</dd></>}
-            {organisation.website && <><dt>Website</dt><dd><a href={websiteHref(organisation.website)} target="_blank" rel="noopener noreferrer" className="identity-link">{organisation.website}</a></dd></>}
-            {organisation.parent_organisation && <><dt>Parent organisation</dt><dd><Link className="identity-link" to={`/organisations/${organisation.parent_organisation.slug}`}>{organisation.parent_organisation.name}</Link></dd></>}
-            <dt>Children</dt><dd>{organisation.child_count}</dd>
+            <dt>Type</dt>
+            <dd>{organisation.organisation_type.replaceAll("_", " ")}</dd>
+            <dt>Status</dt>
+            <dd>{organisation.status_label}</dd>
+            <dt>Joining</dt>
+            <dd>
+              <span
+                className={`organisation-join-policy ${
+                  organisation.requires_approval
+                    ? "organisation-join-policy-approval"
+                    : "organisation-join-policy-open"
+                }`}
+              >
+                {organisation.requires_approval
+                  ? "Approval required"
+                  : "Open to new members"}
+              </span>
+            </dd>
+            <dt>Slug</dt>
+            <dd>
+              <code>{organisation.slug}</code>
+            </dd>
+            {organisation.acronym && (
+              <>
+                <dt>Acronym</dt>
+                <dd>{organisation.acronym}</dd>
+              </>
+            )}
+            {organisation.website && (
+              <>
+                <dt>Website</dt>
+                <dd>
+                  <a
+                    href={websiteHref(organisation.website)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="identity-link"
+                  >
+                    {organisation.website}
+                  </a>
+                </dd>
+              </>
+            )}
+            {organisation.parent_organisation && (
+              <>
+                <dt>Parent organisation</dt>
+                <dd>
+                  <Link
+                    className="identity-link"
+                    to={`/organisations/${organisation.parent_organisation.slug}`}
+                  >
+                    {organisation.parent_organisation.name}
+                  </Link>
+                </dd>
+              </>
+            )}
+            <dt>Children</dt>
+            <dd>{organisation.child_count}</dd>
           </dl>
         )}
-      </section>
-
-      <section className="detail-section">
-        <h2>Lifecycle</h2>
         <div className="form-actions">
           {organisation.can_edit && (
-            <button type="button" className="admin-btn" onClick={archiveOrRestore} disabled={busy === "archive"}>
+            <button
+              type="button"
+              className="admin-btn"
+              onClick={archiveOrRestore}
+              disabled={busy === "archive"}
+            >
               {organisation.status === "archived" ? "Restore" : "Archive"}
             </button>
           )}
           {organisation.can_delete && (
-            <button type="button" className="admin-btn admin-btn-danger" onClick={deleteOrganisation} disabled={busy === "delete"}>
+            <button
+              type="button"
+              className="admin-btn admin-btn-danger"
+              onClick={deleteOrganisation}
+              disabled={busy === "delete"}
+            >
               <Trash2 size={14} /> Delete permanently
             </button>
           )}
-          {!organisation.can_edit && !organisation.can_delete && <p>You do not have management rights for this organisation.</p>}
+          {!organisation.can_edit && !organisation.can_delete && (
+            <p>You do not have management rights for this organisation.</p>
+          )}
         </div>
       </section>
 
-      {(groups.length > 0 || (canCreateGroups && organisation.status === "active")) && (
+      {(groups.length > 0 ||
+        (canCreateGroups && organisation.status === "active")) && (
         <section className="detail-section">
           <div className="organisations-detail-section-head">
             <h2>Groups</h2>
-            <Link className="admin-btn" to={`/groups?organisation_id=${organisation.id}`}>
+            <Link
+              className="admin-btn"
+              to={`/groups?organisation_id=${organisation.id}`}
+            >
               View all groups
             </Link>
           </div>
@@ -282,7 +412,10 @@ export default function OrganisationDetail() {
             <GroupCreationCard
               organisation={organisation}
               onCreated={(created) => {
-                setGroups((current) => [created, ...current.filter((group) => group.id !== created.id)]);
+                setGroups((current) => [
+                  created,
+                  ...current.filter((group) => group.id !== created.id),
+                ]);
                 setError(null);
                 setNotice(`${created.name} created.`);
               }}
@@ -296,14 +429,17 @@ export default function OrganisationDetail() {
                     {group.name}
                   </Link>
                   <span className="organisations-roster-meta">
-                    {group.player_count} player{group.player_count !== 1 ? "s" : ""} · {group.visibility}
+                    {group.player_count} player
+                    {group.player_count !== 1 ? "s" : ""} · {group.visibility}
                     {group.status === "archived" && " · archived"}
                   </span>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="organisation-groups-empty">No groups have been created for this organisation yet.</p>
+            <p className="organisation-groups-empty">
+              No groups have been created for this organisation yet.
+            </p>
           )}
         </section>
       )}
@@ -364,7 +500,9 @@ function GroupCreationCard({
       setVisibility("shared");
       setRequiresApproval(false);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Failed to create group.");
+      setError(
+        reason instanceof Error ? reason.message : "Failed to create group.",
+      );
     } finally {
       setBusy(false);
     }
@@ -373,14 +511,23 @@ function GroupCreationCard({
   return (
     <form className="organisation-group-create-card" onSubmit={submit}>
       <div className="organisation-group-create-copy">
-        <span className="organisation-group-create-icon" aria-hidden="true"><UsersRound size={18} /></span>
+        <span className="organisation-group-create-icon" aria-hidden="true">
+          <UsersRound size={18} />
+        </span>
         <div>
           <h3>Create a group</h3>
-          <p>Build a reusable roster for training sessions, assessments and analysis.</p>
+          <p>
+            Build a reusable roster for training sessions, assessments and
+            analysis.
+          </p>
         </div>
       </div>
 
-      {error && <p className="form-error organisation-group-create-error" role="alert">{error}</p>}
+      {error && (
+        <p className="form-error organisation-group-create-error" role="alert">
+          {error}
+        </p>
+      )}
 
       <div className="organisation-group-create-fields">
         <div className="form-row">
@@ -400,7 +547,9 @@ function GroupCreationCard({
           <select
             id="organisation-group-visibility"
             value={visibility}
-            onChange={(event) => setVisibility(event.target.value as GroupVisibility)}
+            onChange={(event) =>
+              setVisibility(event.target.value as GroupVisibility)
+            }
             disabled={busy}
           >
             <option value="shared">Shared</option>
@@ -420,7 +569,10 @@ function GroupCreationCard({
         </div>
       </div>
 
-      <label className="organisations-approval-toggle organisation-group-approval" htmlFor="organisation-group-requires-approval">
+      <label
+        className="organisations-approval-toggle organisation-group-approval"
+        htmlFor="organisation-group-requires-approval"
+      >
         <input
           id="organisation-group-requires-approval"
           type="checkbox"
@@ -430,13 +582,19 @@ function GroupCreationCard({
         />
         <span>
           Require approval for new members
-          <small>Self-service join requests will remain pending until approved.</small>
+          <small>
+            Self-service join requests will remain pending until approved.
+          </small>
         </span>
       </label>
 
       <div className="organisation-group-create-actions">
         <small>The group will belong to {organisation.name}.</small>
-        <button type="submit" className="btn-primary" disabled={busy || !name.trim()}>
+        <button
+          type="submit"
+          className="btn-primary"
+          disabled={busy || !name.trim()}
+        >
           <Plus size={16} /> {busy ? "Creating…" : "Create group"}
         </button>
       </div>
@@ -458,14 +616,26 @@ function OrganisationEditForm({
   const [name, setName] = useState(organisation.name);
   const [slug, setSlug] = useState(organisation.slug);
   const [acronym, setAcronym] = useState(organisation.acronym ?? "");
-  const [type, setType] = useState<OrganisationType>(organisation.organisation_type);
-  const [description, setDescription] = useState(organisation.description ?? "");
+  const [type, setType] = useState<OrganisationType>(
+    organisation.organisation_type,
+  );
+  const [description, setDescription] = useState(
+    organisation.description ?? "",
+  );
   const [website, setWebsite] = useState(organisation.website ?? "");
-  const [parentId, setParentId] = useState<number | null>(organisation.parent_organisation_id);
+  const [parentId, setParentId] = useState<number | null>(
+    organisation.parent_organisation_id,
+  );
+  const [requiresApproval, setRequiresApproval] = useState(
+    organisation.requires_approval,
+  );
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const candidates = useMemo(() => parentCandidates(organisations, organisation.id), [organisations, organisation.id]);
+  const candidates = useMemo(
+    () => parentCandidates(organisations, organisation.id),
+    [organisations, organisation.id],
+  );
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -488,10 +658,15 @@ function OrganisationEditForm({
         description: description.trim() || null,
         website: website.trim() || null,
         parent_organisation_id: parentId,
+        requires_approval: requiresApproval,
       });
       onSaved(saved);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Failed to update organisation.");
+      setError(
+        reason instanceof Error
+          ? reason.message
+          : "Failed to update organisation.",
+      );
     } finally {
       setBusy(false);
     }
@@ -499,15 +674,132 @@ function OrganisationEditForm({
 
   return (
     <form className="organisations-edit-form" onSubmit={handleSubmit}>
-      {error && <p className="form-error" role="alert">{error}</p>}
-      <div className="form-row"><label htmlFor="org-name">Name</label><input id="org-name" value={name} onChange={(e) => setName(e.target.value)} disabled={busy} required /></div>
-      <div className="form-row"><label htmlFor="org-slug">Slug</label><input id="org-slug" value={slug} onChange={(e) => setSlug(e.target.value)} disabled={busy} required /><p className="field-hint">Used in the organisation URL.</p></div>
-      <div className="form-row"><label htmlFor="org-acronym">Acronym</label><input id="org-acronym" value={acronym} onChange={(e) => setAcronym(e.target.value)} disabled={busy} /></div>
-      <div className="form-row"><label htmlFor="org-type">Type</label><select id="org-type" value={type} onChange={(e) => setType(e.target.value as OrganisationType)} disabled={busy}>{ORGANISATION_TYPES.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></div>
-      <div className="form-row"><label htmlFor="org-description">Description</label><textarea id="org-description" value={description} rows={3} onChange={(e) => setDescription(e.target.value)} disabled={busy} /></div>
-      <div className="form-row"><label htmlFor="org-website">Website</label><input id="org-website" value={website} onChange={(e) => setWebsite(e.target.value)} disabled={busy} /></div>
-      <div className="form-row"><label htmlFor="org-parent">Parent organisation</label><select id="org-parent" value={parentId ?? ""} onChange={(e) => setParentId(e.target.value ? Number(e.target.value) : null)} disabled={busy}><option value="">— No parent (top level) —</option>{candidates.map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.name}</option>)}</select></div>
-      <div className="form-actions"><button type="button" className="admin-btn" onClick={onCancel} disabled={busy}>Cancel</button><button type="submit" className="admin-btn admin-btn-primary" disabled={busy}>{busy ? "Saving…" : "Save changes"}</button></div>
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="form-row">
+        <label htmlFor="org-name">Name</label>
+        <input
+          id="org-name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          disabled={busy}
+          required
+        />
+      </div>
+      <div className="form-row">
+        <label htmlFor="org-slug">Slug</label>
+        <input
+          id="org-slug"
+          value={slug}
+          onChange={(e) => setSlug(e.target.value)}
+          disabled={busy}
+          required
+        />
+        <p className="field-hint">Used in the organisation URL.</p>
+      </div>
+      <div className="form-row">
+        <label htmlFor="org-acronym">Acronym</label>
+        <input
+          id="org-acronym"
+          value={acronym}
+          onChange={(e) => setAcronym(e.target.value)}
+          disabled={busy}
+        />
+      </div>
+      <div className="form-row">
+        <label htmlFor="org-type">Type</label>
+        <select
+          id="org-type"
+          value={type}
+          onChange={(e) => setType(e.target.value as OrganisationType)}
+          disabled={busy}
+        >
+          {ORGANISATION_TYPES.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="form-row">
+        <label htmlFor="org-description">Description</label>
+        <textarea
+          id="org-description"
+          value={description}
+          rows={3}
+          onChange={(e) => setDescription(e.target.value)}
+          disabled={busy}
+        />
+      </div>
+      <div className="form-row">
+        <label htmlFor="org-website">Website</label>
+        <input
+          id="org-website"
+          value={website}
+          onChange={(e) => setWebsite(e.target.value)}
+          disabled={busy}
+        />
+      </div>
+      <div className="form-row">
+        <label htmlFor="org-parent">Parent organisation</label>
+        <select
+          id="org-parent"
+          value={parentId ?? ""}
+          onChange={(e) =>
+            setParentId(e.target.value ? Number(e.target.value) : null)
+          }
+          disabled={busy}
+        >
+          <option value="">— No parent (top level) —</option>
+          {candidates.map((candidate) => (
+            <option key={candidate.id} value={candidate.id}>
+              {candidate.name}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="form-row">
+        <label
+          className="organisations-approval-toggle"
+          htmlFor="org-requires-approval"
+        >
+          <input
+            id="org-requires-approval"
+            type="checkbox"
+            checked={requiresApproval}
+            onChange={(event) => setRequiresApproval(event.target.checked)}
+            disabled={busy}
+          />
+          <span>
+            Require approval for new members
+            <small>
+              New membership requests will remain pending until an officer
+              approves them. When off, self-service joins are active
+              immediately.
+            </small>
+          </span>
+        </label>
+      </div>
+      <div className="form-actions">
+        <button
+          type="button"
+          className="admin-btn"
+          onClick={onCancel}
+          disabled={busy}
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          className="admin-btn admin-btn-primary"
+          disabled={busy}
+        >
+          {busy ? "Saving…" : "Save changes"}
+        </button>
+      </div>
     </form>
   );
 }
@@ -518,6 +810,45 @@ function OrganisationRoster({ organisation }: { organisation: Organisation }) {
   const [notice, setNotice] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [showAdd, setShowAdd] = useState(false);
+  const { user } = useAuth();
+  const [joining, setJoining] = useState(false);
+
+  // The caller's own seat, if any. A `pending` row already counts as having
+  // asked for a seat, so it hides the join button the same way an active one
+  // does (the API would answer 409 anyway).
+  const myMembership = user?.account_id
+    ? memberships.find(
+        (membership) =>
+          membership.account_id === user.account_id &&
+          (membership.status === "active" || membership.status === "pending"),
+      )
+    : undefined;
+
+  const join = async () => {
+    setJoining(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const { membership } = await api.joinOrganisation(organisation.id);
+      setMemberships((current) => [
+        membership,
+        ...current.filter((item) => item.id !== membership.id),
+      ]);
+      setNotice(
+        membership.status === "pending"
+          ? "Your request is awaiting approval."
+          : `You joined ${organisation.name}.`,
+      );
+    } catch (reason) {
+      setError(
+        reason instanceof Error
+          ? reason.message
+          : "Failed to join organisation.",
+      );
+    } finally {
+      setJoining(false);
+    }
+  };
 
   const load = useCallback(async () => {
     try {
@@ -525,7 +856,9 @@ function OrganisationRoster({ organisation }: { organisation: Organisation }) {
       setMemberships(result.data);
       setError(null);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Failed to load roster.");
+      setError(
+        reason instanceof Error ? reason.message : "Failed to load roster.",
+      );
     }
   }, [organisation.id]);
 
@@ -533,46 +866,79 @@ function OrganisationRoster({ organisation }: { organisation: Organisation }) {
     Promise.resolve().then(load);
   }, [load]);
 
-  const changeRole = async (membership: OrganisationMembership, role: OrganisationMembershipRole) => {
+  const changeRole = async (
+    membership: OrganisationMembership,
+    role: OrganisationMembershipRole,
+  ) => {
     setBusyId(membership.id);
     setError(null);
     setNotice(null);
     try {
-      const saved = await api.updateOrganisationMembership(organisation.id, membership.id, { role });
-      setMemberships((current) => current.map((item) => item.id === saved.id ? saved : item));
+      const saved = await api.updateOrganisationMembership(
+        organisation.id,
+        membership.id,
+        { role },
+      );
+      setMemberships((current) =>
+        current.map((item) => (item.id === saved.id ? saved : item)),
+      );
       setNotice(`${saved.person_name ?? "Member"} is now ${saved.role_label}.`);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Failed to update member.");
+      setError(
+        reason instanceof Error ? reason.message : "Failed to update member.",
+      );
     } finally {
       setBusyId(null);
     }
   };
 
   const remove = async (membership: OrganisationMembership) => {
-    if (!window.confirm(`Remove ${membership.person_name ?? "this member"} from ${organisation.name}?`)) return;
+    if (
+      !window.confirm(
+        `Remove ${membership.person_name ?? "this member"} from ${organisation.name}?`,
+      )
+    )
+      return;
     setBusyId(membership.id);
     setError(null);
     setNotice(null);
     try {
-      const result = await api.endOrganisationMembership(organisation.id, membership.id);
+      const result = await api.endOrganisationMembership(
+        organisation.id,
+        membership.id,
+      );
       if (result.removed) {
-        setMemberships((current) => current.filter((item) => item.id !== membership.id));
-        setNotice(`Invitation to ${membership.person_name ?? "member"} withdrawn.`);
+        setMemberships((current) =>
+          current.filter((item) => item.id !== membership.id),
+        );
+        setNotice(
+          `Invitation to ${membership.person_name ?? "member"} withdrawn.`,
+        );
       } else if (result.membership) {
         const saved = result.membership;
-        setMemberships((current) => current.map((item) => item.id === saved.id ? saved : item));
-        setNotice(`${result.membership.person_name ?? "Member"} removed from active roster.`);
+        setMemberships((current) =>
+          current.map((item) => (item.id === saved.id ? saved : item)),
+        );
+        setNotice(
+          `${result.membership.person_name ?? "Member"} removed from active roster.`,
+        );
       }
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Failed to remove member.");
+      setError(
+        reason instanceof Error ? reason.message : "Failed to remove member.",
+      );
     } finally {
       setBusyId(null);
     }
   };
 
-
   const addFormerMember = async (membership: OrganisationMembership) => {
-    if (!window.confirm(`Add ${membership.person_name ?? "this member"} back to ${organisation.name}?`)) return;
+    if (
+      !window.confirm(
+        `Add ${membership.person_name ?? "this member"} back to ${organisation.name}?`,
+      )
+    )
+      return;
     setBusyId(membership.id);
     setError(null);
     setNotice(null);
@@ -580,55 +946,173 @@ function OrganisationRoster({ organisation }: { organisation: Organisation }) {
       const savedMembership = await api.updateOrganisationMembership(
         organisation.id,
         membership.id,
-        { status: "active" }
+        { status: "active" },
       );
-      setMemberships((current) => current.map((item) => item.id === savedMembership.id ? savedMembership : item));
-      setNotice(`${savedMembership.person_name ?? "Member"} added back to the roster.`);
+      setMemberships((current) =>
+        current.map((item) =>
+          item.id === savedMembership.id ? savedMembership : item,
+        ),
+      );
+      setNotice(
+        `${savedMembership.person_name ?? "Member"} added back to the roster.`,
+      );
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Failed to add member back.");
+      setError(
+        reason instanceof Error ? reason.message : "Failed to add member back.",
+      );
     } finally {
       setBusyId(null);
     }
   };
-  const review = async (membership: OrganisationMembership, decision: "approve" | "reject") => {
+  const review = async (
+    membership: OrganisationMembership,
+    decision: "approve" | "reject",
+  ) => {
     setBusyId(membership.id);
     setError(null);
     setNotice(null);
     try {
       if (decision === "approve") {
-        const { membership: saved } = await api.approveOrganisationMembership(organisation.id, membership.id);
-        setMemberships((current) => current.map((item) => item.id === saved.id ? saved : item));
+        const { membership: saved } = await api.approveOrganisationMembership(
+          organisation.id,
+          membership.id,
+        );
+        setMemberships((current) =>
+          current.map((item) => (item.id === saved.id ? saved : item)),
+        );
         setNotice(`${saved.person_name ?? "Member"} approved.`);
       } else {
         await api.rejectOrganisationMembership(organisation.id, membership.id);
-        setMemberships((current) => current.filter((item) => item.id !== membership.id));
+        setMemberships((current) =>
+          current.filter((item) => item.id !== membership.id),
+        );
         setNotice(`${membership.person_name ?? "Member"}'s request rejected.`);
       }
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : `Failed to ${decision} request.`);
+      setError(
+        reason instanceof Error
+          ? reason.message
+          : `Failed to ${decision} request.`,
+      );
     } finally {
       setBusyId(null);
     }
   };
 
-  const pending = memberships.filter((membership) => membership.status === "pending");
-  const active = memberships.filter((membership) => membership.status === "active");
-  const suspended = memberships.filter((membership) => membership.status === "suspended");
-  const former = memberships.filter((membership) => membership.status === "ended");
+  const pending = memberships.filter(
+    (membership) => membership.status === "pending",
+  );
+  const active = memberships.filter(
+    (membership) => membership.status === "active",
+  );
+  const suspended = memberships.filter(
+    (membership) => membership.status === "suspended",
+  );
+  const former = memberships.filter(
+    (membership) => membership.status === "ended",
+  );
 
   return (
     <section className="detail-section organisations-roster-detail">
       <div className="organisations-roster-head">
-        <h2><UsersRound size={18} /> Members</h2>
-        {organisation.can_manage_members && <button type="button" className="admin-btn" onClick={() => setShowAdd((value) => !value)}>{showAdd ? "Cancel adding" : "Add someone"}</button>}
+        <h2>
+          <UsersRound size={18} /> Members
+        </h2>
+        <div className="organisations-roster-head-actions">
+          {user && !myMembership && (
+            <button
+              type="button"
+              className="admin-btn admin-btn-primary"
+              disabled={joining}
+              onClick={() => void join()}
+            >
+              {joining
+                ? organisation.requires_approval
+                  ? "Sending request…"
+                  : "Joining…"
+                : organisation.requires_approval
+                  ? "Request to join"
+                  : "Join Organisation"}
+            </button>
+          )}
+          {organisation.can_manage_members && (
+            <button
+              type="button"
+              className="admin-btn"
+              onClick={() => setShowAdd((value) => !value)}
+            >
+              {showAdd ? "Cancel adding" : "Add someone"}
+            </button>
+          )}
+        </div>
       </div>
-      {error && <p className="form-error" role="alert">{error}</p>}
-      {notice && !error && <p className="admin-success" role="status">{notice}</p>}
-      {showAdd && organisation.can_manage_members && <AddMemberForm organisation={organisation} memberships={memberships} onAdded={(membership) => { setMemberships((current) => [membership, ...current.filter((item) => item.id !== membership.id)]); setShowAdd(false); setNotice(`${membership.person_name ?? "Member"} added to the roster.`); }} onError={setError} />}
-      {pending.length > 0 && <RosterGroup title={`Pending requests (${pending.length})`} memberships={pending} canManage={false} canApprove={organisation.can_approve_members} busyId={busyId} onRoleChange={changeRole} onRemove={remove} onReview={review} />}
-      {suspended.length > 0 && <RosterGroup title={`Suspended members (${suspended.length})`} memberships={suspended} canManage={organisation.can_manage_members} busyId={busyId} onRoleChange={changeRole} onRemove={remove} />}
-      <RosterGroup title={`Active members (${active.length})`} memberships={active} canManage={organisation.can_manage_members} busyId={busyId} onRoleChange={changeRole} onRemove={remove} />
-      {former.length > 0 && <RosterGroup title={`Former members (${former.length})`} memberships={former} canManage={organisation.can_manage_members} busyId={busyId} onRoleChange={changeRole} onAdd={addFormerMember} />}
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
+      {notice && !error && (
+        <p className="admin-success" role="status">
+          {notice}
+        </p>
+      )}
+      {showAdd && organisation.can_manage_members && (
+        <AddMemberForm
+          organisation={organisation}
+          memberships={memberships}
+          onAdded={(membership) => {
+            setMemberships((current) => [
+              membership,
+              ...current.filter((item) => item.id !== membership.id),
+            ]);
+            setShowAdd(false);
+            setNotice(
+              `${membership.person_name ?? "Member"} added to the roster.`,
+            );
+          }}
+          onError={setError}
+        />
+      )}
+      {pending.length > 0 && (
+        <RosterGroup
+          title={`Pending requests (${pending.length})`}
+          memberships={pending}
+          canManage={false}
+          canApprove={organisation.can_approve_members}
+          busyId={busyId}
+          onRoleChange={changeRole}
+          onRemove={remove}
+          onReview={review}
+        />
+      )}
+      {suspended.length > 0 && (
+        <RosterGroup
+          title={`Suspended members (${suspended.length})`}
+          memberships={suspended}
+          canManage={organisation.can_manage_members}
+          busyId={busyId}
+          onRoleChange={changeRole}
+          onRemove={remove}
+        />
+      )}
+      <RosterGroup
+        title={`Active members (${active.length})`}
+        memberships={active}
+        canManage={organisation.can_manage_members}
+        busyId={busyId}
+        onRoleChange={changeRole}
+        onRemove={remove}
+      />
+      {former.length > 0 && (
+        <RosterGroup
+          title={`Former members (${former.length})`}
+          memberships={former}
+          canManage={organisation.can_manage_members}
+          busyId={busyId}
+          onRoleChange={changeRole}
+          onAdd={addFormerMember}
+        />
+      )}
     </section>
   );
 }
@@ -648,34 +1132,93 @@ function RosterGroup({
   memberships: OrganisationMembership[];
   canManage: boolean;
   canApprove?: boolean;
-  onReview?: (membership: OrganisationMembership, decision: "approve" | "reject") => void;
+  onReview?: (
+    membership: OrganisationMembership,
+    decision: "approve" | "reject",
+  ) => void;
   busyId: number | null;
-  onRoleChange: (membership: OrganisationMembership, role: OrganisationMembershipRole) => void;
+  onRoleChange: (
+    membership: OrganisationMembership,
+    role: OrganisationMembershipRole,
+  ) => void;
   onRemove?: (membership: OrganisationMembership) => void;
   onAdd?: (membership: OrganisationMembership) => void;
 }) {
   return (
     <div className="organisations-roster-group">
       <h4>{title}</h4>
-      {memberships.length === 0 ? <p className="organisations-roster-empty">No members.</p> : (
+      {memberships.length === 0 ? (
+        <p className="organisations-roster-empty">No members.</p>
+      ) : (
         <ul className="organisations-roster-list">
           {memberships.map((membership) => (
             <li className="organisations-roster-row" key={membership.id}>
-              <span className="organisations-roster-name">{membership.person_name ?? `Person #${membership.person_id}`} <span className="organisations-roster-tag">{membership.status_label}</span></span>
+              <span className="organisations-roster-name">
+                {membership.person_name ?? `Person #${membership.person_id}`}{" "}
+                <span className="organisations-roster-tag">
+                  {membership.status_label}
+                </span>
+              </span>
               {canManage ? (
-                <select aria-label={`Role for ${membership.person_name ?? membership.person_id}`} value={membership.role} disabled={busyId !== null} onChange={(e) => onRoleChange(membership, e.target.value as OrganisationMembershipRole)}>{MEMBERSHIP_ROLES.map((role) => <option key={role.value} value={role.value}>{role.label}</option>)}</select>
-              ) : <span className="organisations-roster-role">{membership.role_label}</span>}
-              {canApprove && membership.status === "pending" && onReview && <>
-                <button type="button" className="admin-btn admin-btn-primary" disabled={busyId !== null} onClick={() => onReview(membership, "approve")}>Approve</button>
-                <button type="button" className="admin-btn admin-btn-danger" disabled={busyId !== null} onClick={() => onReview(membership, "reject")}>Reject</button>
-              </>}
+                <select
+                  aria-label={`Role for ${membership.person_name ?? membership.person_id}`}
+                  value={membership.role}
+                  disabled={busyId !== null}
+                  onChange={(e) =>
+                    onRoleChange(
+                      membership,
+                      e.target.value as OrganisationMembershipRole,
+                    )
+                  }
+                >
+                  {MEMBERSHIP_ROLES.map((role) => (
+                    <option key={role.value} value={role.value}>
+                      {role.label}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <span className="organisations-roster-role">
+                  {membership.role_label}
+                </span>
+              )}
+              {canApprove && membership.status === "pending" && onReview && (
+                <>
+                  <button
+                    type="button"
+                    className="admin-btn admin-btn-primary"
+                    disabled={busyId !== null}
+                    onClick={() => onReview(membership, "approve")}
+                  >
+                    Approve
+                  </button>
+                  <button
+                    type="button"
+                    className="admin-btn admin-btn-danger"
+                    disabled={busyId !== null}
+                    onClick={() => onReview(membership, "reject")}
+                  >
+                    Reject
+                  </button>
+                </>
+              )}
               {canManage && onAdd && (
-                <button type="button" className="admin-btn admin-btn-primary" disabled={busyId !== null} onClick={() => onAdd(membership)}>
+                <button
+                  type="button"
+                  className="admin-btn admin-btn-primary"
+                  disabled={busyId !== null}
+                  onClick={() => onAdd(membership)}
+                >
                   Add
                 </button>
               )}
               {canManage && onRemove && (
-                <button type="button" className="admin-btn admin-btn-danger" disabled={busyId !== null} onClick={() => onRemove(membership)}>
+                <button
+                  type="button"
+                  className="admin-btn admin-btn-danger"
+                  disabled={busyId !== null}
+                  onClick={() => onRemove(membership)}
+                >
                   Remove
                 </button>
               )}
@@ -699,11 +1242,22 @@ function AddMemberForm({
   onError: (message: string | null) => void;
 }) {
   const [query, setQuery] = useState("");
-  const [candidates, setCandidates] = useState<OrganisationMemberCandidate[]>([]);
+  const [candidates, setCandidates] = useState<OrganisationMemberCandidate[]>(
+    [],
+  );
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [role, setRole] = useState<OrganisationMembershipRole>("member");
   const [busy, setBusy] = useState(false);
-  const existingKeys = useMemo(() => new Set(memberships.map((membership) => `${membership.memberable_type ?? membership.member_type ?? "Account"}:${membership.memberable_id ?? membership.member_id ?? membership.account_id ?? membership.person_id}`)), [memberships]);
+  const existingKeys = useMemo(
+    () =>
+      new Set(
+        memberships.map(
+          (membership) =>
+            `${membership.memberable_type ?? membership.member_type ?? "Account"}:${membership.memberable_id ?? membership.member_id ?? membership.account_id ?? membership.person_id}`,
+        ),
+      ),
+    [memberships],
+  );
 
   const queryActive = query.trim().length >= 2;
   const visibleCandidates = queryActive ? candidates : [];
@@ -711,15 +1265,29 @@ function AddMemberForm({
   useEffect(() => {
     if (!queryActive) return;
     let cancelled = false;
-    api.organisationMemberCandidates(organisation.id, query.trim())
-      .then((result) => { if (!cancelled) setCandidates(result); })
-      .catch((reason) => { if (!cancelled) onError(reason instanceof Error ? reason.message : "Failed to search members."); });
-    return () => { cancelled = true; };
+    api
+      .organisationMemberCandidates(organisation.id, query.trim())
+      .then((result) => {
+        if (!cancelled) setCandidates(result);
+      })
+      .catch((reason) => {
+        if (!cancelled)
+          onError(
+            reason instanceof Error
+              ? reason.message
+              : "Failed to search members.",
+          );
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [organisation.id, query, onError, queryActive]);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    const selected = visibleCandidates.find((candidate) => candidate.id === selectedId);
+    const selected = visibleCandidates.find(
+      (candidate) => candidate.id === selectedId,
+    );
     if (!selected) {
       onError("Choose a person to add.");
       return;
@@ -729,14 +1297,23 @@ function AddMemberForm({
     try {
       const payload: OrganisationMemberInput = selected.account_id
         ? { account_id: selected.account_id }
-        : { memberable_type: selected.memberable_type, memberable_id: selected.memberable_id };
-      const membership = await api.addOrganisationMember(organisation.id, payload, { role });
+        : {
+            memberable_type: selected.memberable_type,
+            memberable_id: selected.memberable_id,
+          };
+      const membership = await api.addOrganisationMember(
+        organisation.id,
+        payload,
+        { role },
+      );
       onAdded(membership);
       setQuery("");
       setCandidates([]);
       setSelectedId(null);
     } catch (reason) {
-      onError(reason instanceof Error ? reason.message : "Failed to add member.");
+      onError(
+        reason instanceof Error ? reason.message : "Failed to add member.",
+      );
     } finally {
       setBusy(false);
     }
@@ -744,15 +1321,78 @@ function AddMemberForm({
 
   return (
     <form className="organisations-add" onSubmit={submit}>
-      <div className="form-row"><label htmlFor="member-search">Search by name</label><input id="member-search" placeholder="Search by name" value={query} onChange={(e) => setQuery(e.target.value)} disabled={busy} /></div>
-      {visibleCandidates.length > 0 && <ul className="organisations-add-results">{visibleCandidates.map((candidate) => { const key = `${candidate.memberable_type}:${candidate.memberable_id}`; const exists = existingKeys.has(key); return <li key={candidate.id}><span>{candidate.display_name}<small> {candidate.member_type_label}</small></span><button type="button" className="admin-btn" disabled={exists || busy} onClick={() => setSelectedId(candidate.id)}>{exists ? "Already on roster" : selectedId === candidate.id ? "Selected" : "Select"}</button></li>; })}</ul>}
-      <div className="form-row"><label htmlFor="member-role">Role</label><select id="member-role" value={role} onChange={(e) => setRole(e.target.value as OrganisationMembershipRole)} disabled={busy}>{MEMBERSHIP_ROLES.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></div>
-      <div className="form-actions"><button type="submit" className="admin-btn admin-btn-primary" disabled={busy}>{busy ? "Adding…" : "Add"}</button></div>
+      <div className="form-row">
+        <label htmlFor="member-search">Search by name</label>
+        <input
+          id="member-search"
+          placeholder="Search by name"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          disabled={busy}
+        />
+      </div>
+      {visibleCandidates.length > 0 && (
+        <ul className="organisations-add-results">
+          {visibleCandidates.map((candidate) => {
+            const key = `${candidate.memberable_type}:${candidate.memberable_id}`;
+            const exists = existingKeys.has(key);
+            return (
+              <li key={candidate.id}>
+                <span>
+                  {candidate.display_name}
+                  <small> {candidate.member_type_label}</small>
+                </span>
+                <button
+                  type="button"
+                  className="admin-btn"
+                  disabled={exists || busy}
+                  onClick={() => setSelectedId(candidate.id)}
+                >
+                  {exists
+                    ? "Already on roster"
+                    : selectedId === candidate.id
+                      ? "Selected"
+                      : "Select"}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <div className="form-row">
+        <label htmlFor="member-role">Role</label>
+        <select
+          id="member-role"
+          value={role}
+          onChange={(e) =>
+            setRole(e.target.value as OrganisationMembershipRole)
+          }
+          disabled={busy}
+        >
+          {MEMBERSHIP_ROLES.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="form-actions">
+        <button
+          type="submit"
+          className="admin-btn admin-btn-primary"
+          disabled={busy}
+        >
+          {busy ? "Adding…" : "Add"}
+        </button>
+      </div>
     </form>
   );
 }
 
-function parentCandidates(organisations: Organisation[], id: number): Organisation[] {
+function parentCandidates(
+  organisations: Organisation[],
+  id: number,
+): Organisation[] {
   const childrenOf = new Map<number, number[]>();
   organisations.forEach((candidate) => {
     if (candidate.parent_organisation_id === null) return;
