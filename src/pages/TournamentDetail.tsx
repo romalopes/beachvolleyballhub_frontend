@@ -82,9 +82,7 @@ export default function TournamentDetail() {
     );
   if (!tournament) return <div className="page">Tournament not found.</div>;
 
-  const readOnly =
-    tournament.publication_state === "cancelled" ||
-    new Date(tournament.ends_at) <= new Date();
+  const readOnly = tournament.publication_state === "cancelled"; //|| new Date(tournament.ends_at) <= new Date();
   const venueName = tournament.location?.name ?? tournament.location_name;
   const formattedAddress = tournament.location?.formatted_address;
   const locationParts = [
@@ -116,29 +114,31 @@ export default function TournamentDetail() {
         <div className="tournament-header">
           <div>
             <h1>{tournament.name}</h1>
-            <button
-              className="btn btn-secondary"
-              onClick={() => navigate("/tournaments")}
-            >
-              Back to Tournaments
-            </button>
-            {canEdit && (
+            <div className="tournament-header-actions">
               <button
-                className="admin-btn"
-                onClick={() => navigate(`/tournaments/${tournament.id}/edit`)}
+                className="btn btn-secondary"
+                onClick={() => navigate("/tournaments")}
               >
-                Edit
+                Back to Tournaments
               </button>
-            )}
-            {user && (
-              <button
-                className="admin-btn"
-                onClick={() => void toggleFollow()}
-                disabled={followBusy}
-              >
-                {tournament.my_following ? "Unfollow" : "Follow"}
-              </button>
-            )}
+              {canEdit && (
+                <button
+                  className="admin-btn"
+                  onClick={() => navigate(`/tournaments/${tournament.id}/edit`)}
+                >
+                  Edit
+                </button>
+              )}
+              {user && (
+                <button
+                  className="admin-btn"
+                  onClick={() => void toggleFollow()}
+                  disabled={followBusy}
+                >
+                  {tournament.my_following ? "Unfollow" : "Follow"}
+                </button>
+              )}
+            </div>
             <div className="tournament-badges">
               <TournamentBadge type="scope" value={tournament.scope} />
               <TournamentBadge

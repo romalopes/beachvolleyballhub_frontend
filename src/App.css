@@ -11287,6 +11287,222 @@
   font-size: 0.875rem;
 }
 
+/* Tournament detail (legacy class set used by TournamentDetail.tsx) —
+   aligned with the .tournament-detail-section card system above so every
+   section reads as a separate, well-separated card. */
+.tournament-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.tournament-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.5rem;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+}
+
+.tournament-header > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.tournament-header h1 {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--charcoal);
+  overflow-wrap: anywhere;
+}
+
+.tournament-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.tournament-header-actions .btn,
+.tournament-header-actions .admin-btn {
+  white-space: nowrap;
+  margin: 0;
+}
+
+.tournament-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Scoped to the detail page so the TournamentCard badge styling (above)
+   is not affected by these overrides. */
+.tournament-detail .tournament-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: capitalize;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-light);
+  color: var(--text-secondary);
+}
+
+.tournament-detail .tournament-badge-scope-state,
+.tournament-detail .tournament-badge-scope-national,
+.tournament-detail .tournament-badge-scope-international {
+  background: var(--amber-50);
+  border-color: var(--amber-100);
+  color: var(--amber-700);
+}
+
+.tournament-detail .tournament-badge-publicationstate-active,
+.tournament-detail .tournament-badge-publicationstate-published {
+  background: #e8f5e9;
+  border-color: #c8e6c9;
+  color: #2e7d32;
+}
+
+.tournament-detail .tournament-badge-publicationstate-draft {
+  background: var(--amber-50);
+  border-color: var(--amber-100);
+  color: var(--amber-700);
+}
+
+.tournament-detail .tournament-badge-publicationstate-cancelled,
+.tournament-detail .tournament-badge-publicationstate-archived {
+  background: #fdecea;
+  border-color: #f5c6cb;
+  color: #b71c1c;
+}
+
+/* Info sections: each section is its own separated card */
+.tournament-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.info-section {
+  margin: 0;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.info-section > h2 {
+  margin: 0;
+  padding: 1rem 1.25rem;
+  background: var(--bg-tertiary);
+  border-bottom: 1px solid var(--border-light);
+  font-size: 1rem;
+  font-weight: 650;
+  color: var(--charcoal);
+}
+
+.info-section > *:not(h2) {
+  padding: 1.25rem;
+}
+
+.info-section p {
+  margin: 0;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+.tournament-overview .tournament-facts {
+  padding: 1.25rem;
+}
+
+/* Participation panel uses the amber accent like the follow card */
+.participation-panel {
+  border-color: var(--amber-100);
+}
+
+.participation-panel > h2 {
+  background: var(--amber-50);
+  color: var(--amber-700);
+  border-bottom-color: var(--amber-100);
+}
+
+.participation-panel .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 1rem;
+}
+
+.participation-panel .form-group label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+}
+
+.participation-panel .form-group select {
+  min-height: 2.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  background: var(--bg-primary);
+  color: var(--charcoal);
+  font-size: 0.9rem;
+}
+
+.participation-panel .form-group select:focus {
+  outline: none;
+  border-color: var(--amber-500);
+  box-shadow: 0 0 0 3px var(--amber-100);
+}
+
+.participation-divisions {
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 0.75rem 1rem;
+  margin: 0 0 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.participation-divisions legend {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  padding: 0 0.35rem;
+}
+
+/* Admin actions sit inline with the secondary button */
+.tournament-header .admin-btn {
+  margin-left: 0.5rem;
+}
+
+@media (max-width: 720px) {
+  .tournament-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .tournament-header .admin-btn {
+    margin-left: 0;
+    width: 100%;
+  }
+}
+
 .status-dot {
   width: 0.5rem;
   height: 0.5rem;
