@@ -138,16 +138,6 @@ function ManagerRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
-function LocationOversightRoute({ children }: { children: React.ReactNode }) {
-  const { user, loading } = useAuth();
-  if (loading) return null;
-  const canOverseeLocations = user?.roles?.some(
-    (role) => role === "curator" || role === "admin",
-  );
-  if (!canOverseeLocations) return <Navigate to="/" replace />;
-  return <>{children}</>;
-}
-
 /**
  * Platform-staff route (contact message inbox, IDENTITY-259).
  *

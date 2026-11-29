@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams, Link } from "react-router-dom";
+import { useParams, Link } from "react-router-dom";
 import { api, type Location } from "../api";
 import { useAuth } from "../auth/AuthContext";
 import { ArrowLeft, MapPin, ShieldCheck, AlertCircle, Archive } from "lucide-react";
@@ -8,7 +8,6 @@ import LibraryHero from "../components/LibraryHero";
 
 export default function LocationDetail() {
   const { slug } = useParams<{ slug: string }>();
-  const navigate = useNavigate();
   const { user } = useAuth();
   const [result, setResult] = useState<{
     slug: string | null;

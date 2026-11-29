@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
-  ArrowUpDown,
   CheckSquare,
   Eye,
   EyeOff,

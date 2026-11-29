@@ -84,6 +84,9 @@ export default function NotificationBell({
       }
       window.removeEventListener('focus', onFocus);
       document.removeEventListener('visibilitychange', onVisibility);
+      // Drop the read-state subscription registered above; without this the
+      // listener would stack on every route change the effect re-runs for.
+      unsubscribe();
     };
   }, [user, location.pathname]);
 
