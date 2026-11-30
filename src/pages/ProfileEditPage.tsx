@@ -48,7 +48,7 @@ export default function ProfileEditPage({ kind }: Props) {
           id: record.id,
           name,
           created_by: record.created_by,
-          account: record.account,
+          account: record.account ?? null,
           initialValues: {
             display_name: ("display_name" in record ? record.display_name : null) || name,
             email: record.email,
