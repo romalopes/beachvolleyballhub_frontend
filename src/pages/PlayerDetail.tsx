@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { Archive, ArchiveRestore, ArrowLeft, Pencil } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowLeft, Calculator, Pencil } from "lucide-react";
 import { api, type Player } from "../api";
 import { useAuth } from "../auth/AuthContext";
 import AssessmentList from "../components/people/AssessmentList";
@@ -13,6 +13,7 @@ import Tag from "../components/Tag";
 import DeleteConfirm from "../components/settings/DeleteConfirm";
 import {
   archivePlayer,
+  canCalculateSkillLevel,
   canEditProfile,
   deletePlayerProfile,
   isArchived,
@@ -41,6 +42,7 @@ export default function PlayerDetail() {
   const invalidId = !id || Number.isNaN(numericId);
   const [player, setPlayer] = useState<Player | null>(null);
   const canEdit = canEditProfile(user, player);
+  const canCalculate = canCalculateSkillLevel(user, player);
   const [loading, setLoading] = useState(!invalidId);
   const [error, setError] = useState<string | null>(
     invalidId ? "Player not found." : null,
@@ -167,6 +169,16 @@ export default function PlayerDetail() {
               : "Profile only"}
           </Tag>
           {player.preferred_position && <Tag>{player.preferred_position}</Tag>}
+          {player.official_skill_level && (
+            <Tag className="skill-level-tag">
+              <span style={{ fontWeight: "600" }}>Official: {player.official_skill_level}</span>
+              {player.official_skill_level_score != null && (
+                <>
+                  &nbsp;({player.official_skill_level_score})
+                </>
+              )}
+            </Tag>
+          )}
           {player.level && <Tag>{player.level}</Tag>}
           <Tag>
             {player.training_session_count ?? history.length} training
@@ -185,6 +197,15 @@ export default function PlayerDetail() {
               >
                 <Pencil size={14} />
                 Edit
+              </button>
+              <button
+                type="button"
+                className="admin-btn"
+                onClick={() => navigate(`/players/${player.id}/calculate-skill-level`)}
+                disabled={!canCalculate}
+              >
+                <Calculator size={14} />
+                Calculate Skill Level
               </button>
               {isArchived(player) ? (
                 <button

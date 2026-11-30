@@ -6,7 +6,7 @@ import { APP_VERSION } from "../constants/versions";
 export default function Footer() {
   return (
     <footer className="app-footer">
-      <span>Beach Volleyball Skills Database</span>
+      <span>&copy; {new Date().getFullYear()} Beach Volleyball Hub</span>
       <span className="app-footer-version">Version {APP_VERSION}</span>
     </footer>
   );

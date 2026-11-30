@@ -444,11 +444,6 @@ export default function Sidebar({
           );
         })}
       </nav>
-      <div className="sidebar-footer">
-        Beach Volleyball Skills Database
-        <br />
-        Organise. Understand. Train.
-      </div>
       <div className="sidebar-test-access">
         <button
           type="button"

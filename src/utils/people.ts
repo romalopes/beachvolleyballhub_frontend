@@ -94,13 +94,37 @@ export function isArchived(
   return profile?.status === "archived";
 }
 
-/** Only the recording user, curators, and admins may change a profile. */
+/** 
+ * Only the recording user, curators, admins, and the account owner may change a profile. 
+ */
 export function canEditProfile(
   user: User | null | undefined,
-  profile: { created_by?: { id: number } | null } | null | undefined,
+  profile: { 
+    created_by?: { id: number } | null; 
+    account?: { id: number } | null;
+  } | null | undefined,
 ): boolean {
   return Boolean(user && profile && (
     user.roles.some(role => role === "admin" || role === "curator") ||
-    profile.created_by?.id === user.id
+    profile.created_by?.id === user.id ||
+    profile.account?.id === user.account_id
+  ));
+}
+
+/**
+ * The account owner, admins, curators, and the recording user can calculate
+ * skill level (uses :show? authorization on the backend).
+ */
+export function canCalculateSkillLevel(
+  user: User | null | undefined,
+  profile: { 
+    created_by?: { id: number } | null; 
+    account?: { id: number } | null;
+  } | null | undefined,
+): boolean {
+  return Boolean(user && profile && (
+    user.roles.some(role => role === "admin" || role === "curator") ||
+    profile.created_by?.id === user.id ||
+    profile.account?.id === user.account_id
   ));
 }

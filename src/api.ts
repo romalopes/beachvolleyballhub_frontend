@@ -2061,6 +2061,16 @@ export interface Player {
   email?: string | null;
   preferred_position: string | null;
   level: string | null;
+  /**
+   * Official skill level inferred from a published assessment source
+   * (IDENTITY-270). Distinct from the coach-entered `level`, which is never
+   * overwritten by the inference service.
+   */
+  official_skill_level?: string | null;
+  official_skill_level_score?: number | null;
+  official_skill_level_source_type?: string | null;
+  official_skill_level_source_id?: number | null;
+  official_skill_level_calculated_at?: string | null;
   status: ProfileStatus;
   /** Soft visibility: `shared` for everyone, `private` for the owner only. */
   visibility: ProfileVisibility;
@@ -2096,6 +2106,31 @@ export interface Player {
       visibility: TrainingSessionVisibility;
     };
   }[];
+}
+
+/**
+ * Published sources that can feed the official skill level inference
+ * (IDENTITY-270): sessions that ranked the player, and consolidations whose
+ * frozen rows include the player.
+ */
+export interface SkillLevelSources {
+  assessment_sessions: Array<{
+    id: number;
+    name: string;
+    scheduled_on: string | null;
+    public_slug: string;
+    coach_name: string | null;
+    coach_account_name: string | null;
+  }>;
+  ranking_consolidations: Array<{
+    id: number;
+    name: string | null;
+    status: string;
+    status_label: string;
+    published_at: string | null;
+    session_count: number;
+    player_count: number;
+  }>;
 }
 
 export interface ProfileMergeResult {
@@ -2336,6 +2371,11 @@ export interface PlayerContext {
   level: string | null;
   status: ProfileStatus;
   visibility: ProfileVisibility;
+  official_skill_level?: string | null;
+  official_skill_level_score?: number | null;
+  official_skill_level_source_type?: string | null;
+  official_skill_level_source_id?: number | null;
+  official_skill_level_calculated_at?: string | null;
 }
 
 export interface UserWithToken extends User {
@@ -5699,10 +5739,39 @@ export const api = {
     return fetchAPI<InvoiceLedger>(`/admin/invoices${suffix}`);
   },
 
-  /** Staff: email one specific invoice (re-sending is allowed). */
+    /** Staff: email one specific invoice (re-sending is allowed). */
   emailAdminInvoice: (id: number) =>
     postJSON<{ queued: boolean; invoice: AnalysisRequestInvoiceRecord }>(
       `/admin/invoices/${id}/email`,
       {},
     ),
+
+  /**
+   * Published sources (sessions, consolidations) available for calculating a
+   * player's official skill level.
+   *
+   * GET /api/v1/players/:id/skill_level_sources
+   */
+  skillLevelSources: (playerId: number) =>
+    fetchAPI<SkillLevelSources>(`/players/${playerId}/skill_level_sources`),
+
+  /**
+   * Calculate a player's official skill level from a published source.
+   *
+   * POST /api/v1/players/:id/calculate_skill_level
+   * Body: { source_type: "AssessmentSession" | "RankingConsolidation", source_id: number }
+   */
+  calculateSkillLevel: (
+    playerId: number,
+    sourceType: "AssessmentSession" | "RankingConsolidation",
+    sourceId: number,
+  ) =>
+    postJSON<{
+      official_skill_level: string;
+      official_skill_level_score: number;
+      official_skill_level_calculated_at: string;
+    }>(`/players/${playerId}/calculate_skill_level`, {
+      source_type: sourceType,
+      source_id: sourceId,
+    }),
 };

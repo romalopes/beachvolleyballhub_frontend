@@ -44,6 +44,7 @@ import TournamentDetail from "./pages/TournamentDetail";
 import MyTournaments from "./pages/MyTournaments";
 import Players from "./pages/Players";
 import PlayerDetail from "./pages/PlayerDetail";
+import CalculateSkillLevelPage from "./pages/CalculateSkillLevelPage";
 import Coaches from "./pages/Coaches";
 import CoachDetail from "./pages/CoachDetail";
 import Assessments from "./pages/Assessments";
@@ -456,6 +457,14 @@ export default function App() {
                   element={
                     <AuthenticatedRoute>
                       <ProfileEditPage kind="player" />
+                    </AuthenticatedRoute>
+                  }
+                />
+                <Route
+                  path="/players/:id/calculate-skill-level"
+                  element={
+                    <AuthenticatedRoute>
+                      <CalculateSkillLevelPage />
                     </AuthenticatedRoute>
                   }
                 />

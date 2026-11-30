@@ -57,7 +57,9 @@ export default function IdentityPage() {
   const [proposedLocations, setProposedLocations] = useState<Location[]>([]);
   const [createdLocations, setCreatedLocations] = useState<Location[]>([]);
   const [createdLocationsLoading, setCreatedLocationsLoading] = useState(false);
-  const [createdLocationsError, setCreatedLocationsError] = useState<string | null>(null);
+  const [createdLocationsError, setCreatedLocationsError] = useState<
+    string | null
+  >(null);
   const [locationBusy, setLocationBusy] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [showCreatePlayerModal, setShowCreatePlayerModal] = useState(false);
@@ -307,7 +309,9 @@ export default function IdentityPage() {
       .catch((err: unknown) => {
         if (!cancelled) {
           setCreatedLocationsError(
-            err instanceof Error ? err.message : "Could not load your locations.",
+            err instanceof Error
+              ? err.message
+              : "Could not load your locations.",
           );
         }
       })
@@ -336,9 +340,13 @@ export default function IdentityPage() {
       setCreatedLocations((current) =>
         current.map((row) => (row.id === updated.id ? updated : row)),
       );
-      setNotice(`Location "${updated.name}" ${action === "verify" ? "verified" : "rejected"}.`);
+      setNotice(
+        `Location "${updated.name}" ${action === "verify" ? "verified" : "rejected"}.`,
+      );
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : `Could not ${action} location.`);
+      setError(
+        err instanceof Error ? err.message : `Could not ${action} location.`,
+      );
     } finally {
       setLocationBusy(null);
     }
@@ -585,7 +593,31 @@ export default function IdentityPage() {
                     {profile.display_name || `Player profile #${profile.id}`}
                   </Link>{" "}
                   · {profile.status}
-                  {profile.level ? ` · ${profile.level}` : ""}
+                  {profile.official_skill_level ? (
+                    <>
+                      · Official:{" "}
+                      <strong>{profile.official_skill_level}</strong>
+                      {profile.official_skill_level_score != null && (
+                        <>&nbsp;({profile.official_skill_level_score})</>
+                      )}
+                      {profile.official_skill_level_calculated_at && (
+                        <>
+                          &nbsp;(
+                          {new Date(
+                            profile.official_skill_level_calculated_at,
+                          ).toLocaleDateString()}
+                          )
+                        </>
+                      )}
+                    </>
+                  ) : profile.level ? (
+                    <>
+                      {" "}
+                      · Proclaimed level: <strong>{profile.level}</strong>
+                    </>
+                  ) : (
+                    ""
+                  )}
                 </li>
               ))}
             </ul>
@@ -642,7 +674,9 @@ export default function IdentityPage() {
                 const content = (
                   <>
                     <strong>{createdLocation.name}</strong>
-                    {createdLocation.locality ? ` · ${createdLocation.locality}` : ""}
+                    {createdLocation.locality
+                      ? ` · ${createdLocation.locality}`
+                      : ""}
                   </>
                 );
                 return (
@@ -662,7 +696,9 @@ export default function IdentityPage() {
                     >
                       {createdLocation.verification_status}
                     </span>{" "}
-                    <span className={`status-badge status-${createdLocation.status}`}>
+                    <span
+                      className={`status-badge status-${createdLocation.status}`}
+                    >
                       {createdLocation.status}
                     </span>
                   </li>
@@ -1014,17 +1050,32 @@ export default function IdentityPage() {
                 proposedLocations.map((loc) => {
                   const name = loc.name || "Unknown location";
                   return (
-                    <li
-                      key={loc.id}>
-                      <Link to={`/locations/${loc.slug ?? loc.id}`} className="detail-link">
+                    <li key={loc.id}>
+                      <Link
+                        to={`/locations/${loc.slug ?? loc.id}`}
+                        className="detail-link"
+                      >
                         <span style={{ fontWeight: "500" }}>{name}</span>
                       </Link>
                       {loc.locality && (
-                        <div style={{ marginTop: "0.1rem", fontSize: "0.875rem", color: "#666", marginLeft: "0.25rem" }}>
+                        <div
+                          style={{
+                            marginTop: "0.1rem",
+                            fontSize: "0.875rem",
+                            color: "#666",
+                            marginLeft: "0.25rem",
+                          }}
+                        >
                           {loc.locality}
                         </div>
                       )}
-                      <div style={{ marginTop: "0.25rem", fontSize: "0.75rem", color: "#888" }}>
+                      <div
+                        style={{
+                          marginTop: "0.25rem",
+                          fontSize: "0.75rem",
+                          color: "#888",
+                        }}
+                      >
                         ID: {loc.id}
                       </div>
                       <button
