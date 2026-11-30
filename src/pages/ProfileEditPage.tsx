@@ -13,6 +13,7 @@ interface LoadedProfile {
   id: number;
   name: string;
   created_by: ProfileOwner | null;
+  account: { id: number } | null;
   initialValues: {
     display_name: string;
     email?: string | null;
@@ -47,6 +48,7 @@ export default function ProfileEditPage({ kind }: Props) {
           id: record.id,
           name,
           created_by: record.created_by,
+          account: record.account,
           initialValues: {
             display_name: ("display_name" in record ? record.display_name : null) || name,
             email: record.email,

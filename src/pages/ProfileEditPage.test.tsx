@@ -12,7 +12,7 @@ vi.mock("../api", async (importOriginal) => {
 });
 
 const mockedApi = vi.mocked(api, true);
-const coachUser = { id: 2, name: "Coach", email_address: "coach@x.com", roles: ["coach"] };
+const coachUser = { id: 2, name: "Coach", email_address: "coach@x.com", roles: ["coach"], account_id: 2 };
 const player = (overrides: Partial<Player> = {}): Player => ({
   id: 12, person_id: 120, display_name: "Pedro Santos", email: "pedro@example.com", preferred_position: "setter", level: "beginner", status: "active", visibility: "shared",
   created_by: { id: 2, name: "Coach" }, created_at: "2026-09-01T00:00:00.000Z", updated_at: "2026-09-01T00:00:00.000Z",
@@ -79,11 +79,27 @@ describe("Profile edit page", () => {
     expect(mockedApi.updatePlayer).not.toHaveBeenCalled();
   });
 
-  it("blocks editing when someone else recorded the profile", async () => {
-    mockedApi.player.mockResolvedValue(player({ created_by: { id: 99, name: "Someone else" } }));
+  it("blocks editing when someone else recorded the profile AND the user doesn't own the account", async () => {
+    // User (coachUser id: 2) doesn't own the account (id: 99), so they can't edit
+    mockedApi.player.mockResolvedValue(player({
+      created_by: { id: 99, name: "Someone else" },
+      account: { id: 99, full_name: "Other Account" }
+    }));
     renderEdit();
     expect(await screen.findByText("Not authorized")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Save changes" })).not.toBeInTheDocument();
+  });
+
+  it("allows editing when the user owns the account even if someone else recorded it", async () => {
+    // User (coachUser id: 2) owns the account (id: 2), so they CAN edit
+    mockedApi.player.mockResolvedValue(player({
+      created_by: { id: 99, name: "Someone else" },
+      account: { id: 2, full_name: "My Account" }
+    }));
+    renderEdit();
+    expect(await screen.findByLabelText("Display name")).toBeInTheDocument();
+    expect(screen.queryByText("Not authorized")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeInTheDocument();
   });
 
   it("updates a coach profile without sending Person fields", async () => {
