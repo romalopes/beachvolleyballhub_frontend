@@ -391,6 +391,7 @@ export default function PlayerDetail() {
               kind="player"
               sourceId={player.id}
               sourceName={playerName}
+              accountId={player.account?.id}
               onMerged={(canonicalId) =>
                 navigate(`/players/${canonicalId}`, { replace: true })
               }
