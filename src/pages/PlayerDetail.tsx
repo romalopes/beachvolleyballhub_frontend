@@ -47,11 +47,13 @@ export default function PlayerDetail() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [player, setPlayer] = useState<Player | null>(null);
-  const canMerge = player != null && Boolean(
-    user?.roles.some((role) => role === "admin" || role === "curator") ||
-    player.account?.id === user?.account_id ||
-    player.created_by?.id === user?.id,
-  );
+  const canMerge =
+    player != null &&
+    Boolean(
+      user?.roles.some((role) => role === "admin" || role === "curator") ||
+      player.account?.id === user?.account_id ||
+      player.created_by?.id === user?.id,
+    );
   const numericId = Number(id);
   const invalidId = !id || Number.isNaN(numericId);
   const canEdit = canEditProfile(user, player);
@@ -386,17 +388,6 @@ export default function PlayerDetail() {
         </main>
 
         <aside>
-          {canMerge && player.status === "active" && (
-            <ProfileMergePanel
-              kind="player"
-              sourceId={player.id}
-              sourceName={playerName}
-              accountId={player.account?.id}
-              onMerged={(canonicalId) =>
-                navigate(`/players/${canonicalId}`, { replace: true })
-              }
-            />
-          )}
           <div className="detail-card-grid">
             <MembershipSections
               organisationMemberships={player.organisation_memberships}
@@ -452,6 +443,17 @@ export default function PlayerDetail() {
                 </ul>
               )}
             </section>
+            {canMerge && player.status === "active" && (
+              <ProfileMergePanel
+                kind="player"
+                sourceId={player.id}
+                sourceName={playerName}
+                accountId={player.account?.id}
+                onMerged={(canonicalId) =>
+                  navigate(`/players/${canonicalId}`, { replace: true })
+                }
+              />
+            )}
           </div>
         </aside>
       </div>

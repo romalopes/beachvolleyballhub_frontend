@@ -313,6 +313,6 @@ describe("AssessmentSessionRoster candidate labels", () => {
 
     // The account is the real identity; the profile display name is the
     // fallback for an accountless profile only.
-    expect(await screen.findByText("Roma Lopes")).toBeInTheDocument();
+    expect(await screen.findByText(/Roma Lopes \(Coogee 2\)/)).toBeInTheDocument();
   });
 });

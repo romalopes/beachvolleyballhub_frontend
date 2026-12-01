@@ -7,7 +7,7 @@ import type {
 } from "../../api";
 import { personName } from "../../utils/training";
 import { playerSubtitle } from "../training/participantDraft";
-import { accountDisplayName, profileDisplayName } from "../../utils/profileName";
+import { profileDisplayName } from "../../utils/profileName";
 
 interface AssessmentSessionRosterProps {
   participants: AssessmentSessionParticipant[];
@@ -211,7 +211,7 @@ export default function AssessmentSessionRoster({
                   {candidates.slice(0, 10).map((player) => (
                     <li key={player.id} className="candidate-item">
                       <div>
-                        <strong>{accountDisplayName(player.account?.full_name, player.full_name ?? personName(player.person))}</strong>
+                        <strong>{profileDisplayName(player.account?.full_name, player.full_name ?? personName(player.person))}</strong>
                         {playerSubtitle(player) && (
                           <span className="related-item-meta"> · {playerSubtitle(player)}</span>
                         )}
