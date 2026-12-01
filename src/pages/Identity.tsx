@@ -592,10 +592,15 @@ export default function IdentityPage() {
                   <Link className="identity-link" to={`/players/${profile.id}`}>
                     {profile.display_name || `Player profile #${profile.id}`}
                   </Link>{" "}
-                  · {profile.status}
+                  ·
+                  {profile.status == "archived" ? (
+                    <strong>{profile.status}</strong>
+                  ) : (
+                    <>{profile.status}</>
+                  )}
                   {profile.official_skill_level ? (
                     <>
-                      · Official:{" "}
+                      <br /> Official:{" "}
                       <strong>{profile.official_skill_level}</strong>
                       {profile.official_skill_level_score != null && (
                         <>&nbsp;({profile.official_skill_level_score})</>
@@ -637,13 +642,18 @@ export default function IdentityPage() {
 
         <section className="detail-section">
           <h2>Merged profiles</h2>
-          {user.player_profiles?.some((p) => p.merged_into_profile_id != null) ? (
+          {user.player_profiles?.some(
+            (p) => p.merged_into_profile_id != null,
+          ) ? (
             <ul className="identity-link-list">
               {user.player_profiles
                 .filter((p) => p.merged_into_profile_id != null)
                 .map((profile) => (
                   <li key={profile.id}>
-                    <Link className="identity-link" to={`/players/${profile.id}`}>
+                    <Link
+                      className="identity-link"
+                      to={`/players/${profile.id}`}
+                    >
                       {profile.display_name || `Player profile #${profile.id}`}
                     </Link>
                     {" · "}
