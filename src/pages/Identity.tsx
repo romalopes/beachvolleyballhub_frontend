@@ -634,6 +634,38 @@ export default function IdentityPage() {
             </>
           )}
         </section>
+
+        <section className="detail-section">
+          <h2>Merged profiles</h2>
+          {user.player_profiles?.some((p) => p.merged_into_profile_id != null) ? (
+            <ul className="identity-link-list">
+              {user.player_profiles
+                .filter((p) => p.merged_into_profile_id != null)
+                .map((profile) => (
+                  <li key={profile.id}>
+                    <Link className="identity-link" to={`/players/${profile.id}`}>
+                      {profile.display_name || `Player profile #${profile.id}`}
+                    </Link>
+                    {" · "}
+                    <span className="related-item-meta">
+                      merged into{" "}
+                      <Link
+                        className="identity-link"
+                        to={`/players/${profile.merged_into_profile_id}`}
+                      >
+                        profile #{profile.merged_into_profile_id}
+                      </Link>
+                      {profile.merged_at
+                        ? ` on ${new Date(profile.merged_at).toLocaleDateString()}`
+                        : ""}
+                    </span>
+                  </li>
+                ))}
+            </ul>
+          ) : (
+            <p>No player profiles have been merged.</p>
+          )}
+        </section>
         <section className="detail-section">
           <h2>Coach profiles</h2>
           {user.coach_profiles?.length ? (

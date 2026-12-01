@@ -168,6 +168,31 @@ describe("PlayerDetail", () => {
     expect(screen.getByRole("button", { name: "Join Group" })).toBeInTheDocument();
   });
 
+  it("links a merged profile to its surviving profile", async () => {
+    mockedApi.player.mockResolvedValue(
+      player({
+        status: "archived",
+        merged_into_profile_id: 99,
+        merged_at: "2026-11-30T05:00:00.000Z",
+      }),
+    );
+    renderDetail();
+
+    expect(await screen.findByRole("heading", { name: "Merged profile" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /player profile #99/i }),
+    ).toHaveAttribute("href", "/players/99");
+  });
+
+  it("omits the merged card for a standalone profile", async () => {
+    renderDetail();
+
+    await screen.findByRole("heading", { name: "Pedro Santos" });
+    expect(
+      screen.queryByRole("heading", { name: "Merged profile" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("does not show self-service membership controls for another account's profile", async () => {
     mockedApi.me.mockResolvedValue({ ...playerUser, account_id: 9 });
     mockedApi.player.mockResolvedValue(player({

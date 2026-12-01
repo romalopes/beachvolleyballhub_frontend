@@ -323,6 +323,35 @@ export default function PlayerDetail() {
         )}
 
         <main>
+          {player.merged_into_profile_id != null && (
+            <section className="detail-section">
+              <div className="detail-card">
+                <h3>Merged profile</h3>
+                <div className="detail-card-content">
+                  <p className="detail-card-meta">
+                    This profile was merged into{" "}
+                    <Link
+                      to={`/players/${player.merged_into_profile_id}`}
+                      className="link-primary"
+                    >
+                      player profile #{player.merged_into_profile_id}
+                    </Link>
+                    . The surviving profile is the current record: training
+                    history, assessments, and memberships now live there.
+                  </p>
+                  {player.merged_at && (
+                    <p className="detail-card-meta">
+                      Merged on{" "}
+                      <time dateTime={player.merged_at}>
+                        {new Date(player.merged_at).toLocaleString()}
+                      </time>
+                    </p>
+                  )}
+                </div>
+              </div>
+            </section>
+          )}
+
           <section className="detail-section">
             <h2>Account link</h2>
             {player.account_status === "connected" && player.account ? (

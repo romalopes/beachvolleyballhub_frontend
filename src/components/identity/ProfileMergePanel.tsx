@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api, type Coach, type Player } from "../../api";
+import { api, type Coach, type Player, type MergeConflict } from "../../api";
 
 type Kind = "player" | "coach";
 type Candidate =
@@ -31,6 +31,9 @@ export default function ProfileMergePanel({
   const [loading, setLoading] = useState(false);
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [conflicts, setConflicts] = useState<MergeConflict[] | null>(null);
+  const [resolutions, setResolutions] = useState<Record<string, string>>({});
+  const [showingConflicts, setShowingConflicts] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -85,18 +88,56 @@ export default function ProfileMergePanel({
     if (!canonicalId || !reason.trim() || !confirmed) return;
     setWorking(true);
     setError(null);
+    setConflicts(null);
     try {
       if (kind === "player")
-        await api.mergePlayerProfile(sourceId, canonicalId, reason.trim());
-      else await api.mergeCoachProfile(sourceId, canonicalId, reason.trim());
+        await api.mergePlayerProfile(sourceId, canonicalId, reason.trim(), {
+          resolutions,
+        });
+      else await api.mergeCoachProfile(sourceId, canonicalId, reason.trim(), {
+        resolutions,
+      });
       onMerged(canonicalId);
+      setOpen(false);
     } catch (err: unknown) {
-      setError(
-        err instanceof Error ? err.message : "Profile merge was not completed.",
-      );
+      const apiErr = err as Error & { status?: number; conflicts?: MergeConflict[] };
+      if (apiErr.status === 409 && apiErr.conflicts && apiErr.conflicts.length > 0) {
+        setConflicts(apiErr.conflicts);
+        setShowingConflicts(true);
+        setError(null);
+      } else {
+        setError(
+          err instanceof Error ? err.message : "Profile merge was not completed.",
+        );
+      }
     } finally {
       setWorking(false);
     }
+  };
+
+  const setResolution = (conflictType: string, sessionId: string | number, action: string) => {
+    setResolutions((prev) => {
+      const byType = { ...(prev[conflictType] || {}) };
+      byType[String(sessionId)] = action;
+      return { ...prev, [conflictType]: byType };
+    });
+  };
+
+  const clearResolutions = () => {
+    setResolutions({});
+    setConflicts(null);
+    setShowingConflicts(false);
+  };
+
+  const hasUnresolvedConflicts = () => {
+    if (!conflicts) return false;
+    return conflicts.some((c) => {
+      const typeResolutions = resolutions[c.type] || {};
+      return c.details.some((d) => {
+        const id = "session_id" in d ? d.session_id : d.consolidation_id;
+        return !typeResolutions[String(id)];
+      });
+    });
   };
 
   return (
@@ -203,6 +244,120 @@ export default function ProfileMergePanel({
             </button>
           </div>
         </>
+      )}
+      {showingConflicts && conflicts && (
+        <div className="admin-modal-overlay" role="dialog" aria-modal="true" aria-label="Resolve merge conflicts">
+          <div className="admin-modal">
+            <h2>Resolve merge conflicts</h2>
+            <p>
+              The merge is blocked because both profiles are referenced in the same
+              sessions. Choose how to resolve each conflict:
+            </p>
+            {conflicts.map((conflict) => {
+              const autoResolved = conflict.auto_resolved;
+              const typeLabel = {
+                training_session_participants: "Training session participants",
+                assessment_session_participants: "Assessment session participants",
+                ranking_consolidation_rows: "Ranking consolidation rows",
+                player_coaches: "Player-coach relationships",
+              }[conflict.type] ?? conflict.type;
+              return (
+                <div key={conflict.type} className="conflict-group">
+                  <h3>
+                    {typeLabel}
+                    {autoResolved && (
+                      <span className="tag tag--info">Auto-resolved</span>
+                    )}
+                  </h3>
+                  <p className="conflict-description">
+                    {autoResolved
+                      ? "Different inclusion statuses — both records will be kept."
+                      : "Same inclusion status — choose which record to keep."}
+                  </p>
+                  <ul className="conflict-list">
+                    {conflict.details.map((detail) => {
+                      const id =
+                        "session_id" in detail ? detail.session_id : detail.consolidation_id;
+                      const name =
+                        "session_name" in detail
+                          ? detail.session_name
+                          : detail.consolidation_name;
+                      const existing = resolutions[conflict.type]?.[String(Number(id))];
+                      return (
+                        <li key={id} className="conflict-item">
+                          <div className="conflict-item-info">
+                            <strong>{name}</strong>
+                            {("source_inclusion" in detail &&
+                              "canonical_inclusion" in detail) && (
+                              <span className="related-item-meta">
+                                Source: {detail.source_inclusion} · Canonical: {detail.canonical_inclusion}
+                              </span>
+                            )}
+                          </div>
+                          <div className="conflict-item-actions">
+                            {autoResolved ? (
+                              <span className="tag tag--info">Will keep both</span>
+                            ) : (
+                              <>
+                                <button
+                                  type="button"
+                                  className={`admin-btn admin-btn-sm ${existing === "keep_canonical" ? "admin-btn--active" : ""}`}
+                                  onClick={() =>
+                                    setResolution(conflict.type, id, "keep_canonical")}
+                                >
+                                  Keep canonical's record
+                                </button>
+                                <button
+                                  type="button"
+                                  className={`admin-btn admin-btn-sm ${existing === "keep_source" ? "admin-btn--active" : ""}`}
+                                  onClick={() =>
+                                    setResolution(conflict.type, id, "keep_source")}
+                                >
+                                  Keep source's record
+                                </button>
+                                {conflict.type === "assessment_session_participants" && (
+                                  <button
+                                    type="button"
+                                    className={`admin-btn admin-btn-sm ${existing === "make_excluded" ? "admin-btn--active" : ""}`}
+                                    onClick={() =>
+                                      setResolution(conflict.type, id, "make_excluded")}
+                                  >
+                                    Make source excluded
+                                  </button>
+                                )}
+                              </>
+                            )}
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              );
+            })}
+            <div className="admin-form-actions">
+              <button
+                type="button"
+                className="admin-btn"
+                disabled={working || hasUnresolvedConflicts()}
+                onClick={clearResolutions}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="admin-btn admin-btn-remove"
+                disabled={working || hasUnresolvedConflicts()}
+                onClick={() => {
+                  setShowingConflicts(false);
+                  void merge();
+                }}
+              >
+                {working ? "Resolving…" : "Resolve and retry merge"}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </section>
   );

@@ -38,7 +38,9 @@ describe("ProfileMergePanel", () => {
     expect(mergeButton).toBeEnabled();
 
     await user.click(mergeButton);
-    expect(mockedApi.mergePlayerProfile).toHaveBeenCalledWith(12, 21, "Verified duplicate records");
+    expect(mockedApi.mergePlayerProfile).toHaveBeenCalledWith(12, 21, "Verified duplicate records", {
+      resolutions: {},
+    });
     expect(onMerged).toHaveBeenCalledWith(21);
   });
 });

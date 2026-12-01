@@ -141,6 +141,47 @@ describe("Identity", () => {
     expect(screen.queryByRole("heading", { name: "Profile management" })).not.toBeInTheDocument();
   });
 
+  it("lists merged player profiles and links to the surviving profile", async () => {
+    const mergedUser = {
+      ...user,
+      player_profiles: [
+        {
+          id: 12,
+          display_name: "Alex Player",
+          preferred_position: null,
+          level: "advanced",
+          status: "archived" as const,
+          visibility: "shared" as const,
+          merged_into_profile_id: 21,
+          merged_at: "2026-11-30T05:00:00.000Z",
+        },
+        {
+          id: 21,
+          display_name: "Alex Canonical",
+          preferred_position: null,
+          level: "advanced",
+          status: "active" as const,
+          visibility: "shared" as const,
+        },
+      ],
+    };
+
+    renderPage("/identity", mergedUser);
+
+    const section = (await screen.findByRole("heading", { name: "Merged profiles" })).closest("section")!;
+    expect(within(section).getByRole("link", { name: "Alex Player" })).toHaveAttribute("href", "/players/12");
+    const survivor = within(section).getByRole("link", { name: "profile #21" });
+    expect(survivor).toHaveAttribute("href", "/players/21");
+    expect(within(section).getByText(/merged into/i)).toBeInTheDocument();
+  });
+
+  it("says so when no profile has been merged", async () => {
+    renderPage();
+
+    const section = (await screen.findByRole("heading", { name: "Merged profiles" })).closest("section")!;
+    expect(within(section).getByText("No player profiles have been merged.")).toBeInTheDocument();
+  });
+
   it("uses the shared membership sections with self-service join controls", async () => {
     renderPage();
 

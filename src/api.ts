@@ -198,6 +198,26 @@ export interface TestAccessErrorBody {
   code?: string;
 }
 
+export type MergeConflictDetail =
+  | { session_id: number; session_name: string }
+  | {
+      session_id: number;
+      session_name: string;
+      source_inclusion: string;
+      canonical_inclusion: string;
+    }
+  | { consolidation_id: number; consolidation_name: string };
+
+export type MergeConflict = {
+  type:
+    | "training_session_participants"
+    | "assessment_session_participants"
+    | "ranking_consolidation_rows"
+    | "player_coaches";
+  auto_resolved: boolean;
+  details: MergeConflictDetail[];
+};
+
 function throwApiError(status: number, data: unknown, fallback: string): Error {
   if (Array.isArray((data as { errors?: string[] })?.errors)) {
     return new ApiValidationError((data as { errors: string[] }).errors);
@@ -207,6 +227,7 @@ function throwApiError(status: number, data: unknown, fallback: string): Error {
       status?: number;
       code?: string;
       blockers?: string[];
+      conflicts?: MergeConflict[];
     };
     err.status = status;
     err.code = (data as { code?: string })?.code;
@@ -216,6 +237,10 @@ function throwApiError(status: number, data: unknown, fallback: string): Error {
       blockers.every((item) => typeof item === "string")
     ) {
       err.blockers = blockers;
+    }
+    const conflicts = (data as { conflicts?: unknown })?.conflicts;
+    if (Array.isArray(conflicts)) {
+      err.conflicts = conflicts as MergeConflict[];
     }
     return err;
   }
@@ -2074,6 +2099,13 @@ export interface Player {
   status: ProfileStatus;
   /** Soft visibility: `shared` for everyone, `private` for the owner only. */
   visibility: ProfileVisibility;
+  /**
+   * Set when this profile was merged into another one: the surviving
+   * (canonical) profile's id, or null while the profile stands on its own.
+   */
+  merged_into_profile_id?: number | null;
+  /** When the merge happened; only present on merged profiles. */
+  merged_at?: string | null;
   /** Who recorded the player (null for rows created before Phase C). */
   created_by: ProfileOwner | null;
   created_at: string;
@@ -2371,6 +2403,10 @@ export interface PlayerContext {
   level: string | null;
   status: ProfileStatus;
   visibility: ProfileVisibility;
+  /** Canonical profile id when this one has been merged away, else null. */
+  merged_into_profile_id?: number | null;
+  /** When the merge happened; only present on merged profiles. */
+  merged_at?: string | null;
   official_skill_level?: string | null;
   official_skill_level_score?: number | null;
   official_skill_level_source_type?: string | null;
@@ -3630,10 +3666,12 @@ export const api = {
     id: number,
     canonicalProfileId: number,
     reason: string,
+    resolutions?: Record<string, Record<string, string>>,
   ) =>
     postJSON<ProfileMergeResult>(`/players/${id}/merge`, {
       canonical_profile_id: canonicalProfileId,
       reason,
+      ...(resolutions && Object.keys(resolutions).length > 0 ? { resolutions } : {}),
     }),
 
   // ---------- Player claims (self-service request; coach/admin review) ----------
@@ -3859,10 +3897,16 @@ export const api = {
   updateCoach: (id: number, data: CoachInput) =>
     postJSON<CoachCreateResponse>(`/coaches/${id}`, { coach: data }, "PATCH"),
   deleteCoach: (id: number) => postJSON<void>(`/coaches/${id}`, {}, "DELETE"),
-  mergeCoachProfile: (id: number, canonicalProfileId: number, reason: string) =>
+  mergeCoachProfile: (
+    id: number,
+    canonicalProfileId: number,
+    reason: string,
+    resolutions?: Record<string, Record<string, string>>,
+  ) =>
     postJSON<ProfileMergeResult>(`/coaches/${id}/merge`, {
       canonical_profile_id: canonicalProfileId,
       reason,
+      ...(resolutions && Object.keys(resolutions).length > 0 ? { resolutions } : {}),
     }),
 
   // ---------- Assessments (canonical score is derived by the server) ----------
