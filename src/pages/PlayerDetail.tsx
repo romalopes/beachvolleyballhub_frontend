@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { Archive, ArchiveRestore, ArrowLeft, Calculator, Pencil } from "lucide-react";
+import {
+  Archive,
+  ArchiveRestore,
+  ArrowLeft,
+  Calculator,
+  Pencil,
+} from "lucide-react";
 import { api, type Player } from "../api";
 import { useAuth } from "../auth/AuthContext";
 import AssessmentList from "../components/people/AssessmentList";
@@ -19,7 +25,10 @@ import {
   isArchived,
   restorePlayer,
 } from "../utils/people";
-import { formatTrainingDateRange, participantStatusLabel } from "../utils/training";
+import {
+  formatTrainingDateRange,
+  participantStatusLabel,
+} from "../utils/training";
 
 /**
  * Player detail: the identity behind the profile, plus read-only history.
@@ -37,10 +46,14 @@ export default function PlayerDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const canMerge = Boolean(user?.roles.some((role) => role === "admin" || role === "curator"));
+  const [player, setPlayer] = useState<Player | null>(null);
+  const canMerge = player != null && Boolean(
+    user?.roles.some((role) => role === "admin" || role === "curator") ||
+    player.account?.id === user?.account_id ||
+    player.created_by?.id === user?.id,
+  );
   const numericId = Number(id);
   const invalidId = !id || Number.isNaN(numericId);
-  const [player, setPlayer] = useState<Player | null>(null);
   const canEdit = canEditProfile(user, player);
   const canCalculate = canCalculateSkillLevel(user, player);
   const [loading, setLoading] = useState(!invalidId);
@@ -51,7 +64,6 @@ export default function PlayerDetail() {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [working, setWorking] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
-
 
   useEffect(() => {
     if (invalidId) return;
@@ -126,9 +138,15 @@ export default function PlayerDetail() {
 
   if (loading) return <div className="loading">Loading...</div>;
   if (error || !player)
-    return <EmptyState title="Player not found" description={error ?? undefined} />;
+    return (
+      <EmptyState title="Player not found" description={error ?? undefined} />
+    );
 
-  const playerName = player.full_name?.trim() || player.person?.first_name || player.display_name || "Unnamed player";
+  const playerName =
+    player.full_name?.trim() ||
+    player.person?.first_name ||
+    player.display_name ||
+    "Unnamed player";
   const canManageOwnMemberships = Boolean(
     player.account?.id && user?.account_id === player.account.id,
   );
@@ -141,7 +159,8 @@ export default function PlayerDetail() {
   // silently rendering nothing.
   const invitationBlockedReason = !user
     ? "Sign in to invite this player to claim their profile."
-    : !user.roles.includes("admin") && !user.roles.includes("curator") &&
+    : !user.roles.includes("admin") &&
+        !user.roles.includes("curator") &&
         !(user.roles.includes("coach") && player.created_by?.id === user.id)
       ? "Only an administrator or the coach who recorded this profile can invite a player to claim it."
       : null;
@@ -171,11 +190,11 @@ export default function PlayerDetail() {
           {player.preferred_position && <Tag>{player.preferred_position}</Tag>}
           {player.official_skill_level && (
             <Tag className="skill-level-tag">
-              <span style={{ fontWeight: "600" }}>Official: {player.official_skill_level}</span>
+              <span style={{ fontWeight: "600" }}>
+                Official: {player.official_skill_level}
+              </span>
               {player.official_skill_level_score != null && (
-                <>
-                  &nbsp;({player.official_skill_level_score})
-                </>
+                <>&nbsp;({player.official_skill_level_score})</>
               )}
             </Tag>
           )}
@@ -201,7 +220,9 @@ export default function PlayerDetail() {
               <button
                 type="button"
                 className="admin-btn"
-                onClick={() => navigate(`/players/${player.id}/calculate-skill-level`)}
+                onClick={() =>
+                  navigate(`/players/${player.id}/calculate-skill-level`)
+                }
                 disabled={!canCalculate}
               >
                 <Calculator size={14} />
@@ -229,7 +250,7 @@ export default function PlayerDetail() {
                 </button>
               )}
             </div>
-{player.status === "active" && canEdit && (
+            {player.status === "active" && canEdit && (
               <div className="admin-actions">
                 <button
                   type="button"
@@ -266,98 +287,95 @@ export default function PlayerDetail() {
       {actionError && <div className="admin-error">{actionError}</div>}
 
       <div className="detail-page-content">
-
-      {confirmingArchive && (
-        <DeleteConfirm
-          entityName={playerName}
-          title={`Archive “${playerName}”?`}
-          warning="The player leaves the catalogue and cannot be added to new trainings. Their training history is kept, and this can be undone."
-          confirmLabel="Archive"
-          pendingLabel="Archiving..."
-          deleting={working}
-          error={actionError}
-          onCancel={() => {
-            setConfirmingArchive(false);
-            setActionError(null);
-          }}
-          onConfirm={handleArchive}
-        />
-      )}
-{confirmingDelete && (
-        <DeleteConfirm
-          entityName={playerName}
-          title={`Delete “${playerName}”?`}
-          warning="This permanently removes the player profile. It cannot be undone. The player must not be referenced in any assessment session."
-          confirmLabel="Delete"
-          pendingLabel="Deleting..."
-          deleting={working}
-          error={actionError}
-          onCancel={() => {
-            setConfirmingDelete(false);
-            setActionError(null);
-          }}
-          onConfirm={handleDelete}
-        />
-      )}
-
-      <main>
-        <section className="detail-section">
-          <h2>Account link</h2>
-          {player.account_status === "connected" && player.account ? (
-            <p className="related-item-meta">
-              Linked to account: <a href={`/accounts/${player.account.id}`}><strong>{player.account.full_name}</strong></a>
-            </p>
-          ) : (
-            <p className="related-item-meta">This profile has no linked account. Create an invitation to let its owner claim it.</p>
-          )}
-          {player.account_status !== "connected" && <ClaimInvitationPanel
-            key={`${player.id}:${player.status}`}
-            claimableType="PlayerProfile"
-            claimableId={player.id}
-            blockedReason={invitationBlockedReason}
-            ineligibleReason={isArchived(player) ? "Restore this profile before creating claim invitations." : null}
-            inviteeEmail={null}
-          />}
-        </section>
-
-        {canMerge && player.status === "active" && <ProfileMergePanel
-          kind="player"
-          sourceId={player.id}
-          sourceName={playerName}
-          onMerged={(canonicalId) => navigate(`/players/${canonicalId}`, { replace: true })}
-        />}
-
-        <section className="detail-section">
-          <h2>Coaching relationships</h2>
-          <CoachingRelationships
-            side="player"
-            profileId={player.id}
-            canManage={
-              canEdit &&
-              (Boolean(user?.roles.includes("admin")) || Boolean(user?.coach_profile_ids?.length ?? user?.coach_profile_id))
-            }
-            viewerCoachProfileId={user?.coach_profile_id ?? null}
-            viewerCoachProfiles={user?.coach_profiles}
-            isAdmin={Boolean(user?.roles.includes("admin"))}
+        {confirmingArchive && (
+          <DeleteConfirm
+            entityName={playerName}
+            title={`Archive “${playerName}”?`}
+            warning="The player leaves the catalogue and cannot be added to new trainings. Their training history is kept, and this can be undone."
+            confirmLabel="Archive"
+            pendingLabel="Archiving..."
+            deleting={working}
+            error={actionError}
+            onCancel={() => {
+              setConfirmingArchive(false);
+              setActionError(null);
+            }}
+            onConfirm={handleArchive}
           />
-        </section>
-      </main>
-
-      <aside>
-        <div className="detail-card-grid">
-          <MembershipSections
-            organisationMemberships={player.organisation_memberships}
-            groupMemberships={player.group_memberships}
-          canManageOwnMemberships={canManageOwnMemberships || canManageCreatedProfileMemberships}
-          managedProfile={canManageCreatedProfileMemberships ? { type: "PlayerProfile", id: player.id } : undefined}
-            onMembershipsChanged={() => window.location.reload()}
+        )}
+        {confirmingDelete && (
+          <DeleteConfirm
+            entityName={playerName}
+            title={`Delete “${playerName}”?`}
+            warning="This permanently removes the player profile. It cannot be undone. The player must not be referenced in any assessment session."
+            confirmLabel="Delete"
+            pendingLabel="Deleting..."
+            deleting={working}
+            error={actionError}
+            onCancel={() => {
+              setConfirmingDelete(false);
+              setActionError(null);
+            }}
+            onConfirm={handleDelete}
           />
+        )}
 
+        <main>
+          <section className="detail-section">
+            <h2>Account link</h2>
+            {player.account_status === "connected" && player.account ? (
+              <p className="related-item-meta">
+                Linked to account:{" "}
+                <a href={`/accounts/${player.account.id}`}>
+                  <strong>{player.account.full_name}</strong>
+                </a>
+              </p>
+            ) : (
+              <p className="related-item-meta">
+                This profile has no linked account. Create an invitation to let
+                its owner claim it.
+              </p>
+            )}
+            {player.account_status !== "connected" && (
+              <ClaimInvitationPanel
+                key={`${player.id}:${player.status}`}
+                claimableType="PlayerProfile"
+                claimableId={player.id}
+                blockedReason={invitationBlockedReason}
+                ineligibleReason={
+                  isArchived(player)
+                    ? "Restore this profile before creating claim invitations."
+                    : null
+                }
+                inviteeEmail={null}
+              />
+            )}
+          </section>
+
+          <section className="detail-section">
+            <h2>Coaching relationships</h2>
+            <CoachingRelationships
+              side="player"
+              profileId={player.id}
+              canManage={
+                canEdit &&
+                (Boolean(user?.roles.includes("admin")) ||
+                  Boolean(
+                    user?.coach_profile_ids?.length ?? user?.coach_profile_id,
+                  ))
+              }
+              viewerCoachProfileId={user?.coach_profile_id ?? null}
+              viewerCoachProfiles={user?.coach_profiles}
+              isAdmin={Boolean(user?.roles.includes("admin"))}
+            />
+          </section>
           <section className="detail-section assessment-section">
             <h2>Assessments</h2>
             <p className="related-item-meta">
-              Read-only history · {player.assessment_count ?? 0} published assessment{(player.assessment_count ?? 0) === 1 ? "" : "s"}.
-              Assessments are recorded inside assessment sessions, not on this page.
+              Read-only history · {player.assessment_count ?? 0} published
+              assessment{(player.assessment_count ?? 0) === 1 ? "" : "s"}.
+              Assessments are recorded inside assessment sessions, not on this
+              page.
             </p>
             <AssessmentList
               assessments={player.assessments}
@@ -365,48 +383,77 @@ export default function PlayerDetail() {
               emptyDescription="Published coaching assessments from assessment sessions will appear here."
             />
           </section>
+        </main>
 
-          <section className="detail-section">
-            <h2>Training history</h2>
-            {history.length === 0 ? (
-              <EmptyState
-                title="No trainings yet"
-                description="This player has not been added to a training session."
-              />
-            ) : (
-              <ul className="people-list">
-                {history.map((row) => (
-                  <li key={row.id} className="people-row">
-                    <div className="people-identity">
-                      {row.training_session ? (
-                        <Link
-                          to={`/training/${row.training_session.id}`}
-                          className="people-name"
-                        >
-                          {row.training_session.title}
-                        </Link>
-                      ) : (
-                        <span className="people-name">Training session</span>
+        <aside>
+          {canMerge && player.status === "active" && (
+            <ProfileMergePanel
+              kind="player"
+              sourceId={player.id}
+              sourceName={playerName}
+              onMerged={(canonicalId) =>
+                navigate(`/players/${canonicalId}`, { replace: true })
+              }
+            />
+          )}
+          <div className="detail-card-grid">
+            <MembershipSections
+              organisationMemberships={player.organisation_memberships}
+              groupMemberships={player.group_memberships}
+              canManageOwnMemberships={
+                canManageOwnMemberships || canManageCreatedProfileMemberships
+              }
+              managedProfile={
+                canManageCreatedProfileMemberships
+                  ? { type: "PlayerProfile", id: player.id }
+                  : undefined
+              }
+              onMembershipsChanged={() => window.location.reload()}
+            />
+
+            <section className="detail-section">
+              <h2>Training history</h2>
+              {history.length === 0 ? (
+                <EmptyState
+                  title="No trainings yet"
+                  description="This player has not been added to a training session."
+                />
+              ) : (
+                <ul className="people-list">
+                  {history.map((row) => (
+                    <li key={row.id} className="people-row">
+                      <div className="people-identity">
+                        {row.training_session ? (
+                          <Link
+                            to={`/training/${row.training_session.id}`}
+                            className="people-name"
+                          >
+                            {row.training_session.title}
+                          </Link>
+                        ) : (
+                          <span className="people-name">Training session</span>
+                        )}
+                        <span className="people-contact">
+                          {row.training_session
+                            ? formatTrainingDateRange(
+                                row.training_session.starts_at,
+                                row.training_session.ends_at,
+                              )
+                            : ""}
+                        </span>
+                      </div>
+                      <Tag>{participantStatusLabel(row.status)}</Tag>
+                      {row.notes && (
+                        <span className="people-meta">{row.notes}</span>
                       )}
-                      <span className="people-contact">
-                        {row.training_session
-                          ? formatTrainingDateRange(
-                              row.training_session.starts_at,
-                              row.training_session.ends_at,
-                            )
-                          : ""}
-                      </span>
-                    </div>
-                    <Tag>{participantStatusLabel(row.status)}</Tag>
-                    {row.notes && <span className="people-meta">{row.notes}</span>}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        </div>
-      </aside>
-    </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
+        </aside>
+      </div>
     </div>
   );
 }

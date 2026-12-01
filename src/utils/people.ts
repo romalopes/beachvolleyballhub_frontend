@@ -20,9 +20,7 @@ export function canCreatePlayerProfile(user: User | null | undefined): boolean {
 /** Mirrors the API permission to record a coach profile. */
 export function canCreateCoachProfile(user: User | null | undefined): boolean {
   return Boolean(
-    user?.roles?.some((role) =>
-      ["coach", "curator", "admin"].includes(role),
-    ),
+    user?.roles?.some((role) => ["coach", "curator", "admin"].includes(role)),
   );
 }
 
@@ -58,8 +56,10 @@ export function deleteCoachProfile(id: number) {
 
 const PROFILE_DELETE_BLOCKER_LABELS: Record<string, string> = {
   person_group_memberships: "the linked identity is in a group roster",
-  person_training_session_participants: "the linked Person has training history",
-  person_assessment_session_participants: "the linked Person has assessment session history",
+  person_training_session_participants:
+    "the linked Person has training history",
+  person_assessment_session_participants:
+    "the linked Person has assessment session history",
   person_assessments: "the linked Person has assessments",
   person_assessment_sessions: "the linked Person has assessment sessions",
   assessments: "the profile has assessments",
@@ -76,13 +76,17 @@ const PROFILE_DELETE_BLOCKER_LABELS: Record<string, string> = {
   profile_merge_links: "the profile is part of a profile merge",
 };
 
-export function profileDeletionErrorMessage(error: unknown, fallback: string): string {
+export function profileDeletionErrorMessage(
+  error: unknown,
+  fallback: string,
+): string {
   if (!(error instanceof Error)) return fallback;
   const blockers = (error as Error & { blockers?: string[] }).blockers;
   if (!blockers?.length) return error.message;
 
-  const details = [...new Set(blockers)].map((blocker) =>
-    PROFILE_DELETE_BLOCKER_LABELS[blocker] ?? blocker.replaceAll("_", " "),
+  const details = [...new Set(blockers)].map(
+    (blocker) =>
+      PROFILE_DELETE_BLOCKER_LABELS[blocker] ?? blocker.replaceAll("_", " "),
   );
   return `${error.message}: ${details.join("; ")}.`;
 }
@@ -94,21 +98,26 @@ export function isArchived(
   return profile?.status === "archived";
 }
 
-/** 
- * Only the recording user, curators, admins, and the account owner may change a profile. 
+/**
+ * Only the recording user, curators, admins, and the account owner may change a profile.
  */
 export function canEditProfile(
   user: User | null | undefined,
-  profile: { 
-    created_by?: { id: number } | null; 
-    account?: { id: number } | null;
-  } | null | undefined,
+  profile:
+    | {
+        created_by?: { id: number } | null;
+        account?: { id: number } | null;
+      }
+    | null
+    | undefined,
 ): boolean {
-  return Boolean(user && profile && (
-    user.roles.some(role => role === "admin" || role === "curator") ||
-    profile.created_by?.id === user.id ||
-    profile.account?.id === user.account_id
-  ));
+  return Boolean(
+    user &&
+    profile &&
+    (user.roles.some((role) => role === "admin" || role === "curator") ||
+      profile.created_by?.id === user.id ||
+      profile.account?.id === user.account_id),
+  );
 }
 
 /**
@@ -117,14 +126,18 @@ export function canEditProfile(
  */
 export function canCalculateSkillLevel(
   user: User | null | undefined,
-  profile: { 
-    created_by?: { id: number } | null; 
-    account?: { id: number } | null;
-  } | null | undefined,
+  profile:
+    | {
+        created_by?: { id: number } | null;
+        account?: { id: number } | null;
+      }
+    | null
+    | undefined,
 ): boolean {
-  return Boolean(user && profile && (
-    user.roles.some(role => role === "admin" || role === "curator") ||
-    profile.created_by?.id === user.id ||
-    profile.account?.id === user.account_id
-  ));
+  return Boolean(
+    user &&
+    profile &&
+    (user.roles.some((role) => role === "admin" || role === "curator") ||
+      profile.created_by?.id === user.id),
+  );
 }
