@@ -247,8 +247,12 @@ describe("PlayerDetail", () => {
       renderDetail();
       await screen.findByRole("heading", { name: "Pedro Santos" });
 
-      expect(screen.getByRole("heading", { name: "Account link" })).toBeInTheDocument();
-      expect(screen.queryByText("pedro@example.com")).not.toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Player Details" })).toBeInTheDocument();
+      // Person data lives in Player Details now; it must never reach the
+      // invitation panel (the page passes inviteeEmail={null}).
+      const invitation = document.querySelector(".identity-invitation");
+      expect(invitation).toBeInTheDocument();
+      expect(invitation).not.toHaveTextContent("pedro@example.com");
       expect(
         await screen.findByRole("button", { name: "Create new invite link" }),
       ).toBeInTheDocument();
@@ -338,13 +342,16 @@ describe("PlayerDetail", () => {
       ).toHaveTextContent(/profile cannot be claimed/i);
     });
   });
-  it("shows account-link status and training history without Person details", async () => {
+  it("shows player details, account-link status and training history", async () => {
     renderDetail();
 
     expect(await screen.findByRole("heading", { name: "Pedro Santos" })).toBeInTheDocument();
     expect(screen.getByText("Profile only")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Account link" })).toBeInTheDocument();
-    expect(screen.queryByText("+61400000001")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Player Details" })).toBeInTheDocument();
+    // Basic information is shown in the Player Details section (the
+    // invitation panel itself still receives no email address).
+    expect(screen.getByText("+61400000001")).toBeInTheDocument();
+    expect(screen.getByText("pedro@example.com")).toBeInTheDocument();
     expect(screen.getByText("Serve Reception Training")).toBeInTheDocument();
     expect(screen.getByText("Attended")).toBeInTheDocument();
   });

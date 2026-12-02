@@ -353,7 +353,123 @@ export default function PlayerDetail() {
           )}
 
           <section className="detail-section">
-            <h2>Account link</h2>
+            <h2>Player Details</h2>
+            <div className="detail-card-grid">
+              <div>
+                <h3>Personal Information</h3>
+                <dl className="detail-list">
+                  {player.full_name && (
+                    <>
+                      <dt>Full Name</dt>
+                      <dd>{player.full_name}</dd>
+                    </>
+                  )}
+                  {player.person?.first_name && (
+                    <>
+                      <dt>First Name</dt>
+                      <dd>{player.person.first_name}</dd>
+                    </>
+                  )}
+                  {player.person?.last_name && (
+                    <>
+                      <dt>Last Name</dt>
+                      <dd>{player.person.last_name}</dd>
+                    </>
+                  )}
+                  {player.display_name && (
+                    <>
+                      <dt>Display Name</dt>
+                      <dd>{player.display_name}</dd>
+                    </>
+                  )}
+                  {player.person?.email && (
+                    <>
+                      <dt>Email</dt>
+                      <dd>{player.person.email}</dd>
+                    </>
+                  )}
+                  {player.email && player.email !== player.person?.email && (
+                    <>
+                      <dt>Profile Email</dt>
+                      <dd>{player.email}</dd>
+                    </>
+                  )}
+                  {player.person?.date_of_birth && (
+                    <>
+                      <dt>Date of Birth</dt>
+                      <dd>{new Date(player.person.date_of_birth).toLocaleDateString()}</dd>
+                    </>
+                  )}
+                  {player.person?.phone && (
+                    <>
+                      <dt>Phone</dt>
+                      <dd>{player.person.phone}</dd>
+                    </>
+                  )}
+                  {player.preferred_position && (
+                    <>
+                      <dt>Preferred Position</dt>
+                      <dd>{player.preferred_position}</dd>
+                    </>
+                  )}
+                </dl>
+              </div>
+              <div>
+                <h3>Profile Information</h3>
+                <dl className="detail-list">
+                  {player.level && (
+                    <>
+                      <dt>Coach-Entered Level</dt>
+                      <dd>{player.level}</dd>
+                    </>
+                  )}
+                  {player.official_skill_level && (
+                    <>
+                      <dt>Calculated Skill Level</dt>
+                      <dd>
+                        <strong>{player.official_skill_level}</strong>
+                        {player.official_skill_level_score != null && (
+                          <span className="related-item-meta"> ({player.official_skill_level_score})</span>
+                        )}
+                      </dd>
+                    </>
+                  )}
+                  {player.official_skill_level_calculated_at && (
+                    <>
+                      <dt>Calculated At</dt>
+                      <dd>{new Date(player.official_skill_level_calculated_at).toLocaleString()}</dd>
+                    </>
+                  )}
+                  {player.official_skill_level_source_type && (
+                    <>
+                      <dt>Calculation Source</dt>
+                      <dd>
+                        {player.official_skill_level_source_type}
+                        {player.official_skill_level_source_name && (
+                          <span className="related-item-meta"> — {player.official_skill_level_source_name}</span>
+                        )}
+                        {player.official_skill_level_source_id != null && (
+                          <span className="related-item-meta"> #{player.official_skill_level_source_id}</span>
+                        )}
+                      </dd>
+                    </>
+                  )}
+                  <dt>Status</dt>
+                  <dd>
+                    <Tag>{player.status}</Tag>
+                  </dd>
+                  <dt>Created At</dt>
+                  <dd>{new Date(player.created_at).toLocaleString()}</dd>
+                  {player.created_by && (
+                    <>
+                      <dt>Created By</dt>
+                      <dd>{player.created_by?.name}</dd>
+                    </>
+                  )}
+                </dl>
+              </div>
+            </div>
+            <h3>Linked Account</h3>
             {player.account_status === "connected" && player.account ? (
               <p className="related-item-meta">
                 Linked to account:{" "}

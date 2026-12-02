@@ -155,32 +155,35 @@ describe("CoachDetail", () => {
       renderDetail();
       await screen.findByRole("heading", { name: /Olga Reyes/ });
 
-      expect(screen.getByRole("heading", { name: "Account link" })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Coach Details" })).toBeInTheDocument();
       expect(screen.queryByText("ana@example.com")).not.toBeInTheDocument();
       expect(
         await screen.findByRole("button", { name: "Create new invite link" }),
       ).toBeInTheDocument();
     });
 
-    it("renders profile account-link status without contact fields", async () => {
+    it("renders profile coach-details status without contact fields", async () => {
       mockedApi.me.mockResolvedValue({ ...coachUser });
       mockedApi.coach.mockResolvedValue(unlinkedCoach());
       renderDetail();
 
-      expect(await screen.findByRole("heading", { name: "Account link" })).toBeInTheDocument();
+      expect(await screen.findByRole("heading", { name: "Coach Details" })).toBeInTheDocument();
       expect(screen.queryByText("No email")).not.toBeInTheDocument();
     });
   });
-  it("shows account-link status, coaching details and profile state", async () => {
+  it("shows coach details, coaching details and profile state", async () => {
     renderDetail();
 
     expect(
       await screen.findByRole("heading", { name: "Olga Reyes" }),
     ).toBeInTheDocument();
     expect(screen.getByText("Profile only")).toBeInTheDocument();
-    expect(screen.getByText("club")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Account link" })).toBeInTheDocument();
-    expect(screen.getByText(/Level 1/)).toBeInTheDocument();
+    expect(screen.getByText("Coaching Level")).toBeInTheDocument();
+    // Header tag + details row legitimately share the text.
+    expect(screen.getAllByText("club")).toHaveLength(2);
+    expect(screen.getByRole("heading", { name: "Coach Details" })).toBeInTheDocument();
+    // Legacy Coaching details section repeats the level/qualifications.
+    expect(screen.getAllByText(/Level 1/)).toHaveLength(2);
     expect(screen.getByText("Visibility: Shared")).toBeInTheDocument();
   });
 
@@ -301,7 +304,7 @@ describe("CoachDetail", () => {
     renderDetail();
 
     await screen.findByRole("heading", { name: "Olga Reyes" });
-    expect(screen.getByText("Private")).toBeInTheDocument();
+    expect(screen.getAllByText("Private")).toHaveLength(2);
     expect(screen.getByText("Visibility: Private")).toBeInTheDocument();
   });
 

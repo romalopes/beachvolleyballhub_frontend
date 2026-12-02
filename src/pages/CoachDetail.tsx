@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Archive, ArchiveRestore, ArrowLeft, Pencil } from "lucide-react";
 import { api, type Coach } from "../api";
@@ -275,34 +275,165 @@ export default function CoachDetail() {
 
         <main>
           <section className="detail-section">
-            <h2>Account link</h2>
-            {coach.account_status === "connected" && coach.account ? (
-              <p className="related-item-meta">
-                Linked to account:{" "}
-                <a href={`/accounts/${coach.account.id}`}>
-                  <strong>{coach.account.full_name}</strong>
-                </a>
-              </p>
-            ) : (
-              <p className="related-item-meta">
-                This profile has no linked account. Create an invitation to let
-                its owner claim it.
-              </p>
-            )}
-            {coach.account_status !== "connected" && (
-              <ClaimInvitationPanel
-                key={`${coach.id}:${coach.status}`}
-                claimableType="CoachProfile"
-                claimableId={coach.id}
-                blockedReason={invitationBlockedReason}
-                ineligibleReason={
-                  isArchived(coach)
-                    ? "Restore this profile before creating claim invitations."
-                    : null
-                }
-                inviteeEmail={null}
-              />
-            )}
+            <h2>Coach Details</h2>
+
+            {/* Basic Information */}
+            <div className="detail-card-grid">
+              <div>
+                <h3>Personal Information</h3>
+                <dl className="detail-list">
+                  {coach.full_name && [
+                    <dt key="full-name-label">Full Name</dt>,
+                    <dd key="full-name-value">{coach.full_name}</dd>,
+                  ]}
+                  {coach.person?.first_name && (
+                    <>
+                      <dt>First Name</dt>
+                      <dd>{coach.person.first_name}</dd>
+                    </>
+                  )}
+                  {coach.person?.last_name && (
+                    <>
+                      <dt>Last Name</dt>
+                      <dd>{coach.person.last_name}</dd>
+                    </>
+                  )}
+                  {coach.display_name && (
+                    <>
+                      <dt>Display Name</dt>
+                      <dd>{coach.display_name}</dd>
+                    </>
+                  )}
+                  {coach.person?.email && (
+                    <>
+                      <dt>Email</dt>
+                      <dd>{coach.person.email}</dd>
+                    </>
+                  )}
+                  {coach.email && coach.email !== coach.person?.email && (
+                    <>
+                      <dt>Profile Email</dt>
+                      <dd>{coach.email}</dd>
+                    </>
+                  )}
+                  {coach.person?.date_of_birth && (
+                    <>
+                      <dt>Date of Birth</dt>
+                      <dd>
+                        {new Date(
+                          coach.person.date_of_birth,
+                        ).toLocaleDateString()}
+                      </dd>
+                    </>
+                  )}
+                  {coach.person?.phone && (
+                    <>
+                      <dt>Phone</dt>
+                      <dd>{coach.person.phone}</dd>
+                    </>
+                  )}
+                </dl>
+              </div>
+
+              <div>
+                <h3>Profile Information</h3>
+                <dl className="detail-list">
+                  {coach.coaching_level && (
+                    <>
+                      <dt>Coaching Level</dt>
+                      <dd>{coach.coaching_level}</dd>
+                    </>
+                  )}
+                  {coach.qualifications && (
+                    <>
+                      <dt>Qualifications</dt>
+                      <dd>{coach.qualifications}</dd>
+                    </>
+                  )}
+                  <dt>Status</dt>
+                  <dd>
+                    <Tag>{coach.status}</Tag>
+                  </dd>
+                  {coach.visibility === "private" && (
+                    <>
+                      <dt>Visibility</dt>
+                      <dd>
+                        <Tag>Private</Tag>
+                      </dd>
+                    </>
+                  )}
+                  <dt>Created At</dt>
+                  <dd>{new Date(coach.created_at).toLocaleString()}</dd>
+                  {coach.created_by && (
+                    <Fragment>
+                      <dt>Created By</dt>
+                      <dd>{coach.created_by?.name}</dd>
+                    </Fragment>
+                  )}
+                  {coach.merged_into_profile_id && (
+                    <>
+                      <dt>Merged Into</dt>
+                      <dd>
+                        <a
+                          href={`/coaches/${coach.merged_into_profile_id}`}
+                          className="link-primary"
+                        >
+                          Coach Profile #{coach.merged_into_profile_id}
+                        </a>
+                        {coach.merged_at && (
+                          <span
+                            style={{
+                              marginLeft: "0.5rem",
+                              color: "var(--text-muted)",
+                            }}
+                          >
+                            on {new Date(coach.merged_at).toLocaleString()}
+                          </span>
+                        )}
+                      </dd>
+                    </>
+                  )}
+                </dl>
+              </div>
+            </div>
+
+            {/* Linked Account */}
+            <div
+              style={{
+                marginTop: "1.5rem",
+                paddingTop: "1rem",
+                borderTop: "1px solid var(--border-color)",
+              }}
+            >
+              <h3>Linked Account</h3>
+              {coach.account_status === "connected" && coach.account ? (
+                <p className="related-item-meta">
+                  Linked to account:&nbsp;
+                  <a href={`/accounts/${coach.account.id}`}>
+                    <strong>{coach.account.full_name}</strong>
+                  </a>
+                </p>
+              ) : (
+                <p className="related-item-meta">
+                  This profile has no linked account. Create an invitation to
+                  let its owner claim it.
+                </p>
+              )}
+              {coach.account_status !== "connected" && (
+                <ClaimInvitationPanel
+                  key={`${coach.id}:${coach.status}`}
+                  claimableType="CoachProfile"
+                  claimableId={coach.id}
+                  blockedReason={invitationBlockedReason}
+                  ineligibleReason={
+                    isArchived(coach)
+                      ? "Restore this profile before creating claim invitations."
+                      : null
+                  }
+                  inviteeEmail={null}
+                />
+              )}
+            </div>
           </section>
           <MembershipSections
             organisationMemberships={coach.organisation_memberships}
@@ -357,6 +488,7 @@ export default function CoachDetail() {
                 kind="coach"
                 sourceId={coach.id}
                 sourceName={coachName}
+                accountId={coach.account?.id}
                 onMerged={(canonicalId) =>
                   navigate(`/coaches/${canonicalId}`, { replace: true })
                 }

@@ -2109,6 +2109,7 @@ export interface Player {
   official_skill_level_score?: number | null;
   official_skill_level_source_type?: string | null;
   official_skill_level_source_id?: number | null;
+  official_skill_level_source_name?: string | null;
   official_skill_level_calculated_at?: string | null;
   status: ProfileStatus;
   /** Soft visibility: `shared` for everyone, `private` for the owner only. */
@@ -2339,6 +2340,10 @@ export interface Coach {
   created_by: ProfileOwner | null;
   created_at: string;
   updated_at: string;
+  /** Set when this profile was merged into another one (mirrors Player). */
+  merged_into_profile_id?: number | null;
+  /** When the merge happened; only present on merged profiles. */
+  merged_at?: string | null;
   full_name?: string;
   account_status?: AccountStatus;
   account?: ProfileAccount | null;
@@ -2433,6 +2438,7 @@ export interface PlayerContext {
   official_skill_level_score?: number | null;
   official_skill_level_source_type?: string | null;
   official_skill_level_source_id?: number | null;
+  official_skill_level_source_name?: string | null;
   official_skill_level_calculated_at?: string | null;
 }
 

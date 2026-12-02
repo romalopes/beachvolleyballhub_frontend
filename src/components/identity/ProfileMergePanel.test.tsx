@@ -3,10 +3,11 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api, type Player } from "../../api";
 import ProfileMergePanel from "./ProfileMergePanel";
+import type { Coach } from "../../api";
 
 vi.mock("../../api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../api")>();
-  return { ...actual, api: { ...actual.api, players: vi.fn(), mergePlayerProfile: vi.fn() } };
+  return { ...actual, api: { ...actual.api, players: vi.fn(), coaches: vi.fn(), mergePlayerProfile: vi.fn(), mergeCoachProfile: vi.fn() } };
 });
 
 const mockedApi = vi.mocked(api, true);
@@ -42,5 +43,54 @@ describe("ProfileMergePanel", () => {
       resolutions: {},
     });
     expect(onMerged).toHaveBeenCalledWith(21);
+  });
+
+  it("lists only same-account coaches when the source coach is linked", async () => {
+    const user = userEvent.setup();
+    const onMerged = vi.fn();
+    mockedApi.coaches.mockResolvedValue({
+      data: [
+        // Same account as the source → offered.
+        {
+          id: 2,
+          person_id: null,
+          coaching_level: null,
+          qualifications: null,
+          status: "active",
+          visibility: "shared",
+          created_by: null,
+          created_at: "2026-09-01T00:00:00.000Z",
+          updated_at: "2026-09-01T00:00:00.000Z",
+          full_name: "Coach from Coach Account",
+          display_name: "Coach from Coach Account",
+          account: { id: 3, full_name: "Coach Account" },
+          person: null,
+        },
+        // Different account → hidden.
+        {
+          id: 9,
+          person_id: null,
+          coaching_level: null,
+          qualifications: null,
+          status: "active",
+          visibility: "shared",
+          created_by: null,
+          created_at: "2026-09-01T00:00:00.000Z",
+          updated_at: "2026-09-01T00:00:00.000Z",
+          full_name: "Other Coach",
+          display_name: "Other Coach",
+          account: { id: 77, full_name: "Other Account" },
+          person: null,
+        },
+      ] satisfies Coach[],
+      meta: { page: 1, per_page: 100, total: 2, total_pages: 1 },
+    });
+    render(<ProfileMergePanel kind="coach" sourceId={4} sourceName="Merge Me" accountId={3} onMerged={onMerged} />);
+
+    await user.click(screen.getByRole("button", { name: "Choose a profile to merge into" }));
+    const select = await screen.findByRole("combobox", { name: "Merge coach into" });
+    expect(select).toHaveDisplayValue("Choose a target profile");
+    expect(screen.getByRole("option", { name: /Coach from Coach Account/ })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /Other Coach/ })).not.toBeInTheDocument();
   });
 });
