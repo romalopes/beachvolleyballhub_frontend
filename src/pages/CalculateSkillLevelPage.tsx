@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Calculator, CheckCircle2 } from "lucide-react";
 import { api, type Player, type SkillLevelSources } from "../api";
 import PageHeader from "../components/PageHeader";
@@ -11,6 +11,10 @@ interface SourceChoice {
   id: number;
   label: string;
   detail: string;
+  /** The score the server resolves for this player from this source. */
+  score: number | null;
+  /** The level the server would derive from that score today (IDENTITY-270). */
+  previewLevel: string | null;
 }
 
 /**
@@ -72,6 +76,8 @@ export default function CalculateSkillLevelPage() {
       detail: [s.scheduled_on, s.coach_name ?? s.coach_account_name]
         .filter(Boolean)
         .join(" · "),
+      score: s.score,
+      previewLevel: s.preview_level,
     }));
   }, [sources]);
 
@@ -81,13 +87,38 @@ export default function CalculateSkillLevelPage() {
       id: c.id,
       label: c.name || `Ranking #${c.id}`,
       detail: `${c.session_count} session${c.session_count === 1 ? "" : "s"}`,
+      score: c.score,
+      previewLevel: c.preview_level,
     }));
   }, [sources]);
 
+  /**
+   * A `?source=Type:id` deep link (e.g. from a session's ranking table)
+   * preselects that source once the catalogue has loaded — but only when the
+   * source is genuinely on offer, so a stale link degrades to no selection
+   * rather than to a calculation the server would refuse. The link's choice
+   * stands until the user touches the control themselves.
+   */
+  const [searchParams] = useSearchParams();
+  const [selectionTouched, setSelectionTouched] = useState(false);
+  const linkedSelection = useMemo(() => {
+    if (selectionTouched) return null;
+    const preselect = searchParams.get("source");
+    if (!preselect) return null;
+    const [type, rawId] = preselect.split(":");
+    const id = Number(rawId);
+    if (!Number.isFinite(id)) return null;
+    if (type !== "AssessmentSession" && type !== "RankingConsolidation") return null;
+    const pool = type === "AssessmentSession" ? sessionChoices : consolidationChoices;
+    return pool.some((choice) => choice.id === id) ? `${type}:${id}` : null;
+  }, [searchParams, selectionTouched, sessionChoices, consolidationChoices]);
+  const effectiveSelection = selection || linkedSelection || "";
+
   /** The `Type:id` selection parsed back into a typed source reference. */
   const selected = useMemo(() => {
-    if (!selection) return null;
-    const [type, rawId] = selection.split(":");
+    const current = effectiveSelection;
+    if (!current) return null;
+    const [type, rawId] = current.split(":");
     const id = Number(rawId);
     if (
       !Number.isFinite(id) ||
@@ -96,8 +127,15 @@ export default function CalculateSkillLevelPage() {
       return null;
     }
     return { type: type as SourceType, id };
-  }, [selection]);
+  }, [effectiveSelection]);
 
+  /** The source the current selection points at, for the preview line. */
+  const selectedChoice = useMemo(() => {
+    if (!selected) return null;
+    const pool =
+      selected.type === "AssessmentSession" ? sessionChoices : consolidationChoices;
+    return pool.find((choice) => choice.id === selected.id) ?? null;
+  }, [selected, sessionChoices, consolidationChoices]);
   const handleCalculate = async () => {
     if (!selected) return;
     setWorking(true);
@@ -210,8 +248,11 @@ export default function CalculateSkillLevelPage() {
         ) : (
           <select
             aria-label="Published source"
-            value={selection}
-            onChange={(e) => setSelection(e.target.value)}
+            value={effectiveSelection}
+            onChange={(e) => {
+              setSelectionTouched(true);
+              setSelection(e.target.value);
+            }}
             disabled={working}
             style={{ width: "100%" }}
           >
@@ -243,6 +284,23 @@ export default function CalculateSkillLevelPage() {
               </optgroup>
             )}
           </select>
+        )}
+
+        {selectedChoice && (
+          <p
+            className="field-hint"
+            style={{ marginTop: "0.75rem" }}
+            data-testid="source-preview"
+          >
+            {selectedChoice.score !== null
+              ? `Server score for this player: ${selectedChoice.score}`
+              : "The server has no score for this player in this source."}
+            {selectedChoice.previewLevel
+              ? ` — level it would record: ${selectedChoice.previewLevel}`
+              : ""}
+            . The level is derived on the server; the selection here never
+            supplies a score.
+          </p>
         )}
 
         <div className="admin-actions-bar" style={{ marginTop: "1.5rem" }}>

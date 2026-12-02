@@ -630,6 +630,20 @@ export default function AssessmentSessions() {
                   </div>
                 )}
                 <div className="admin-form-actions">
+                  <div className="admin-field">
+                    <label htmlFor="session-eligible">
+                      <input
+                        type="checkbox"
+                        id="session-eligible"
+                        checked={formData.eligible_for_skill_level_calculation ?? false}
+                        onChange={(e) => setFormData({ ...formData, eligible_for_skill_level_calculation: e.target.checked })}
+                      />
+                      Make this session available as a skill-level calculation source
+                    </label>
+                    <p className="text-xs text-muted-foreground">
+                      When enabled, this published session can be selected when calculating a player's skill level. This setting does not calculate or update any player's level.
+                    </p>
+                  </div>',
                   {wizardStep === 2 && (
                     <button
                       type="button"

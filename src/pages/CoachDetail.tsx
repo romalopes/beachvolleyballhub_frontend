@@ -31,10 +31,19 @@ export default function CoachDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const canMerge = Boolean(user?.roles.some((role) => role === "admin" || role === "curator"));
+  // const canMerge = Boolean(
+  //   user?.roles.some((role) => role === "admin" || role === "curator"),
+  // );
+  const [coach, setCoach] = useState<Coach | null>(null);
+  const canMerge =
+    coach != null &&
+    Boolean(
+      user?.roles.some((role) => role === "admin" || role === "curator") ||
+      coach.account?.id === user?.account_id ||
+      coach.created_by?.id === user?.id,
+    );
   const numericId = Number(id);
   const invalidId = !id || Number.isNaN(numericId);
-  const [coach, setCoach] = useState<Coach | null>(null);
   const canEdit = canEditProfile(user, coach);
   const [loading, setLoading] = useState(!invalidId);
   const [error, setError] = useState<string | null>(
@@ -44,7 +53,6 @@ export default function CoachDetail() {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [working, setWorking] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
-
 
   useEffect(() => {
     if (invalidId) return;
@@ -127,11 +135,16 @@ export default function CoachDetail() {
   // coach who recorded it. Computed after the loading guards so `coach` is known.
   const invitationBlockedReason = !user
     ? "Sign in to invite this coach to claim their profile."
-    : !user.roles.includes("admin") && !user.roles.includes("curator") &&
+    : !user.roles.includes("admin") &&
+        !user.roles.includes("curator") &&
         !(user.roles.includes("coach") && coach.created_by?.id === user.id)
       ? "Only an administrator or the coach who recorded this profile can invite a coach to claim it."
       : null;
-  const coachName = coach.full_name ?? coach.person?.first_name ?? coach.display_name ?? `Coach profile #${coach.id}`;
+  const coachName =
+    coach.full_name ??
+    coach.person?.first_name ??
+    coach.display_name ??
+    `Coach profile #${coach.id}`;
   const canManageOwnMemberships = Boolean(
     coach.account?.id && user?.account_id === coach.account.id,
   );
@@ -191,188 +204,182 @@ export default function CoachDetail() {
                 </button>
               )}
             </div>
+            {coach.status === "active" && canEdit && (
+              <button
+                type="button"
+                className="admin-btn admin-btn-delete"
+                disabled={working}
+                onClick={() => setConfirmingDelete(true)}
+              >
+                {/* <span className="sr-only">Delete</span> */}
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <polyline points="3 6 5 6 21 6" />
+                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                  <line x1="10" y1="11" x2="10" y2="17" />
+                  <line x1="14" y1="11" x2="14" y2="17" />
+                </svg>
+                <span>Delete</span>
+              </button>
+            )}
           </div>
         )}
       </div>
-{coach.status === "active" && canEdit && (
-              <div className="admin-actions">
-                <button
-                  type="button"
-                  className="admin-btn admin-btn-delete"
-                  disabled={working}
-                  onClick={() => setConfirmingDelete(true)}
-                >
-                  <span className="sr-only">Delete</span>
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <polyline points="3 6 5 6 21 6" />
-                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                    <line x1="10" y1="11" x2="10" y2="17" />
-                    <line x1="14" y1="11" x2="14" y2="17" />
-                  </svg>
-                  <span>Delete</span>
-                </button>
-              </div>
-            )}
 
       {actionError && <div className="admin-error">{actionError}</div>}
 
       <div className="detail-page-content">
-
-      {confirmingArchive && (
-        <DeleteConfirm
-          entityName={coachName}
-          title={`Archive “${coachName}”?`}
-          warning="The coach leaves the catalogue. Their profile and past trainings are kept, and this can be undone."
-          confirmLabel="Archive"
-          pendingLabel="Archiving..."
-          deleting={working}
-          error={actionError}
-          onCancel={() => {
-            setConfirmingArchive(false);
-            setActionError(null);
-          }}
-          onConfirm={handleArchive}
-        />
-      )}
-
-      {confirmingDelete && (
-        <DeleteConfirm
-          entityName={coachName}
-          title={`Delete “${coachName}”?`}
-          warning="This permanently removes the coach profile. It cannot be undone. The coach must not be referenced in any assessment session."
-          confirmLabel="Delete"
-          pendingLabel="Deleting..."
-          deleting={working}
-          error={actionError}
-          onCancel={() => {
-            setConfirmingDelete(false);
-            setActionError(null);
-          }}
-          onConfirm={handleDelete}
-        />
-      )}
-
-      <section className="detail-section">
-        <h2>Account link</h2>
-        {coach.account_status === "connected" && coach.account ? (
-          <p className="related-item-meta">
-            Linked to account: <a href={`/accounts/${coach.account.id}`}><strong>{coach.account.full_name}</strong></a>
-          </p>
-        ) : (
-          <p className="related-item-meta">This profile has no linked account. Create an invitation to let its owner claim it.</p>
-        )}
-        {coach.account_status !== "connected" && <ClaimInvitationPanel
-          key={`${coach.id}:${coach.status}`}
-          claimableType="CoachProfile"
-          claimableId={coach.id}
-          blockedReason={invitationBlockedReason}
-          ineligibleReason={isArchived(coach) ? "Restore this profile before creating claim invitations." : null}
-          inviteeEmail={null}
-        />}
-      </section>
-
-      {canMerge && coach.status === "active" && <ProfileMergePanel
-        kind="coach"
-        sourceId={coach.id}
-        sourceName={coachName}
-        onMerged={(canonicalId) => navigate(`/coaches/${canonicalId}`, { replace: true })}
-      />}
-
-      <main>
-        <section className="detail-section">
-          <h2>Account link</h2>
-          {coach.account_status === "connected" && coach.account ? (
-            <p className="related-item-meta">
-              Linked to account: <a href={`/accounts/${coach.account.id}`}><strong>{coach.account.full_name}</strong></a>
-            </p>
-          ) : (
-            <p className="related-item-meta">This profile has no linked account. Create an invitation to let its owner claim it.</p>
-          )}
-          {coach.account_status !== "connected" && <ClaimInvitationPanel
-            key={`${coach.id}:${coach.status}`}
-            claimableType="CoachProfile"
-            claimableId={coach.id}
-            blockedReason={invitationBlockedReason}
-            ineligibleReason={isArchived(coach) ? "Restore this profile before creating claim invitations." : null}
-            inviteeEmail={null}
-          />}
-        </section>
-
-        {canMerge && coach.status === "active" && <ProfileMergePanel
-          kind="coach"
-          sourceId={coach.id}
-          sourceName={coachName}
-          onMerged={(canonicalId) => navigate(`/coaches/${canonicalId}`, { replace: true })}
-        />}
-
-        <section className="detail-section">
-          <h2>Coaching relationships</h2>
-          <CoachingRelationships
-            side="coach"
-            profileId={coach.coach_profile_id!}
-            canManage={
-              canEdit &&
-              (Boolean(user?.roles.includes("admin")) ||
-                Boolean(
-                  user?.coach_profile_ids?.includes(coach.coach_profile_id!) ||
-                  user?.coach_profile_id === coach.coach_profile_id,
-                ))
-            }
-            isAdmin={Boolean(user?.roles.includes("admin"))}
+        {confirmingArchive && (
+          <DeleteConfirm
+            entityName={coachName}
+            title={`Archive “${coachName}”?`}
+            warning="The coach leaves the catalogue. Their profile and past trainings are kept, and this can be undone."
+            confirmLabel="Archive"
+            pendingLabel="Archiving..."
+            deleting={working}
+            error={actionError}
+            onCancel={() => {
+              setConfirmingArchive(false);
+              setActionError(null);
+            }}
+            onConfirm={handleArchive}
           />
-        </section>
+        )}
 
-        <section className="detail-section">
-          <h2>Coaching details</h2>
-          <p>
-            {coach.coaching_level ?? "No coaching level yet"}
-            <br />
-            {coach.qualifications ?? "No qualifications yet"}
-          </p>
-          <p className="related-item-meta">
-            Visibility: {coach.visibility === "private" ? "Private" : "Shared"}
-          </p>
-        </section>
-      </main>
+        {confirmingDelete && (
+          <DeleteConfirm
+            entityName={coachName}
+            title={`Delete “${coachName}”?`}
+            warning="This permanently removes the coach profile. It cannot be undone. The coach must not be referenced in any assessment session."
+            confirmLabel="Delete"
+            pendingLabel="Deleting..."
+            deleting={working}
+            error={actionError}
+            onCancel={() => {
+              setConfirmingDelete(false);
+              setActionError(null);
+            }}
+            onConfirm={handleDelete}
+          />
+        )}
 
-      <aside>
-        <div className="detail-card-grid">
+        <main>
+          <section className="detail-section">
+            <h2>Account link</h2>
+            {coach.account_status === "connected" && coach.account ? (
+              <p className="related-item-meta">
+                Linked to account:{" "}
+                <a href={`/accounts/${coach.account.id}`}>
+                  <strong>{coach.account.full_name}</strong>
+                </a>
+              </p>
+            ) : (
+              <p className="related-item-meta">
+                This profile has no linked account. Create an invitation to let
+                its owner claim it.
+              </p>
+            )}
+            {coach.account_status !== "connected" && (
+              <ClaimInvitationPanel
+                key={`${coach.id}:${coach.status}`}
+                claimableType="CoachProfile"
+                claimableId={coach.id}
+                blockedReason={invitationBlockedReason}
+                ineligibleReason={
+                  isArchived(coach)
+                    ? "Restore this profile before creating claim invitations."
+                    : null
+                }
+                inviteeEmail={null}
+              />
+            )}
+          </section>
           <MembershipSections
             organisationMemberships={coach.organisation_memberships}
             groupMemberships={coach.group_memberships}
-            canManageOwnMemberships={canManageOwnMemberships || canManageCreatedProfileMemberships}
-            managedProfile={canManageCreatedProfileMemberships ? { type: "CoachProfile", id: coach.id } : undefined}
+            canManageOwnMemberships={
+              canManageOwnMemberships || canManageCreatedProfileMemberships
+            }
+            managedProfile={
+              canManageCreatedProfileMemberships
+                ? { type: "CoachProfile", id: coach.id }
+                : undefined
+            }
             onMembershipsChanged={() => window.location.reload()}
           />
 
-          <section className="detail-section assessment-section">
-            <h2>Recorded assessments</h2>
-            <p className="related-item-meta">
-              {coach.assessments_recorded_count ?? 0} published assessment
-              {(coach.assessments_recorded_count ?? 0) === 1 ? "" : "s"} attributed
-              to this coach.
-            </p>
-            <AssessmentList
-              assessments={coach.recent_assessments}
-              emptyTitle="No assessments recorded"
-              emptyDescription="Ratings attributed to this coach will appear here."
-              showHistory={false}
+          <section className="detail-section">
+            <h2>Coaching relationships</h2>
+            <CoachingRelationships
+              side="coach"
+              profileId={coach.coach_profile_id!}
+              canManage={
+                canEdit &&
+                (Boolean(user?.roles.includes("admin")) ||
+                  Boolean(
+                    user?.coach_profile_ids?.includes(
+                      coach.coach_profile_id!,
+                    ) || user?.coach_profile_id === coach.coach_profile_id,
+                  ))
+              }
+              isAdmin={Boolean(user?.roles.includes("admin"))}
             />
           </section>
-        </div>
-      </aside>
-    </div>
+
+          <section className="detail-section">
+            <h2>Coaching details</h2>
+            <p>
+              {coach.coaching_level ?? "No coaching level yet"}
+              <br />
+              {coach.qualifications ?? "No qualifications yet"}
+            </p>
+            <p className="related-item-meta">
+              Visibility:{" "}
+              {coach.visibility === "private" ? "Private" : "Shared"}
+            </p>
+          </section>
+        </main>
+
+        <aside>
+          <div className="detail-card-grid">
+            {canMerge && coach.status === "active" && (
+              <ProfileMergePanel
+                kind="coach"
+                sourceId={coach.id}
+                sourceName={coachName}
+                onMerged={(canonicalId) =>
+                  navigate(`/coaches/${canonicalId}`, { replace: true })
+                }
+              />
+            )}
+
+            <section className="detail-section assessment-section">
+              <h2>Recorded assessments</h2>
+              <p className="related-item-meta">
+                {coach.assessments_recorded_count ?? 0} published assessment
+                {(coach.assessments_recorded_count ?? 0) === 1 ? "" : "s"}{" "}
+                attributed to this coach.
+              </p>
+              <AssessmentList
+                assessments={coach.recent_assessments}
+                emptyTitle="No assessments recorded"
+                emptyDescription="Ratings attributed to this coach will appear here."
+                showHistory={false}
+              />
+            </section>
+          </div>
+        </aside>
+      </div>
     </div>
   );
 }

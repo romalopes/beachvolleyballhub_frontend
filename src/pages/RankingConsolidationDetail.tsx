@@ -17,6 +17,7 @@ import {
 import { useAuth } from "../auth/AuthContext";
 import PageHeader from "../components/PageHeader";
 import { profileDisplayName } from "../utils/profileName";
+import SkillLevelSourceToggle from "../components/skillLevel/SkillLevelSourceToggle";
 
 /**
  * A readable local timestamp. Withdrawal times are shown against published ones to
@@ -297,6 +298,18 @@ export default function RankingConsolidationDetail() {
   const canSeeWithdrawnNotice =
     isOversight || consolidation.created_by_id === user?.id;
 
+  // IDENTITY-270: eligibility is the one field that may still change after
+  // publication, by the author or oversight (V4 §4.5). The flag-only PATCH
+  // payload is what lets the server's eligibility-only exception accept it.
+  const canToggleEligibility =
+    isOversight || consolidation.created_by_id === user?.id;
+  const handleToggleEligibility = (eligible: boolean) =>
+    runAction("eligibility", () =>
+      api.updateRankingConsolidation(consolidation.id, {
+        eligible_for_skill_level_calculation: eligible,
+      }),
+    );
+
   return (
     <div className="page ranking-consolidation-detail-page">
       <p className="session-back-link">
@@ -387,6 +400,21 @@ export default function RankingConsolidationDetail() {
           </div>
         )}
       </PageHeader>
+
+      {/* IDENTITY-270: eligibility is not part of the frozen record, so it may
+          still change here even after publication (V4 §4.5). A withdrawn ranking
+          can never be selected again, so its toggle is hidden rather than inert. */}
+      {!isWithdrawn && (
+        <SkillLevelSourceToggle
+          sourceType="RankingConsolidation"
+          sourceId={consolidation.id}
+          sourceName={consolidation.name || `Ranking #${consolidation.id}`}
+          eligible={consolidation.eligible_for_skill_level_calculation}
+          onToggle={handleToggleEligibility}
+          disabled={!canToggleEligibility}
+          disabledReason="Only the ranking's author or a curator/admin can change this."
+        />
+      )}
 
       {canDelete && (
         <div className="admin-form-actions session-actions consolidation-danger-zone">

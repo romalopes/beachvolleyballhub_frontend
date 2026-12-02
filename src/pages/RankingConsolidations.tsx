@@ -31,6 +31,9 @@ export default function RankingConsolidations() {
     assessment_definition_id: 0,
     assessment_session_ids: [],
     notes: "",
+    // IDENTITY-270: eligibility is an explicit opt-in (default false), so the
+    // checkbox starts unchecked — the backend default is false either way.
+    eligible_for_skill_level_calculation: false,
   });
 
   useEffect(() => {
@@ -271,6 +274,31 @@ export default function RankingConsolidations() {
           }
           rows={3}
         />
+      </div>
+
+      {/* IDENTITY-270 (V4 §5.2): eligibility is opt-in at creation. It only makes
+          the ranking selectable by a later calculation — it never calculates
+          anything now, and it can still be changed on the detail page until the
+          ranking is published and frozen. */}
+      <div className="admin-field">
+        <label htmlFor="consolidation-eligible">
+          <input
+            type="checkbox"
+            id="consolidation-eligible"
+            checked={formData.eligible_for_skill_level_calculation ?? false}
+            onChange={(e) =>
+              setFormData((prev) => ({
+                ...prev,
+                eligible_for_skill_level_calculation: e.target.checked,
+              }))
+            }
+          />
+          Make this ranking available as a skill-level calculation source
+        </label>
+        <p className="field-hint">
+          Only makes this ranking selectable when a player's skill level is
+          calculated later — it does not calculate anything now.
+        </p>
       </div>
 
       <div className="admin-form-actions">

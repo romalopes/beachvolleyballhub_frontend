@@ -29,6 +29,8 @@ import { profileDisplayName } from "../utils/profileName";
 import { queueAssessmentScores } from "../offline/domainMutations";
 import { VisibilityBadge } from "../components/assessments/VisibilityBadge";
 import { ShareModal } from "../components/assessments/ShareModal";
+import SkillLevelSourceToggle from "../components/skillLevel/SkillLevelSourceToggle";
+import { isAssessmentOversight } from "../utils/assessments";
 
 type SessionTab = "roster" | "scores" | "ranking" | "consolidated";
 
@@ -264,6 +266,21 @@ export default function AssessmentSessionDetail() {
     }
   };
 
+  /**
+   * IDENTITY-270: toggle this source's skill-level eligibility. The payload
+   * carries the flag alone, so on a published session the server's
+   * eligibility-only exception accepts it (a draft goes through the normal
+   * update path). Any error is shown by the toggle itself, which keeps the
+   * checkbox on the persisted value.
+   */
+  const handleToggleEligibility = async (eligible: boolean) => {
+    if (!session) return;
+    const res = await api.updateAssessmentSession(session.id, {
+      eligible_for_skill_level_calculation: eligible,
+    });
+    setSession(res.assessment_session);
+  };
+
   const formatDate = (value: string) => {
     const date = new Date(`${value}T00:00:00`);
     return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString();
@@ -300,6 +317,15 @@ export default function AssessmentSessionDetail() {
 
   const isDraft = session.status === "draft";
   const isWithdrawn = session.status === "withdrawn";
+  // IDENTITY-270: only the coach of record or oversight may change eligibility —
+  // the same people who may edit the session. The server enforces this; the flag
+  // only decides whether the control is offered enabled.
+  const isOversight = isAssessmentOversight(user);
+  const ownCoachProfileIds =
+    user?.coach_profile_ids ?? (user?.coach_profile_id ? [user.coach_profile_id] : []);
+  const canToggleEligibility =
+    Boolean(user) &&
+    (isOversight || ownCoachProfileIds.includes(session.coach_profile_id));
   // A draft is discarded by anyone who may edit it. A published or withdrawn one
   // is admin-only, matching the server: a withdrawal must not be reversible by its
   // own author, and destroying published results is the narrowest power here.
@@ -406,6 +432,21 @@ export default function AssessmentSessionDetail() {
         )}
       </PageHeader>
 
+      {/* IDENTITY-270: eligibility is not part of the published record, so it may
+          still change here even after publication (V4 §4.5). A withdrawn source
+          can never be selected again, so its toggle is hidden rather than inert. */}
+      {!isWithdrawn && (
+        <SkillLevelSourceToggle
+          sourceType="AssessmentSession"
+          sourceId={session.id}
+          sourceName={session.name}
+          eligible={session.eligible_for_skill_level_calculation}
+          onToggle={handleToggleEligibility}
+          disabled={!canToggleEligibility}
+          disabledReason="Only the session's coach or a curator/admin can change this."
+        />
+      )}
+
       {/* The irreversible action is set apart from the reversible ones, because it
           is the only control here that cannot be taken back. */}
       {canDelete && !isDraft && (
@@ -477,6 +518,23 @@ export default function AssessmentSessionDetail() {
         <SessionRankingTable
           disciplines={disciplines}
           rankingPayload={session.ranking}
+          rowAction={
+            /* IDENTITY-270 (Phase 6): the shortcut is offered only for a published,
+               eligible source — the same conditions under which the calculation
+               endpoint would accept it. The deep link preselects this session on
+               the calculate page, whose catalogue remains the source of truth. */
+            session.status === "published" &&
+            session.eligible_for_skill_level_calculation
+              ? (row) => (
+                  <Link
+                    to={`/players/${row.player_profile_id}/calculate-skill-level?source=AssessmentSession:${session.id}`}
+                    className="admin-btn admin-btn-sm"
+                  >
+                    Calculate level
+                  </Link>
+                )
+              : undefined
+          }
         />
       )}
 

@@ -1,18 +1,27 @@
+import type { ReactNode } from "react";
 import { Trophy, AlertCircle, UserMinus } from "lucide-react";
 import type {
   AssessmentSessionDiscipline,
   AssessmentSessionRankingPayload,
+  AssessmentSessionRankingRow,
 } from "../../api";
 import { profileDisplayName } from "../../utils/profileName";
 
 interface SessionRankingTableProps {
   disciplines: AssessmentSessionDiscipline[];
   rankingPayload: AssessmentSessionRankingPayload;
+  /**
+   * IDENTITY-270 (Phase 6): an optional per-row action column. The detail page
+   * supplies a "Calculate level" link only when the session is published AND
+   * eligible, so a draft or ineligible session shows the plain ranking table.
+   */
+  rowAction?: (row: AssessmentSessionRankingRow) => ReactNode;
 }
 
 export default function SessionRankingTable({
   disciplines,
   rankingPayload,
+  rowAction,
 }: SessionRankingTableProps) {
   const { ranking, incomplete, excluded } = rankingPayload;
   const disciplineMap = new Map(disciplines.map((c) => [c.id, c.label]));
@@ -45,6 +54,7 @@ export default function SessionRankingTable({
                   <th className="col-rank">Rank</th>
                   <th className="col-player">Player</th>
                   <th className="col-score">Overall Score</th>
+                  {rowAction && <th className="col-actions" aria-label="Actions" />}
                 </tr>
               </thead>
               <tbody>
@@ -61,6 +71,7 @@ export default function SessionRankingTable({
                     <td className="cell-score">
                       <span className="overall-score-badge">{row.overall_score}</span>
                     </td>
+                    {rowAction && <td className="cell-actions">{rowAction(row)}</td>}
                   </tr>
                 ))}
               </tbody>

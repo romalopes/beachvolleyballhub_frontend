@@ -32,7 +32,13 @@ export default function ProfileMergePanel({
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [conflicts, setConflicts] = useState<MergeConflict[] | null>(null);
-  const [resolutions, setResolutions] = useState<Record<string, string>>({});
+  /**
+   * Resolution of merge conflicts, keyed by conflict type, then by the source
+   * record's id: `{ "assessment_session_participants": { "12": "keep_source" } }`.
+   * Sent to the merge endpoint verbatim (see api.mergePlayerProfile), so the
+   * shape here must stay `Record<string, Record<string, string>>`.
+   */
+  const [resolutions, setResolutions] = useState<Record<string, Record<string, string>>>({});
   const [showingConflicts, setShowingConflicts] = useState(false);
 
   useEffect(() => {
@@ -116,11 +122,10 @@ export default function ProfileMergePanel({
   };
 
   const setResolution = (conflictType: string, sessionId: string | number, action: string) => {
-    setResolutions((prev) => {
-      const byType = { ...(prev[conflictType] || {}) };
-      byType[String(sessionId)] = action;
-      return { ...prev, [conflictType]: byType };
-    });
+    setResolutions((prev) => ({
+      ...prev,
+      [conflictType]: { ...prev[conflictType], [String(sessionId)]: action },
+    }));
   };
 
   const clearResolutions = () => {
@@ -282,7 +287,7 @@ export default function ProfileMergePanel({
                         "session_name" in detail
                           ? detail.session_name
                           : detail.consolidation_name;
-                      const existing = resolutions[conflict.type]?.[String(Number(id))];
+                      const existing = resolutions[conflict.type]?.[String(id)];
                       return (
                         <li key={id} className="conflict-item">
                           <div className="conflict-item-info">

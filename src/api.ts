@@ -1443,6 +1443,11 @@ export interface AssessmentSession {
   scheduled_on: string;
   notes?: string | null;
   published_at?: string | null;
+  /**
+   * IDENTITY-270: whether this published session may be selected as an official
+   * skill-level source. Enabling it is an explicit author act (default false).
+   */
+  eligible_for_skill_level_calculation: boolean;
   created_by_id: number;
   coach_profile_id: number;
   coach_profile: {
@@ -1470,6 +1475,8 @@ export interface AssessmentSessionInput {
   scheduled_on: string;
   notes?: string | null;
   visibility?: AssessmentSessionVisibility;
+  /** IDENTITY-270: opt this source in to skill-level calculation (default false). */
+  eligible_for_skill_level_calculation?: boolean;
 }
 
 export interface AssessmentSessionPlayerInput {
@@ -1584,6 +1591,11 @@ export interface RankingConsolidation {
   status: RankingConsolidationStatus;
   status_label: string;
   published_at: string | null;
+  /**
+   * IDENTITY-270: whether this published ranking may be selected as an official
+   * skill-level source. Enabling it is an explicit author act (default false).
+   */
+  eligible_for_skill_level_calculation: boolean;
   created_by_id?: number | null;
   assessment_definition: { id: number; name: string };
   session_count: number;
@@ -1649,6 +1661,8 @@ export interface RankingConsolidationInput {
   assessment_definition_id: number;
   assessment_session_ids: number[];
   notes?: string | null;
+  /** IDENTITY-270: opt this source in to skill-level calculation (default false). */
+  eligible_for_skill_level_calculation?: boolean;
 }
 
 export interface TrainingSession {
@@ -2153,6 +2167,10 @@ export interface SkillLevelSources {
     public_slug: string;
     coach_name: string | null;
     coach_account_name: string | null;
+    /** The server-resolved score for this player from this session's ranking. */
+    score: number | null;
+    /** The level the server would derive from that score today (IDENTITY-270). */
+    preview_level: string | null;
   }>;
   ranking_consolidations: Array<{
     id: number;
@@ -2162,6 +2180,10 @@ export interface SkillLevelSources {
     published_at: string | null;
     session_count: number;
     player_count: number;
+    /** The server-resolved average score for this player from the frozen rows. */
+    score: number | null;
+    /** The level the server would derive from that score today (IDENTITY-270). */
+    preview_level: string | null;
   }>;
 }
 
@@ -4689,7 +4711,9 @@ export const api = {
     ),
   updateRankingConsolidation: (
     id: number,
-    data: Pick<RankingConsolidationInput, "name" | "notes">,
+    // IDENTITY-270: eligibility is the one field that may still change on a
+    // published ranking, so the PATCH payload accepts it beside name/notes.
+    data: Partial<Pick<RankingConsolidationInput, "name" | "notes" | "eligible_for_skill_level_calculation">>,
   ) =>
     postJSON<{ ranking_consolidation: RankingConsolidation }>(
       `/ranking_consolidations/${id}`,

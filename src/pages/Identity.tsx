@@ -639,7 +639,34 @@ export default function IdentityPage() {
             </>
           )}
         </section>
-
+        <section className="detail-section">
+          <h2>Coach profiles</h2>
+          {user.coach_profiles?.length ? (
+            <ul className="identity-link-list">
+              {user.coach_profiles.map((profile) => (
+                <li key={profile.id}>
+                  <Link className="identity-link" to={`/coaches/${profile.id}`}>
+                    {/* user.coach_profiles is denormalised from GET /me (account's active coach profiles) */}
+                    {profile.display_name || `Coach profile #${profile.id}`}
+                  </Link>{" "}
+                  · {profile.coaching_level || "Level not set"} ·{" "}
+                  {profile.status}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <>
+              <p>No coach profiles are linked to this account.</p>
+              <button
+                className="auth-submit"
+                type="button"
+                onClick={() => setShowCreateCoachModal(true)}
+              >
+                Create Coach Profile
+              </button>
+            </>
+          )}
+        </section>
         <section className="detail-section">
           <h2>Merged profiles</h2>
           {user.player_profiles?.some(
@@ -674,34 +701,6 @@ export default function IdentityPage() {
             </ul>
           ) : (
             <p>No player profiles have been merged.</p>
-          )}
-        </section>
-        <section className="detail-section">
-          <h2>Coach profiles</h2>
-          {user.coach_profiles?.length ? (
-            <ul className="identity-link-list">
-              {user.coach_profiles.map((profile) => (
-                <li key={profile.id}>
-                  <Link className="identity-link" to={`/coaches/${profile.id}`}>
-                    {/* user.coach_profiles is denormalised from GET /me (account's active coach profiles) */}
-                    {profile.display_name || `Coach profile #${profile.id}`}
-                  </Link>{" "}
-                  · {profile.coaching_level || "Level not set"} ·{" "}
-                  {profile.status}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <>
-              <p>No coach profiles are linked to this account.</p>
-              <button
-                className="auth-submit"
-                type="button"
-                onClick={() => setShowCreateCoachModal(true)}
-              >
-                Create Coach Profile
-              </button>
-            </>
           )}
         </section>
         <section className="detail-section">

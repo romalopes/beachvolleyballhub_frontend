@@ -164,6 +164,42 @@ describe("SessionRankingTable", () => {
   });
 });
 
+describe("SessionRankingTable row actions (IDENTITY-270 Phase 6)", () => {
+  const renderTableWithAction = (
+    rows: AssessmentSessionRankingRow[],
+    rowAction?: (row: AssessmentSessionRankingRow) => React.ReactNode,
+  ) =>
+    render(
+      <SessionRankingTable
+        disciplines={disciplines}
+        rankingPayload={{ ranking: rows, incomplete: [], excluded: [] }}
+        rowAction={rowAction}
+      />,
+    );
+
+  it("renders the supplied per-row action once, beside each ranked player", () => {
+    renderTableWithAction(
+      [
+        row({ player_profile_id: 1, player_name: "Ana Silva" }),
+        row({ player_profile_id: 2, player_name: "Bruno Alves" }),
+      ],
+      (r) => <a href={`/players/${r.player_profile_id}`}>Calculate level</a>,
+    );
+
+    const links = screen.getAllByRole("link", { name: "Calculate level" });
+    expect(links).toHaveLength(2);
+    expect(links[0]).toHaveAttribute("href", "/players/1");
+    expect(links[1]).toHaveAttribute("href", "/players/2");
+  });
+
+  it("shows no action column when no row action is supplied", () => {
+    renderTableWithAction([row({ player_name: "Ana Silva" })]);
+
+    expect(screen.queryByRole("link", { name: "Calculate level" })).not.toBeInTheDocument();
+    expect(document.querySelector(".col-actions, .cell-actions")).toBeNull();
+  });
+});
+
 describe("SessionRankingTable account-linked names", () => {
   it("shows the account name with the profile name in parentheses for linked profiles", () => {
     renderTable({

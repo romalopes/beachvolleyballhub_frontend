@@ -138,6 +138,7 @@ export function canCalculateSkillLevel(
     user &&
     profile &&
     (user.roles.some((role) => role === "admin" || role === "curator") ||
-      profile.created_by?.id === user.id),
+      profile.created_by?.id === user.id ||
+      (profile.account?.id != null && profile.account.id === user.account_id)),
   );
 }
