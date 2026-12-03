@@ -696,7 +696,7 @@ export default function IdentityPage() {
                       ""
                     )}
                     {!isPrimary &&
-                      user.player_profiles?.length > 1 &&
+                      (user.player_profiles?.length ?? 0) > 1 &&
                       profile.status !== "archived" && (
                         <button
                           className="admin-btn"
@@ -756,7 +756,7 @@ export default function IdentityPage() {
                       </span>
                     )}
                     {!isPrimary &&
-                      user.coach_profiles?.length > 1 &&
+                      (user.coach_profiles?.length ?? 0) > 1 &&
                       profile.status !== "archived" && (
                         <button
                           className="admin-btn"
@@ -796,8 +796,7 @@ export default function IdentityPage() {
             <ul>
               {user.player_profiles.flatMap((profile) =>
                 (profile.assessments ?? []).map((assessment) => {
-                  const usedForSkillLevel =
-                    profile.official_skill_level_source_type ===
+                  profile.official_skill_level_source_type ===
                       "AssessmentSession" &&
                     profile.official_skill_level_source_id ===
                       assessment.assessment_session_id;
@@ -816,7 +815,7 @@ export default function IdentityPage() {
                           <strong>Rubric:</strong> {assessment.assessment_definition_name || `Assessment #${assessment.id}`}
                         </span>
                         <span className="people-meta">
-                          <strong>Responsible coach:</strong> {assessment.coach_profile?.display_name || assessment.coach_name || "Unknown coach"} · <strong>Assessment session:</strong> {assessment.assessment_session_id ? <a href={`/assessment-sessions/${assessment.assessment_session_id}`}>Session</a> : null} · <strong>Assessment date:</strong> <time datetime={assessment.assessment_session_scheduled_on || assessment.created_at ? new Date(assessment.assessment_session_scheduled_on || assessment.created_at).toISOString().split('T')[0] : ""}>{assessment.assessment_session_scheduled_on ? new Date(assessment.assessment_session_scheduled_on).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : ""}</time>
+                          <strong>Responsible coach:</strong> {assessment.coach_name || assessment.coach_account_name || "Unknown coach"} · <strong>Assessment session:</strong> {assessment.assessment_session_id ? <a href={`/assessment-sessions/${assessment.assessment_session_id}`}>Session</a> : null} · <strong>Assessment date:</strong> <time dateTime={assessment.assessment_session_scheduled_on || assessment.created_at ? new Date(assessment.assessment_session_scheduled_on || assessment.created_at).toISOString().split('T')[0] : ""}>{assessment.assessment_session_scheduled_on ? new Date(assessment.assessment_session_scheduled_on).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : ""}</time>
                         </span>
                       </div>
                       <div className="assessment-row-actions">
