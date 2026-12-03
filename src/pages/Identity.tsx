@@ -793,7 +793,7 @@ export default function IdentityPage() {
           {user.player_profiles?.some(
             (profile) => (profile.assessments?.length ?? 0) > 0,
           ) ? (
-            <ul className="identity-link-list">
+            <ul>
               {user.player_profiles.flatMap((profile) =>
                 (profile.assessments ?? []).map((assessment) => {
                   const usedForSkillLevel =
@@ -802,35 +802,38 @@ export default function IdentityPage() {
                     profile.official_skill_level_source_id ===
                       assessment.assessment_session_id;
                   return (
-                    <li key={`${profile.id}-${assessment.id}`}>
-                      <strong>
-                        {profile.display_name ||
-                          `Player profile #${profile.id}`}
-                      </strong>
-                      {" · "}
-                      {assessment.assessment_session_id ? (
-                        <Link
-                          className="identity-link"
-                          to={`/assessment-sessions/${assessment.assessment_session_id}`}
+                    <li key={`${profile.id}-${assessment.id}`} className="people-row">
+                      <div className="people-identity">
+                        <a
+                          className="people-name"
+                          href={`/players/${profile.id}`}
+                          data-discover="true"
                         >
-                          {assessment.assessment_definition_name ||
-                            `Assessment #${assessment.id}`}
-                        </Link>
-                      ) : (
-                        assessment.assessment_definition_name ||
-                        `Assessment #${assessment.id}`
-                      )}
-                      {" · "}
-                      {assessment.status}
-                      {usedForSkillLevel && (
-                        <span
-                          className="tag tag--info"
-                          style={{ marginLeft: "0.5rem" }}
-                        >
-                          Skill level source
+                          {profile.display_name ||
+                            `Player profile #${profile.id}`}
+                        </a>
+                        <span className="people-contact">
+                          <strong>Rubric:</strong> {assessment.assessment_definition_name || `Assessment #${assessment.id}`}
                         </span>
-                      )}
-                    </li>
+                        <span className="people-meta">
+                          <strong>Responsible coach:</strong> {assessment.coach_profile?.display_name || assessment.coach_name || "Unknown coach"} · <strong>Assessment session:</strong> {assessment.assessment_session_id ? <a href={`/assessment-sessions/${assessment.assessment_session_id}`}>Session</a> : null} · <strong>Assessment date:</strong> <time datetime={assessment.assessment_session_scheduled_on || assessment.created_at ? new Date(assessment.assessment_session_scheduled_on || assessment.created_at).toISOString().split('T')[0] : ""}>{assessment.assessment_session_scheduled_on ? new Date(assessment.assessment_session_scheduled_on).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : ""}</time>
+                        </span>
+                      </div>
+                      <div className="assessment-row-actions">
+                        <span className="people-meta">Recorded by {assessment.created_by?.name || "Unknown"}</span>
+                        <span className="tag tag-teal">{assessment.status}</span>
+                  {/* Score badge - try to get scores from discipline_scores or assessment_category_scores */}
+                  <span className="score-badge">
+                    {assessment.score !== null ? (
+                      <>{assessment.score}/100 · {assessment.ten_scale}/10 · {assessment.five_scale}/5</>
+                    ) : assessment.reported_value !== null ? (
+                      <>{assessment.reported_value}/100</>
+                    ) : (
+                      "Not rated"
+                    )}
+                  </span>
+                </div>
+              </li>
                   );
                 }),
               )}

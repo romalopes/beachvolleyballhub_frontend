@@ -2453,7 +2453,26 @@ export interface PlayerContext {
     assessment_definition_id: number | null;
     assessment_definition_name: string | null;
     coach_profile_id: number | null;
+    coach_name: string | null;
+    coach_account_name: string | null;
     assessment_session_id: number | null;
+    assessment_session: {
+      id: number;
+      name: string | null;
+      scheduled_on: string | null;
+      public_slug: string | null;
+    } | null;
+    assessment_session_name: string | null;
+    assessment_session_scheduled_on: string | null;
+    score: number | null;
+    reported_value: number | null;
+    scale: AssessmentScale | null;
+    ten_scale: number | null;
+    five_scale: number | null;
+    created_by: {
+      id: number;
+      name: string;
+    } | null;
   }>;
 }
 
