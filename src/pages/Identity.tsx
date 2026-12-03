@@ -221,6 +221,36 @@ export default function IdentityPage() {
     setCreateCoachError(null);
   };
 
+  const handleSetPlayerPrimary = async (profileId: number) => {
+    try {
+      await api.setPlayerPrimary(profileId);
+      setNotice("Primary player profile updated!");
+      // Reload to reflect the change
+      window.location.reload();
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : "Failed to set primary player profile";
+      setError(message);
+    }
+  };
+
+  const handleSetCoachPrimary = async (profileId: number) => {
+    try {
+      await api.setCoachPrimary(profileId);
+      setNotice("Primary coach profile updated!");
+      // Reload to reflect the change
+      window.location.reload();
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : "Failed to set primary coach profile";
+      setError(message);
+    }
+  };
+
   useEffect(() => {
     if (!userId) return;
     let cancelled = false;
@@ -564,22 +594,49 @@ export default function IdentityPage() {
         >
           <h2 id="account-context-heading">Account</h2>
           <dl className="identity-context">
-            <dt>Account</dt>
+            <dt>Name</dt>
             <dd>
               {account ? (
-                <Link className="identity-link" to={`/accounts/${account.id}`}>
-                  {account.full_name ?? `Account #${account.id}`}
-                </Link>
+                <span>
+                  <Link
+                    className="identity-link"
+                    to={`/accounts/${account.id}`}
+                  >
+                    {account.full_name ??
+                      `${account.first_name} ${account.last_name}`}
+                  </Link>
+                </span>
               ) : user.account_id ? (
-                <Link
-                  className="identity-link"
-                  to={`/accounts/${user.account_id}`}
-                >
-                  View account #{user.account_id}
-                </Link>
+                `${user.name} (Account #${user.account_id})`
               ) : (
                 "No linked account"
               )}
+            </dd>
+
+            <dt>Email</dt>
+            <dd>{account?.email ?? user?.email_address ?? "Not provided"}</dd>
+
+            <dt>Phone</dt>
+            <dd>{account?.phone ?? "Not provided"}</dd>
+
+            <dt>Address</dt>
+            <dd>
+              {account?.address?.street_address &&
+                `${account.address.street_address}, `}
+              {account?.address?.city && `${account.address.city}, `}
+              {account?.address?.state && `${account.address.state} `}
+              {account?.address?.postal_code &&
+                `${account.address.postal_code}`}
+              {account?.address?.country && `, ${account.address.country}`}
+            </dd>
+
+            <dt>Role</dt>
+            <dd>
+              {user?.roles?.map((role: string) => (
+                <span key={role} className="tag tag--small">
+                  {role}
+                </span>
+              )) || "Not specified"}
             </dd>
           </dl>
         </section>
@@ -587,44 +644,76 @@ export default function IdentityPage() {
           <h2>Player profiles</h2>
           {user.player_profiles?.length ? (
             <ul className="identity-link-list">
-              {user.player_profiles.map((profile) => (
-                <li key={profile.id}>
-                  <Link className="identity-link" to={`/players/${profile.id}`}>
-                    {profile.display_name || `Player profile #${profile.id}`}
-                  </Link>{" "}
-                  ·
-                  {profile.status == "archived" ? (
-                    <strong>{profile.status}</strong>
-                  ) : (
-                    <>{profile.status}</>
-                  )}
-                  {profile.official_skill_level ? (
-                    <>
-                      <br /> Official:{" "}
-                      <strong>{profile.official_skill_level}</strong>
-                      {profile.official_skill_level_score != null && (
-                        <>&nbsp;({profile.official_skill_level_score})</>
+              {user.player_profiles.map((profile) => {
+                const isPrimary =
+                  profile.is_primary === true ||
+                  user.primary_player_profile_id === profile.id;
+                return (
+                  <li key={profile.id}>
+                    <Link
+                      className="identity-link"
+                      to={`/players/${profile.id}`}
+                    >
+                      {profile.display_name || `Player profile #${profile.id}`}
+                    </Link>{" "}
+                    ·
+                    {profile.status == "archived" ? (
+                      <strong>{profile.status}</strong>
+                    ) : (
+                      <>{profile.status}</>
+                    )}
+                    {isPrimary && (
+                      <span
+                        className="tag tag--info"
+                        style={{ marginLeft: "0.5rem" }}
+                      >
+                        Primary
+                      </span>
+                    )}
+                    {profile.official_skill_level ? (
+                      <>
+                        <br /> Official:{" "}
+                        <strong>{profile.official_skill_level}</strong>
+                        {profile.official_skill_level_score != null && (
+                          <>&nbsp;({profile.official_skill_level_score})</>
+                        )}
+                        {profile.official_skill_level_calculated_at && (
+                          <>
+                            &nbsp;(
+                            {new Date(
+                              profile.official_skill_level_calculated_at,
+                            ).toLocaleDateString()}
+                            )
+                          </>
+                        )}
+                      </>
+                    ) : profile.level ? (
+                      <>
+                        {" "}
+                        · Proclaimed level: <strong>{profile.level}</strong>
+                      </>
+                    ) : (
+                      ""
+                    )}
+                    {!isPrimary &&
+                      user.player_profiles?.length > 1 &&
+                      profile.status !== "archived" && (
+                        <button
+                          className="admin-btn"
+                          style={{
+                            marginLeft: "0.5rem",
+                            fontSize: "0.75rem",
+                            padding: "0.125rem 0.5rem",
+                          }}
+                          type="button"
+                          onClick={() => handleSetPlayerPrimary(profile.id)}
+                        >
+                          Set as primary
+                        </button>
                       )}
-                      {profile.official_skill_level_calculated_at && (
-                        <>
-                          &nbsp;(
-                          {new Date(
-                            profile.official_skill_level_calculated_at,
-                          ).toLocaleDateString()}
-                          )
-                        </>
-                      )}
-                    </>
-                  ) : profile.level ? (
-                    <>
-                      {" "}
-                      · Proclaimed level: <strong>{profile.level}</strong>
-                    </>
-                  ) : (
-                    ""
-                  )}
-                </li>
-              ))}
+                  </li>
+                );
+              })}
             </ul>
           ) : (
             <>
@@ -643,16 +732,48 @@ export default function IdentityPage() {
           <h2>Coach profiles</h2>
           {user.coach_profiles?.length ? (
             <ul className="identity-link-list">
-              {user.coach_profiles.map((profile) => (
-                <li key={profile.id}>
-                  <Link className="identity-link" to={`/coaches/${profile.id}`}>
-                    {/* user.coach_profiles is denormalised from GET /me (account's active coach profiles) */}
-                    {profile.display_name || `Coach profile #${profile.id}`}
-                  </Link>{" "}
-                  · {profile.coaching_level || "Level not set"} ·{" "}
-                  {profile.status}
-                </li>
-              ))}
+              {user.coach_profiles.map((profile) => {
+                const isPrimary =
+                  profile.is_primary === true ||
+                  user.primary_coach_profile_id === profile.id;
+                return (
+                  <li key={profile.id}>
+                    <Link
+                      className="identity-link"
+                      to={`/coaches/${profile.id}`}
+                    >
+                      {/* user.coach_profiles is denormalised from GET /me (account's active coach profiles) */}
+                      {profile.display_name || `Coach profile #${profile.id}`}
+                    </Link>{" "}
+                    · {profile.coaching_level || "Level not set"} ·{" "}
+                    {profile.status}
+                    {isPrimary && (
+                      <span
+                        className="tag tag--info"
+                        style={{ marginLeft: "0.5rem" }}
+                      >
+                        Primary
+                      </span>
+                    )}
+                    {!isPrimary &&
+                      user.coach_profiles?.length > 1 &&
+                      profile.status !== "archived" && (
+                        <button
+                          className="admin-btn"
+                          style={{
+                            marginLeft: "0.5rem",
+                            fontSize: "0.75rem",
+                            padding: "0.125rem 0.5rem",
+                          }}
+                          type="button"
+                          onClick={() => handleSetCoachPrimary(profile.id)}
+                        >
+                          Set as primary
+                        </button>
+                      )}
+                  </li>
+                );
+              })}
             </ul>
           ) : (
             <>
@@ -665,6 +786,60 @@ export default function IdentityPage() {
                 Create Coach Profile
               </button>
             </>
+          )}
+        </section>
+        <section className="detail-section assessment-section">
+          <h2>Assessments</h2>
+          {user.player_profiles?.some(
+            (profile) => (profile.assessments?.length ?? 0) > 0,
+          ) ? (
+            <ul className="identity-link-list">
+              {user.player_profiles.flatMap((profile) =>
+                (profile.assessments ?? []).map((assessment) => {
+                  const usedForSkillLevel =
+                    profile.official_skill_level_source_type ===
+                      "AssessmentSession" &&
+                    profile.official_skill_level_source_id ===
+                      assessment.assessment_session_id;
+                  return (
+                    <li key={`${profile.id}-${assessment.id}`}>
+                      <strong>
+                        {profile.display_name ||
+                          `Player profile #${profile.id}`}
+                      </strong>
+                      {" · "}
+                      {assessment.assessment_session_id ? (
+                        <Link
+                          className="identity-link"
+                          to={`/assessment-sessions/${assessment.assessment_session_id}`}
+                        >
+                          {assessment.assessment_definition_name ||
+                            `Assessment #${assessment.id}`}
+                        </Link>
+                      ) : (
+                        assessment.assessment_definition_name ||
+                        `Assessment #${assessment.id}`
+                      )}
+                      {" · "}
+                      {assessment.status}
+                      {usedForSkillLevel && (
+                        <span
+                          className="tag tag--info"
+                          style={{ marginLeft: "0.5rem" }}
+                        >
+                          Skill level source
+                        </span>
+                      )}
+                    </li>
+                  );
+                }),
+              )}
+            </ul>
+          ) : (
+            <p>
+              Assessments will appear here once recorded for linked player
+              profiles.
+            </p>
           )}
         </section>
         <section className="detail-section">

@@ -41,9 +41,39 @@ export default function AssessmentSessionRoster({
   const [error, setError] = useState<string | null>(null);
 
   // Never offer a player who is already on the roster.
+// Deduplicate by account_id: keep only the primary profile per account.
+// The server already sorts players by updated_at DESC, id DESC so the primary
+// profile comes first per account. Unlinked profiles (account_id: nil) are
+// deduplicated by person_id to avoid showing the same person twice.
   const candidates = useMemo(() => {
     const existingIds = new Set(participants.map((p) => p.player_profile_id));
-    return matches.filter((player) => !existingIds.has(player.id));
+    // First filter out players already on the roster
+    const notOnRoster = matches.filter((player) => !existingIds.has(player.id));
+    // Then deduplicate:
+    // - Linked profiles: keep only the primary profile per account_id
+    // - Unlinked profiles: deduplicate by person_id (a person should only appear once)
+    const seenAccountIds = new Set<number | null>();
+    const seenPersonIds = new Set<number | null>();
+    return notOnRoster.filter((player) => {
+      const acctId = player.account?.id ?? null;
+      const personId = player.person_id ?? null;
+      if (acctId !== null) {
+        // Linked profile: deduplicate by account_id
+        if (seenAccountIds.has(acctId)) {
+          return false;
+        }
+        seenAccountIds.add(acctId);
+        return true;
+      }
+      // Unlinked profile: deduplicate by person_id
+      if (personId !== null && seenPersonIds.has(personId)) {
+        return false;
+      }
+      if (personId !== null) {
+        seenPersonIds.add(personId);
+      }
+      return true;
+    });
   }, [matches, participants]);
 
   const term = search.trim();

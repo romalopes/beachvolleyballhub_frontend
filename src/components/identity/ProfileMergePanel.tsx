@@ -48,6 +48,7 @@ export default function ProfileMergePanel({
       q: query.trim() || undefined,
       status: "active" as const,
       include_private: true,
+      include_duplicates: 1,
       page: 1,
       per_page: 100,
     };

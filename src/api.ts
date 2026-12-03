@@ -2404,11 +2404,13 @@ export interface User {
   /** All coaching profiles owned by this Account; the singular ID is a legacy default. */
   coach_profile_ids?: number[];
   coach_profiles?: CoachContext[];
+  primary_coach_profile_id?: number | null;
   player_profile_id?: number | null;
   /** Complete caller-owned profile and membership context from GET /me. */
   account_id?: number | null;
   player_profile_ids?: number[];
   player_profiles?: PlayerContext[];
+  primary_player_profile_id?: number | null;
   organisation_memberships?: OrganisationMembership[];
   group_memberships?: UserGroupMembership[];
 }
@@ -2421,6 +2423,7 @@ export interface CoachContext {
   name?: string;
   display_name?: string;
   full_name?: string;
+  is_primary?: boolean;
 }
 
 export interface PlayerContext {
@@ -2430,6 +2433,7 @@ export interface PlayerContext {
   level: string | null;
   status: ProfileStatus;
   visibility: ProfileVisibility;
+  is_primary?: boolean;
   /** Canonical profile id when this one has been merged away, else null. */
   merged_into_profile_id?: number | null;
   /** When the merge happened; only present on merged profiles. */
@@ -2440,6 +2444,17 @@ export interface PlayerContext {
   official_skill_level_source_id?: number | null;
   official_skill_level_source_name?: string | null;
   official_skill_level_calculated_at?: string | null;
+  /** Published assessments for this profile. */
+  assessments?: Array<{
+    id: number;
+    status: string;
+    created_at: string;
+    updated_at: string;
+    assessment_definition_id: number | null;
+    assessment_definition_name: string | null;
+    coach_profile_id: number | null;
+    assessment_session_id: number | null;
+  }>;
 }
 
 export interface UserWithToken extends User {
@@ -3702,6 +3717,10 @@ export const api = {
       ...(resolutions && Object.keys(resolutions).length > 0 ? { resolutions } : {}),
     }),
 
+  /** Marks a player profile as the primary profile for its account. */
+  setPlayerPrimary: (id: number) =>
+    postJSON<Player & { is_primary: boolean }>(`/players/${id}/set_primary`, {}, "PATCH"),
+
   // ---------- Player claims (self-service request; coach/admin review) ----------
   playerProfileCandidates: () =>
     fetchAPI<
@@ -3936,6 +3955,10 @@ export const api = {
       reason,
       ...(resolutions && Object.keys(resolutions).length > 0 ? { resolutions } : {}),
     }),
+
+  /** Marks a coach profile as the primary profile for its account. */
+  setCoachPrimary: (id: number) =>
+    postJSON<Coach & { is_primary: boolean }>(`/coaches/${id}/set_primary`, {}, "PATCH"),
 
   // ---------- Assessments (canonical score is derived by the server) ----------
   assessments: (filters: AssessmentFilters = {}) => {
