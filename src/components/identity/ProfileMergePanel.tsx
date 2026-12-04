@@ -3,10 +3,12 @@ import { api, type Coach, type Player, type MergeConflict } from "../../api";
 
 type Kind = "player" | "coach";
 type Candidate =
-  | (Pick<Player, "id" | "full_name" | "display_name"> & { account_id: number | null })
-  | (Pick<Coach, "id" | "full_name" | "display_name"> & { account_id: number | null });
-
-
+  | (Pick<Player, "id" | "full_name" | "display_name"> & {
+      account_id: number | null;
+    })
+  | (Pick<Coach, "id" | "full_name" | "display_name"> & {
+      account_id: number | null;
+    });
 
 interface Props {
   kind: Kind;
@@ -100,23 +102,28 @@ export default function ProfileMergePanel({
     setConflicts(null);
     try {
       if (kind === "player")
-        await api.mergePlayerProfile(sourceId, canonicalId, reason.trim(), {
-          resolutions: resolutions as Record<string, Record<string, string>>,
-        });
-      else await api.mergeCoachProfile(sourceId, canonicalId, reason.trim(), {
-        resolutions: resolutions as Record<string, Record<string, string>>,
-      });
+        await api.mergePlayerProfile(sourceId, canonicalId, reason.trim(), resolutions);
+      else await api.mergeCoachProfile(sourceId, canonicalId, reason.trim(), resolutions);
       onMerged(canonicalId);
       setOpen(false);
     } catch (err: unknown) {
-      const apiErr = err as Error & { status?: number; conflicts?: MergeConflict[] };
-      if (apiErr.status === 409 && apiErr.conflicts && apiErr.conflicts.length > 0) {
+      const apiErr = err as Error & {
+        status?: number;
+        conflicts?: MergeConflict[];
+      };
+      if (
+        apiErr.status === 409 &&
+        apiErr.conflicts &&
+        apiErr.conflicts.length > 0
+      ) {
         setConflicts(apiErr.conflicts);
         setShowingConflicts(true);
         setError(null);
       } else {
         setError(
-          err instanceof Error ? err.message : "Profile merge was not completed.",
+          err instanceof Error
+            ? err.message
+            : "Profile merge was not completed.",
         );
       }
     } finally {
@@ -124,10 +131,14 @@ export default function ProfileMergePanel({
     }
   };
 
-  const setResolution = (conflictType: string, sessionId: string | number, action: string) => {
+  const setResolution = (
+    conflictType: string,
+    sessionId: string | number,
+    action: string,
+  ) => {
     setResolutions((prev) => ({
       ...prev,
-      [conflictType]: { ...prev[conflictType], [String(sessionId)]: action },
+      [conflictType]: { ...(prev[conflictType] ?? {}), [String(sessionId)]: action },
     }));
   };
 
@@ -254,21 +265,29 @@ export default function ProfileMergePanel({
         </>
       )}
       {showingConflicts && conflicts && (
-        <div className="admin-modal-overlay" role="dialog" aria-modal="true" aria-label="Resolve merge conflicts">
+        <div
+          className="admin-modal-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Resolve merge conflicts"
+        >
           <div className="admin-modal">
             <h2>Resolve merge conflicts</h2>
             <p>
-              The merge is blocked because both profiles are referenced in the same
-              sessions. Choose how to resolve each conflict:
+              The merge is blocked because both profiles are referenced in the
+              same sessions. Choose how to resolve each conflict:
             </p>
             {conflicts.map((conflict) => {
               const autoResolved = conflict.auto_resolved;
-              const typeLabel = {
-                training_session_participants: "Training session participants",
-                assessment_session_participants: "Assessment session participants",
-                ranking_consolidation_rows: "Ranking consolidation rows",
-                player_coaches: "Player-coach relationships",
-              }[conflict.type] ?? conflict.type;
+              const typeLabel =
+                {
+                  training_session_participants:
+                    "Training session participants",
+                  assessment_session_participants:
+                    "Assessment session participants",
+                  ranking_consolidation_rows: "Ranking consolidation rows",
+                  player_coaches: "Player-coach relationships",
+                }[conflict.type] ?? conflict.type;
               return (
                 <div key={conflict.type} className="conflict-group">
                   <h3>
@@ -285,7 +304,9 @@ export default function ProfileMergePanel({
                   <ul className="conflict-list">
                     {conflict.details.map((detail) => {
                       const id =
-                        "session_id" in detail ? detail.session_id : detail.consolidation_id;
+                        "session_id" in detail
+                          ? detail.session_id
+                          : detail.consolidation_id;
                       const name =
                         "session_name" in detail
                           ? detail.session_name
@@ -295,23 +316,31 @@ export default function ProfileMergePanel({
                         <li key={id} className="conflict-item">
                           <div className="conflict-item-info">
                             <strong>{name}</strong>
-                            {("source_inclusion" in detail &&
-                              "canonical_inclusion" in detail) && (
-                              <span className="related-item-meta">
-                                Source: {detail.source_inclusion} · Canonical: {detail.canonical_inclusion}
-                              </span>
-                            )}
+                            {"source_inclusion" in detail &&
+                              "canonical_inclusion" in detail && (
+                                <span className="related-item-meta">
+                                  Source: {detail.source_inclusion} · Canonical:{" "}
+                                  {detail.canonical_inclusion}
+                                </span>
+                              )}
                           </div>
                           <div className="conflict-item-actions">
                             {autoResolved ? (
-                              <span className="tag tag--info">Will keep both</span>
+                              <span className="tag tag--info">
+                                Will keep both
+                              </span>
                             ) : (
                               <>
                                 <button
                                   type="button"
                                   className={`admin-btn admin-btn-sm ${existing === "keep_canonical" ? "admin-btn--active" : ""}`}
                                   onClick={() =>
-                                    setResolution(conflict.type, id, "keep_canonical")}
+                                    setResolution(
+                                      conflict.type,
+                                      id,
+                                      "keep_canonical",
+                                    )
+                                  }
                                 >
                                   Keep canonical's record
                                 </button>
@@ -319,16 +348,27 @@ export default function ProfileMergePanel({
                                   type="button"
                                   className={`admin-btn admin-btn-sm ${existing === "keep_source" ? "admin-btn--active" : ""}`}
                                   onClick={() =>
-                                    setResolution(conflict.type, id, "keep_source")}
+                                    setResolution(
+                                      conflict.type,
+                                      id,
+                                      "keep_source",
+                                    )
+                                  }
                                 >
                                   Keep source's record
                                 </button>
-                                {conflict.type === "assessment_session_participants" && (
+                                {conflict.type ===
+                                  "assessment_session_participants" && (
                                   <button
                                     type="button"
                                     className={`admin-btn admin-btn-sm ${existing === "make_excluded" ? "admin-btn--active" : ""}`}
                                     onClick={() =>
-                                      setResolution(conflict.type, id, "make_excluded")}
+                                      setResolution(
+                                        conflict.type,
+                                        id,
+                                        "make_excluded",
+                                      )
+                                    }
                                   >
                                     Make source excluded
                                   </button>
