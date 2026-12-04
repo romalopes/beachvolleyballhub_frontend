@@ -159,6 +159,27 @@ export default function TournamentForm({
     };
   });
 
+  // Division selection state
+  const [selectedDivisionCodes, setSelectedDivisionCodes] = useState<string[]>([]);
+  const [selectedDivisionNumbers, setSelectedDivisionNumbers] = useState<number[]>([]);
+
+  // Initialize selected divisions from existing divisions when editing
+  useEffect(() => {
+    if (initial && initial.divisions) {
+      if (formData.division_scheme === "letter") {
+        const codes = initial.divisions
+          .filter((d) => d.letter_level)
+          .map((d) => d.letter_level!);
+        setSelectedDivisionCodes(codes);
+      } else {
+        const numbers = initial.divisions
+          .filter((d) => d.division_number !== null)
+          .map((d) => d.division_number!);
+        setSelectedDivisionNumbers(numbers);
+      }
+    }
+  }, [initial, formData.division_scheme]);
+
   // Site admins may create a tournament for any active organisation. Everyone
   // else is limited to the organisations where they are the owner or an
   // administrator: `mine=1` returns the organisations they actively belong to,
@@ -323,7 +344,6 @@ export default function TournamentForm({
   // --- divisions & watch links & lifecycle (edit mode only) -----------------
   const [divisions, setDivisions] = useState<Division[]>(initial?.divisions ?? []);
   const [watchLinks, setWatchLinks] = useState<WatchLink[]>(initial?.watch_links ?? []);
-  const [newDivisionCode, setNewDivisionCode] = useState("");
   const [newLink, setNewLink] = useState({ name: "", url: "", provider: "youtube" });
   const [childBusy, setChildBusy] = useState<string | null>(null);
   const [childError, setChildError] = useState<string | null>(null);
@@ -336,19 +356,6 @@ export default function TournamentForm({
         setChildError(err instanceof Error ? err.message : "The action could not be completed."),
       )
       .finally(() => setChildBusy(null));
-  }
-
-  function addDivision() {
-    if (!initial || formData.division_scheme !== "numbered" || !newDivisionCode.trim()) return;
-    const code = newDivisionCode.trim().toUpperCase();
-    const divisionNumber = Number(code);
-    if (!Number.isInteger(divisionNumber) || divisionNumber < 1) return;
-    const payload = { division_number: divisionNumber };
-    void runChildAction("add-division", async () => {
-      const division = await api.createDivision(initial.id, payload);
-      setDivisions((prev) => [...prev, division]);
-      setNewDivisionCode("");
-    });
   }
 
   function toggleDivision(division: Division) {
@@ -480,14 +487,70 @@ export default function TournamentForm({
       let saved: Tournament;
       if (isNew) {
         saved = await api.createTournament(payload);
+        // Create selected divisions for new tournament
+        await createSelectedDivisions(saved.id);
       } else {
         saved = await api.updateTournament(initial!.id, payload);
+        // Sync divisions for existing tournament
+        await syncSelectedDivisions(initial!.id);
       }
       onSuccess(saved);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save tournament.");
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function createSelectedDivisions(tournamentId: number) {
+    if (formData.division_scheme === "letter") {
+      for (const code of selectedDivisionCodes) {
+        await api.createDivision(tournamentId, { letter_level: code });
+      }
+    } else {
+      for (const num of selectedDivisionNumbers) {
+        await api.createDivision(tournamentId, { division_number: num });
+      }
+    }
+  }
+
+  async function syncSelectedDivisions(tournamentId: number) {
+    const currentDivisions = divisions;
+    
+    if (formData.division_scheme === "letter") {
+      const selectedSet = new Set(selectedDivisionCodes);
+      
+      // Create new divisions for selected codes that don't exist
+      for (const code of selectedDivisionCodes) {
+        const exists = currentDivisions.some((d) => d.letter_level === code);
+        if (!exists) {
+          await api.createDivision(tournamentId, { letter_level: code });
+        }
+      }
+      
+      // Deactivate divisions that are no longer selected
+      for (const div of currentDivisions) {
+        if (div.letter_level && !selectedSet.has(div.letter_level) && div.active) {
+          await api.updateDivision(tournamentId, div.id, { active: false });
+        }
+      }
+    } else {
+      const selectedSet = new Set(selectedDivisionNumbers);
+      
+      // Create new divisions for selected numbers that don't exist
+      for (const num of selectedDivisionNumbers) {
+        const exists = currentDivisions.some((d) => d.division_number === num);
+        if (!exists) {
+          await api.createDivision(tournamentId, { division_number: num });
+        }
+      }
+      
+      // Deactivate divisions that are no longer selected
+      for (const div of currentDivisions) {
+        if (div.division_number !== null && !selectedSet.has(div.division_number) && div.active) {
+          await api.updateDivision(tournamentId, div.id, { active: false });
+        }
+      }
     }
   }
 
@@ -654,6 +717,58 @@ export default function TournamentForm({
         </div>
       </div>
 
+      {/* Division Selection Checkboxes */}
+      <div className="admin-field">
+        <label>Divisions</label>
+        <div className="division-checkboxes">
+          {formData.division_scheme === "letter" && options?.ordered_levels && (
+            <div className="checkbox-grid">
+              {options.ordered_levels.map((level) => (
+                <label key={level} className="checkbox-label">
+                  <input
+                    type="checkbox"
+                    value={level}
+                    checked={selectedDivisionCodes.includes(level)}
+                    onChange={(e) => {
+                      if (e.target.checked) {
+                        setSelectedDivisionCodes((prev) => [...prev, level]);
+                      } else {
+                        setSelectedDivisionCodes((prev) => prev.filter((c) => c !== level));
+                      }
+                    }}
+                  />
+                  <span>{level}</span>
+                </label>
+              ))}
+            </div>
+          )}
+          {formData.division_scheme === "numbered" && (
+            <div className="checkbox-grid">
+              {Array.from({ length: 16 }, (_, i) => i + 1).map((num) => (
+                <label key={num} className="checkbox-label">
+                  <input
+                    type="checkbox"
+                    value={num}
+                    checked={selectedDivisionNumbers.includes(num)}
+                    onChange={(e) => {
+                      if (e.target.checked) {
+                        setSelectedDivisionNumbers((prev) => [...prev, num]);
+                      } else {
+                        setSelectedDivisionNumbers((prev) => prev.filter((n) => n !== num));
+                      }
+                    }}
+                  />
+                  <span>Division {num}</span>
+                </label>
+              ))}
+            </div>
+          )}
+          <p className="field-hint">
+            Select all divisions for this tournament.
+          </p>
+        </div>
+      </div>
+
       <div className="admin-field-row">
         <div className="admin-field">
           <label htmlFor="tournament-timezone">Timezone</label>
@@ -742,7 +857,7 @@ export default function TournamentForm({
           <section className="admin-form-section tournament-editor-divisions">
             <h3>Divisions</h3>
             {divisions.length === 0 ? (
-              <p className="video-form-note">No divisions yet.</p>
+              <p className="video-form-note">No divisions yet. Use the checkboxes above to add divisions.</p>
             ) : (
               <ul className="admin-child-list">
                 {divisions.map((division) => (
@@ -763,19 +878,6 @@ export default function TournamentForm({
                 ))}
               </ul>
             )}
-            {formData.division_scheme === "numbered" && <div className="admin-field-row">
-              <input
-                type="number"
-                min={1}
-                step={1}
-                value={newDivisionCode}
-                onChange={(e) => setNewDivisionCode(e.target.value)}
-                placeholder="Number (e.g. 1, 2)"
-              />
-              <button type="button" className="admin-btn" onClick={addDivision} disabled={childBusy !== null || !newDivisionCode.trim()}>
-                Add division
-              </button>
-            </div>}
           </section>
 
           <section className="admin-form-section">

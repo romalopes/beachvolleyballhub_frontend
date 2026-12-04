@@ -147,15 +147,18 @@ describe("TournamentForm (edit mode)", () => {
     expect(screen.getByText(/Livestream/)).toBeInTheDocument();
   });
 
-  it("adds a division through the API", async () => {
+  it("adds a division through the API using checkboxes", async () => {
     mockedApi.createDivision.mockResolvedValue(
       division({ id: 2, letter_level: null, division_number: 2, division_code: "2" }),
     );
     renderForm(tournament({ division_scheme: "numbered" }));
 
     await screen.findByRole("heading", { name: "Divisions" });
-    await userEvent.type(screen.getByPlaceholderText(/Number/), "2");
-    await userEvent.click(screen.getByRole("button", { name: "Add division" }));
+    // Check the Division 2 checkbox
+    const checkbox = screen.getByLabelText(/Division 2/);
+    await userEvent.click(checkbox);
+    // Submit the form to trigger division creation
+    await userEvent.click(screen.getByRole("button", { name: "Save Changes" }));
 
     await waitFor(() =>
       expect(mockedApi.createDivision).toHaveBeenCalledWith(7, { division_number: 2 }),
