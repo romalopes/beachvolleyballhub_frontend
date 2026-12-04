@@ -199,6 +199,88 @@ export default function TournamentForm({
     touchedFields.current.add(field);
   };
 
+  /**
+   * Fill the form from an organisation's venue.
+   *
+   * The venue is a *suggestion*. A field is filled only while the
+   * organiser does not own it: either because they edited it in this session,
+   * or because the saved tournament already carried it. Changing the
+   * organisation therefore replaces the previous suggestion, not the
+   * organiser's work.
+   */
+  const applyDefaultLocation = useCallback(
+    (
+      location: Location | null | undefined,
+      organisationId?: string,
+    ) => {
+      setFormData((current) => {
+        const next: FormState = { ...current };
+        if (organisationId !== undefined) next.organisation_id = organisationId;
+        if (!location) return next;
+        const fill = <K extends keyof FormState>(
+          key: K,
+          value: FormState[K],
+        ) => {
+          if (touchedFields.current.has(key)) return;
+          next[key] = value;
+        };
+        fill("location_id", String(location.id));
+        fill("location_name", location.name);
+        if (location.timezone) fill("timezone", location.timezone);
+        return next;
+      });
+      if (!location) return;
+
+      setLocations((rows) =>
+        rows.some((row) => row.id === location.id) ? rows : [location, ...rows],
+      );
+      void api
+        .locationCourts(location.id)
+        .then(setCourts)
+        .catch(() => setCourts([]));
+    },
+    [],
+  );
+
+  // The venue dropdown lists only the venues attached to the selected
+  // organisation. When the organisation changes, fetch its venues and
+  // pre-select the default one (or the first) unless the organiser has
+  // already picked a venue or is editing a tournament that has one.
+  useEffect(() => {
+    if (!formData.organisation_id) {
+      setLocations([]);
+      return;
+    }
+    let active = true;
+    api
+      .organisationLocations(Number(formData.organisation_id))
+      .then((response) => {
+        if (!active) return;
+        const orgLocations = response.locations;
+        setLocations(orgLocations);
+
+        const hasUserChosenLocation =
+          touchedFields.current.has("location_id");
+        const hasInitialLocation = !!initial?.location;
+        if (
+          !hasUserChosenLocation &&
+          !hasInitialLocation &&
+          orgLocations.length > 0
+        ) {
+          const defaultLoc =
+            orgLocations.find((loc) => (loc as { default?: boolean }).default === true) ||
+            orgLocations[0];
+          applyDefaultLocation(defaultLoc, formData.organisation_id);
+        }
+      })
+      .catch(() => {
+        if (active) setLocations([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [formData.organisation_id, applyDefaultLocation, initial?.location]);
+
   useEffect(() => {
     if (!initial) return;
     // A saved tournament's own values are the organiser's, even before they
@@ -234,17 +316,9 @@ export default function TournamentForm({
         // tournament's organisation (if any) and the error surfaces on save.
         if (active) setOrganisations([]);
       });
-    if (typeof api.locations === "function") api.locations().then((response) => {
-      if (active) {
-        setLocations(
-          initial?.location && !response.data.some((row) => row.id === initial.location?.id)
-            ? [initial.location, ...response.data]
-            : response.data,
-        );
-      }
-    }).catch(() => {
-      if (active) setLocations([]);
-    });
+    // Strict mode: the venue dropdown lists only venues attached to the
+    // selected organisation (fetched by the org-scoped effect above), even
+    // for legacy tournaments. Unattached legacy venues are not injected.
     if (formData.location_id && typeof api.locationCourts === "function") {
       api.locationCourts(Number(formData.location_id)).then((rows) => {
         if (active) setCourts(rows);
@@ -261,58 +335,18 @@ export default function TournamentForm({
     setFormData((prev) => ({ ...prev, [key]: value }));
   }
 
-  /**
-   * Fill the form from an organisation's default venue.
-   *
-   * The venue is a *suggestion*. A field is filled only while the
-   * organiser does not own it: either because they edited it in this session,
-   * or because the saved tournament already carried it. Changing the
-   * organisation therefore replaces the previous suggestion, not the
-   * organiser's work.
-   */
-  const applyDefaultLocation = useCallback(
-    (
-      location: Location | null | undefined,
-      organisationId?: string,
-    ) => {
-      setFormData((current) => {
-        const next: FormState = { ...current };
-        if (organisationId !== undefined) next.organisation_id = organisationId;
-        if (!location) return next;
-        const fill = <K extends keyof FormState>(key: K, value: FormState[K]) => {
-          if (touchedFields.current.has(key)) return;
-          next[key] = value;
-        };
-        fill("location_id", String(location.id));
-        fill("location_name", location.name);
-        if (location.timezone) fill("timezone", location.timezone);
-        return next;
-      });
-      if (!location) return;
-
-      // The venue dropdown lists the first page of the catalogue, so the
-      // organisation's default may not be among the options — without it the
-      // select would show a selection it cannot render.
-      setLocations((rows) =>
-        rows.some((row) => row.id === location.id)
-          ? rows
-          : [location, ...rows],
-      );
-      void api
-        .locationCourts(location.id)
-        .then(setCourts)
-        .catch(() => setCourts([]));
-    },
-    [],
-  );
-
   const handleOrganisationChange = (organisationId: string) => {
-    const organisation = organisations?.find(
-      (row) => String(row.id) === organisationId,
-    );
-    // The organisation and its default venue are written in one update: two
-    // separate ones would race, and the second would read a stale form state.
-    applyDefaultLocation(organisation?.default_location, organisationId);
+    // Clear location and court selections when organisation changes,
+    // since venues are organisation-specific. The effect above fetches
+    // the new organisation's venues and auto-selects the default/first one.
+    setFormData((prev) => ({
+      ...prev,
+      organisation_id: organisationId,
+      location_id: "",
+      court_id: "",
+      location_name: "",
+      location_detail: "",
+    }));
   };
 
   function handleAllDayChange(allDay: boolean) {

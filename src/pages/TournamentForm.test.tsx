@@ -21,6 +21,7 @@ vi.mock("../api", async importOriginal => {
       organisations: vi.fn(),
       locations: vi.fn(),
       locationCourts: vi.fn(),
+      organisationLocations: vi.fn(),
       createLocation: vi.fn(),
       createDivision: vi.fn(),
       updateDivision: vi.fn(),
@@ -130,6 +131,7 @@ beforeEach(() => {
     data: [organisation],
     meta: { page: 1, per_page: 25, total: 1, total_pages: 1 },
   } as never);
+  mockedApi.organisationLocations.mockResolvedValue({ locations: [] });
   mockedApi.locations.mockResolvedValue({
     data: [],
     meta: { page: 1, per_page: 25, total: 0, total_pages: 0 },
@@ -315,6 +317,9 @@ describe("TournamentForm (create)", () => {
 
     it("fills the venue label and timezone from the organisation's default location", async () => {
       mockedApi.organisations.mockResolvedValue(paginated([withDefault]));
+      // Mock organisationLocations to return the default location as an attached venue
+      const defaultOrgLocation = { ...defaultVenue, association_id: 1, notes: null, default: true };
+      mockedApi.organisationLocations.mockResolvedValue({ locations: [defaultOrgLocation] });
       renderCreateForm(["admin"]);
 
       await userEvent.selectOptions(
@@ -331,6 +336,8 @@ describe("TournamentForm (create)", () => {
 
     it("adds a default venue outside the first page to the venue picker", async () => {
       mockedApi.organisations.mockResolvedValue(paginated([withDefault]));
+      const defaultOrgLocation = { ...defaultVenue, association_id: 1, notes: null, default: true };
+      mockedApi.organisationLocations.mockResolvedValue({ locations: [defaultOrgLocation] });
       mockedApi.locations.mockResolvedValue({
         data: [],
         meta: { page: 1, per_page: 25, total: 0, total_pages: 0 },
@@ -351,6 +358,8 @@ describe("TournamentForm (create)", () => {
 
     it("never exposes duplicate city, state, or country fields", async () => {
       mockedApi.organisations.mockResolvedValue(paginated([withDefault]));
+      const defaultOrgLocation = { ...defaultVenue, association_id: 1, notes: null, default: true };
+      mockedApi.organisationLocations.mockResolvedValue({ locations: [defaultOrgLocation] });
       renderCreateForm(["admin"]);
       await screen.findByLabelText("Verified venue");
       expect(screen.queryByLabelText("City")).not.toBeInTheDocument();
@@ -360,28 +369,33 @@ describe("TournamentForm (create)", () => {
 
     it("never overwrites a venue the organiser chose", async () => {
       mockedApi.organisations.mockResolvedValue(paginated([withDefault]));
+      // Mock organisationLocations to include both the default venue and another venue
+      // that the organiser might have selected
+      const bondiVenue = { ...defaultVenue, id: 9, name: "Bondi Beach", locality: "Sydney" };
+      const defaultOrgLocation = { ...defaultVenue, association_id: 1, notes: null, default: true };
+      const bondiOrgLocation = { ...bondiVenue, association_id: 2, notes: null, default: false };
+      mockedApi.organisationLocations.mockResolvedValue({ locations: [defaultOrgLocation, bondiOrgLocation] });
       mockedApi.locations.mockResolvedValue({
-        data: [
-          {
-            ...defaultVenue,
-            id: 9,
-            name: "Bondi Beach",
-            locality: "Sydney",
-          },
-        ],
+        data: [bondiVenue],
         meta: { page: 1, per_page: 25, total: 1, total_pages: 1 },
       });
       renderCreateForm(["admin"]);
 
-      await userEvent.selectOptions(
-        await screen.findByLabelText("Verified venue"),
-        "9",
-      );
+      // First select the organisation to load its venues
       await userEvent.selectOptions(
         await screen.findByLabelText("Organisation *"),
         "2",
       );
-
+      // Wait for venues to load
+      await waitFor(() =>
+        expect(screen.getByLabelText("Verified venue")).toHaveValue("7"),
+      );
+      // Now select a different venue (Bondi Beach) from the organisation's venues
+      await userEvent.selectOptions(
+        await screen.findByLabelText("Verified venue"),
+        "9",
+      );
+      // The venue label should update to the selected venue
       await waitFor(() => expect(screen.getByLabelText("Venue label")).toHaveValue("Bondi Beach"));
       expect(screen.getByLabelText("Verified venue")).toHaveValue("9");
     });
@@ -394,9 +408,14 @@ describe("TournamentForm (create)", () => {
         locality: "Sydney",
         administrative_area: "NSW",
       };
+      const otherOrgLocation = { ...otherDefault, association_id: 3, notes: null, default: true };
+      const defaultOrgLocation = { ...defaultVenue, association_id: 1, notes: null, default: true };
       mockedApi.organisations.mockResolvedValue(
         paginated([withDefault, { ...plainMembership, can_edit: true, default_location: otherDefault }]),
       );
+      mockedApi.organisationLocations
+        .mockResolvedValueOnce({ locations: [defaultOrgLocation] })
+        .mockResolvedValueOnce({ locations: [otherOrgLocation] });
       renderCreateForm(["admin"]);
 
       const select = await screen.findByLabelText("Organisation *");
