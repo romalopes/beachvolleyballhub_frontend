@@ -129,7 +129,8 @@ export default function WeatherWidget({
   const periodLabel = selectedHour
     ? formatForecastMoment(selectedHour.time_epoch, timezone)
     : null;
-  const timeOptions = weatherTimeOptions(hourly, timezone);
+  const currentEpochSeconds = Math.floor(Date.now() / 1000);
+  const timeOptions = weatherTimeOptions(hourly, timezone, currentEpochSeconds);
   const shareTarget = shareTargetTime(selectedHour);
   const attribution = weather?.attribution;
   const updated = weather?.updated_at

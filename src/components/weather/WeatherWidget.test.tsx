@@ -448,7 +448,9 @@ describe("WeatherWidget", () => {
 
     expect(select).toHaveValue(CURRENT_WEATHER_TIME);
     expect(options).toHaveLength(data.hourly.length + 1);
-    expect(options[0]).toHaveTextContent("Current conditions");
+    expect(options[0]).toHaveTextContent(
+      formatForecastMoment(Math.floor(Date.now() / 1000), data.location.timezone),
+    );
     expect(options[1]).toHaveTextContent(
       formatForecastMoment(data.hourly[0].time_epoch, data.location.timezone),
     );

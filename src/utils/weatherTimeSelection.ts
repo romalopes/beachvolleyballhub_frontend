@@ -94,6 +94,7 @@ export function findSelectedHour(
 export function weatherTimeOptions(
   hourly: WeatherForecastHour[],
   timezone: string | null,
+  currentEpochSeconds?: number | null,
 ): WeatherTimeOption[] {
   const seen = new Set<number>();
   const hourOptions: WeatherTimeOption[] = [];
@@ -107,8 +108,13 @@ export function weatherTimeOptions(
     });
   });
 
+  const currentLabel =
+    currentEpochSeconds != null && Number.isFinite(currentEpochSeconds)
+      ? formatForecastMoment(currentEpochSeconds, timezone)
+      : CURRENT_WEATHER_LABEL;
+
   return [
-    { value: CURRENT_WEATHER_TIME, label: CURRENT_WEATHER_LABEL },
+    { value: CURRENT_WEATHER_TIME, label: currentLabel },
     ...hourOptions,
   ];
 }

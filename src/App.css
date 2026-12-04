@@ -16698,6 +16698,181 @@
   text-decoration: underline;
 }
 
+/* Weather Share Report Page — Mobile
+   ========================================================================== */
+@media (max-width: 480px) {
+  .weather-share-report.loading,
+  .weather-share-report.error {
+    padding: 16px;
+  }
+
+  .weather-share-report__header {
+    padding: 12px 16px;
+    gap: 12px;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .weather-share-report__back {
+    width: fit-content;
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+
+  .weather-share-report__actions {
+    flex-direction: column;
+    gap: 8px;
+    align-items: stretch;
+  }
+
+  .weather-share-report__action-btn {
+    width: 100%;
+    padding: 10px 14px;
+    font-size: 13px;
+    justify-content: center;
+  }
+
+  .weather-share-report__main {
+    padding: 16px;
+    max-width: none;
+  }
+
+  .weather-share-report__extra {
+    margin-top: 16px;
+    padding-top: 16px;
+  }
+
+  .weather-share-report__maps-link {
+    width: 100%;
+    justify-content: center;
+    padding: 10px 14px;
+    font-size: 13px;
+  }
+
+  .weather-share-report__disclaimer {
+    font-size: 12px;
+    text-align: center;
+  }
+
+  /* Weather Share Card — Mobile */
+  .weather-share-card__header {
+    padding: 16px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .weather-share-card__brand {
+    gap: 10px;
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .weather-share-card__brand > span {
+    font-size: 18px;
+  }
+
+  .weather-share-card__time {
+    font-size: 12px;
+    padding: 3px 8px;
+    white-space: normal;
+  }
+
+  .weather-share-card__location {
+    padding: 10px 16px;
+    gap: 6px;
+  }
+
+  .weather-share-card__location-name {
+    font-size: 15px;
+  }
+
+  .weather-share-card__time-display {
+    padding: 10px 16px;
+  }
+
+  .weather-share-card__time-label {
+    font-size: 12px;
+    padding: 4px 10px;
+  }
+
+  .weather-share-card__main {
+    gap: 16px;
+    padding: 16px;
+    flex-direction: column;
+  }
+
+  .weather-share-card__condition {
+    flex: none;
+    width: 100%;
+    min-width: unset;
+    align-items: center;
+    text-align: center;
+  }
+
+  .weather-share-card__icon {
+    width: 80px;
+    height: 80px;
+    margin-bottom: 8px;
+  }
+
+  .weather-share-card__temperature {
+    font-size: 36px;
+  }
+
+  .weather-share-card__condition-text {
+    font-size: 16px;
+  }
+
+  .weather-share-card__metrics {
+    width: 100%;
+    min-width: unset;
+    gap: 10px;
+  }
+
+  .weather-share-card__metric {
+    padding: 12px;
+    gap: 6px;
+  }
+
+  .weather-share-card__metric-icon {
+    font-size: 20px;
+  }
+
+  .weather-share-card__metric-label {
+    font-size: 12px;
+  }
+
+  .weather-share-card__metric-value {
+    font-size: 18px;
+  }
+
+  .weather-share-card__advisor {
+    margin: 0 0 16px;
+    padding: 16px;
+    border-left-width: 4px;
+  }
+
+  .weather-share-card__advisor-label {
+    font-size: 18px;
+  }
+
+  .weather-share-card__advisor-value {
+    font-size: 14px;
+  }
+
+  .weather-share-card__footer {
+    padding: 12px 16px;
+    font-size: 11px;
+    gap: 6px;
+  }
+
+  .weather-share-card__url {
+    word-break: break-all;
+    font-size: 11px;
+  }
+}
+
 /* Responsive adjustments for weather share report */
 @media (max-width: 640px) {
   .weather-share-report__header {

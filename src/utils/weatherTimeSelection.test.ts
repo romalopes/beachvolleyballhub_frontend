@@ -132,6 +132,16 @@ describe("weatherTimeSelection", () => {
     expect(options[1].value).toBe("1793107200");
   });
 
+  it("shows the current day/time for the current conditions option when an epoch is provided", () => {
+    const data = weather();
+    const nowEpoch = Math.floor(Date.now() / 1000);
+    const options = weatherTimeOptions(data.hourly, TIMEZONE, nowEpoch);
+
+    expect(options[0].value).toBe(CURRENT_WEATHER_TIME);
+    expect(options[0].label).toBe(formatForecastMoment(nowEpoch, TIMEZONE));
+    expect(options[0].label).not.toBe(CURRENT_WEATHER_LABEL);
+  });
+
   it("formats a moment in the location timezone", () => {
     const epoch = 1_793_107_200;
 
