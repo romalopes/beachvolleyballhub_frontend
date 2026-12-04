@@ -6,6 +6,8 @@ type Candidate =
   | (Pick<Player, "id" | "full_name" | "display_name"> & { account_id: number | null })
   | (Pick<Coach, "id" | "full_name" | "display_name"> & { account_id: number | null });
 
+
+
 interface Props {
   kind: Kind;
   sourceId: number;
@@ -99,10 +101,10 @@ export default function ProfileMergePanel({
     try {
       if (kind === "player")
         await api.mergePlayerProfile(sourceId, canonicalId, reason.trim(), {
-          resolutions,
+          resolutions: resolutions as Record<string, Record<string, string>>,
         });
       else await api.mergeCoachProfile(sourceId, canonicalId, reason.trim(), {
-        resolutions,
+        resolutions: resolutions as Record<string, Record<string, string>>,
       });
       onMerged(canonicalId);
       setOpen(false);

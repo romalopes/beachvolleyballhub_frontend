@@ -7,7 +7,7 @@
     "directory": "./dist",
     // Client-side routing: unknown paths must fall back to index.html,
     // matching the rewrite rules in vercel.json.
-    "not_found_handling": "single-page-application"
+    "not_found_handling": "single-page-application",
   },
   // `wrangler preview` (run by the Cloudflare Pages deploy command) refuses to
   // start without a `previews` block.
@@ -18,7 +18,14 @@
   // (Settings -> Environment variables -> VITE_API_BASE_URL).
   "previews": {
     "vars": {
-      "VITE_API_BASE_URL": "https://beachvolleyballproject-dev.onrender.com/api/v1"
-    }
-  }
+      "VITE_API_BASE_URL": "https://beachvolleyballproject-dev.onrender.com/api/v1",
+    },
+  },
+  "observability": {
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true,
+      "persist": true,
+    },
+  },
 }

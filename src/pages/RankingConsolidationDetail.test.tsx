@@ -58,6 +58,7 @@ const consolidation = (
   overrides: Partial<RankingConsolidation> = {},
 ): RankingConsolidation => ({
   id: 3,
+  eligible_for_skill_level_calculation: true,
   name: "Autumn club ranking",
   notes: "Merged after the autumn round",
   status: "published",

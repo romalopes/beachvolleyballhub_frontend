@@ -80,7 +80,7 @@ beforeEach(() => {
     official_skill_level: "Level B",
     official_skill_level_score: 82,
     official_skill_level_calculated_at: "2026-10-02T10:00:00Z",
-  } as Player);
+} as const);
 });
 
 describe("CalculateSkillLevelPage sources (IDENTITY-270 Phase 5)", () => {

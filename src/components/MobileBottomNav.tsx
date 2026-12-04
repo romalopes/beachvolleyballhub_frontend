@@ -1,10 +1,4 @@
-import {
-  ClipboardList,
-  Dumbbell,
-  Trophy,
-  Home,
-  PlayCircle,
-} from "lucide-react";
+import { ClipboardList, Dumbbell, Trophy, Home, Sparkles } from "lucide-react";
 import { NavLink } from "react-router-dom";
 
 const links = [
@@ -12,7 +6,7 @@ const links = [
   { to: "/drills", label: "Drills", icon: Dumbbell },
   { to: "/training", label: "Training", icon: ClipboardList },
   { to: "/tournaments", label: "Tournaments", icon: Trophy },
-  { to: "/videos", label: "Videos", icon: PlayCircle },
+  { to: "/hire-analysis", label: "Hire Analysis", icon: Sparkles },
 ];
 
 export default function MobileBottomNav() {
