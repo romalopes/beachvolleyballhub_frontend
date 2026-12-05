@@ -1,0 +1,191 @@
+/* Mobile Header Module - Mobile-specific header and navigation */
+
+/* Mobile header */
+.mobile-header {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--header-height);
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border);
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 1.25rem;
+  z-index: 150;
+}
+
+.mobile-menu-btn {
+  padding: 0.5rem;
+  border-radius: var(--radius-md);
+  color: var(--charcoal);
+}
+
+.mobile-menu-btn:hover {
+  background: var(--sand-100);
+}
+
+.mobile-logo {
+  font-weight: 800;
+  font-size: 1.125rem;
+  letter-spacing: -0.02em;
+  color: var(--charcoal);
+}
+
+.offline-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+  color: var(--teal-600);
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.offline-status--offline {
+  color: var(--amber-700);
+}
+
+.offline-status-sync {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.25rem 0.4rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  color: inherit;
+  font-size: 0.68rem;
+}
+
+.mobile-bottom-nav {
+  display: none;
+}
+
+/* Below the mobile breakpoint the sidebar becomes an off-canvas drawer while
+   the mobile header carries its own bell. The drawer's bell would be a
+   duplicate and, at the drawer's width, would open its panel past the right
+   edge — so it is hidden there and the header bell is the single entry point. */
+@media (max-width: 900px) {
+  .sidebar .notification-bell {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .mobile-header {
+    display: flex;
+  }
+
+  .mobile-bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    padding: 0.45rem 0.35rem calc(0.45rem + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.97);
+    box-shadow: 0 -4px 18px rgba(26, 26, 26, 0.08);
+    backdrop-filter: blur(10px);
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 120;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    padding: 0.45rem 0.35rem calc(0.45rem + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.97);
+    box-shadow: 0 -4px 18px rgba(26, 26, 26, 0.08);
+    backdrop-filter: blur(10px);
+  }
+
+  .mobile-bottom-nav-link {
+    display: flex;
+    min-width: 0;
+    min-height: 3.25rem;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 0.35rem 0.15rem;
+    border-radius: var(--radius-md);
+    color: var(--text-muted);
+    font-size: 0.62rem;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .mobile-bottom-nav-link.active {
+    background: var(--amber-50);
+    color: var(--amber-700);
+  }
+
+  .mobile-header .offline-status {
+    margin-left: auto;
+  }
+
+  .page {
+    padding: 2rem 1.5rem;
+  }
+
+  h1 {
+    font-size: 2rem;
+  }
+}
+
+@media (max-width: 900px) {
+  .main {
+    margin-left: 0;
+    margin-top: var(--header-height);
+    padding-bottom: 5.25rem;
+  }
+
+  .mobile-bottom-nav {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 120;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    padding: 0.45rem 0.35rem calc(0.45rem + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.97);
+    box-shadow: 0 -4px 18px rgba(26, 26, 26, 0.08);
+    backdrop-filter: blur(10px);
+  }
+
+  .mobile-bottom-nav-link {
+    display: flex;
+    min-width: 0;
+    min-height: 3.25rem;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 0.35rem 0.15rem;
+    border-radius: var(--radius-md);
+    color: var(--text-muted);
+    font-size: 0.62rem;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .mobile-bottom-nav-link.active {
+    background: var(--amber-50);
+    color: var(--amber-700);
+  }
+
+  .mobile-header .offline-status {
+    margin-left: auto;
+  }
+
+  .page {
+    padding: 2rem 1.5rem;
+  }
+
+  h1 {
+    font-size: 2rem;
+  }
+}

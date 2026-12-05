@@ -1,56 +1,157 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
 
 :root {
+  /* Sand (neutral warm) */
   --sand-50: #FDFBF7;
   --sand-100: #F7F3EC;
   --sand-200: #EDE6DB;
   --sand-300: #DDD3C4;
   --sand-400: #B8A99A;
+  --sand-500: #A8A99A;
+  --sand-600: #8C8D7E;
+  --sand-700: #6E6F63;
+  --sand-800: #53544B;
+  --sand-900: #41423A;
 
+  /* Charcoal (dark) */
   --charcoal: #1A1A1A;
   --charcoal-light: #2D2D2D;
   --ink: #111111;
 
-  --slate-500: #6B6B6B;
-  --slate-400: #8A8A8A;
-  --slate-300: #A8A8A8;
+  /* Slate (cool gray) - full scale */
+  --slate-50: #F8FAFC;
+  --slate-100: #F1F5F9;
+  --slate-200: #E2E8F0;
+  --slate-300: #CBD5E1;
+  --slate-400: #94A3B8;
+  --slate-500: #64748B;
+  --slate-600: #475569;
+  --slate-700: #334155;
+  --slate-800: #1E293B;
+  --slate-900: #0F172A;
+  --slate-950: #020617;
 
-  --amber-500: #D97706;
-  --amber-600: #B45309;
-  --amber-100: #FEF3C7;
+  /* Amber (brand primary) - full scale */
   --amber-50: #FFFBEB;
-  /* Two steps of the scale that call sites reference but that were never
-     defined, so those declarations were being dropped silently. */
+  --amber-100: #FEF3C7;
+  --amber-200: #FDE68A;
+  --amber-300: #FCD34D;
   --amber-400: #FBBF24;
-  --amber-700: #92400E;
+  --amber-500: #F59E0B;
+  --amber-600: #D97706;
+  --amber-700: #B45309;
+  --amber-800: #92400E;
+  --amber-900: #78350F;
+  --amber-950: #451A03;
 
-  /* Green scale for visibility selector (public) */
+  /* Orange (warnings) */
+  --orange-50: #FFF7ED;
+  --orange-100: #FFEDD5;
+  --orange-200: #FED7AA;
+  --orange-300: #FDBA74;
+  --orange-400: #FB923C;
+  --orange-500: #F97316;
+  --orange-600: #EA580C;
+  --orange-700: #C2410C;
+  --orange-800: #9A3412;
+  --orange-900: #7C2D12;
+  --orange-950: #431407;
+
+  /* Green (success) - full scale */
+  --green-50: #F0FDF4;
+  --green-100: #DCFCE7;
+  --green-200: #BBF7D0;
+  --green-300: #86EFAC;
+  --green-400: #4ADE80;
   --green-500: #22C55E;
   --green-600: #16A34A;
   --green-700: #15803D;
-  --green-100: #DCFCE7;
+  --green-800: #166534;
+  --green-900: #14532D;
+  --green-950: #052E16;
 
-  --teal-600: #0F766E;
-  --teal-500: #14B8A6;
-  --teal-100: #CCFBF1;
+  /* Teal (secondary) - full scale */
   --teal-50: #F0FDFA;
+  --teal-100: #CCFBF1;
+  --teal-200: #99F6E4;
+  --teal-300: #5EEAD4;
+  --teal-400: #2DD4BF;
+  --teal-500: #14B8A6;
+  --teal-600: #0F766E;
+  --teal-700: #0D9488;
+  --teal-800: #115E59;
+  --teal-900: #134E4A;
+  --teal-950: #042F2E;
 
-  /* The blue scale that call sites (division chips, tournament relationship
-     badges) reference but that was never defined, so those declarations were
-     being dropped silently. */
+  /* Blue (info/links) - full scale */
   --blue-50: #EFF6FF;
+  --blue-100: #DBEAFE;
+  --blue-200: #BFDBFE;
+  --blue-300: #93C5FD;
+  --blue-400: #60A5FA;
   --blue-500: #3B82F6;
   --blue-600: #2563EB;
   --blue-700: #1D4ED8;
-  --blue-100: #DBEAFE;
+  --blue-800: #1E40AF;
+  --blue-900: #1E3A8A;
+  --blue-950: #172554;
 
-  /* Red scale for visibility selector (private) */
+  /* Red (danger) - full scale */
+  --red-50: #FEF2F2;
+  --red-100: #FEE2E2;
+  --red-200: #FECACA;
+  --red-300: #FCA5A5;
+  --red-400: #F87171;
   --red-500: #EF4444;
   --red-600: #DC2626;
   --red-700: #B91C1C;
-  --red-100: #FEE2E2;
+  --red-800: #991B1B;
+  --red-900: #7F1D1D;
+  --red-950: #450A0A;
 
+  /* Sky (light blue) */
+  --sky-50: #F0F9FF;
+  --sky-100: #E0F2FE;
+  --sky-200: #BAE6FD;
+  --sky-300: #7DD3FC;
+  --sky-400: #38BDF8;
+  --sky-500: #0EA5E9;
+  --sky-600: #0284C7;
+  --sky-700: #0369A1;
+  --sky-800: #075985;
+  --sky-900: #0C4A6E;
+  --sky-950: #082F49;
+
+  /* Lime (bright green) */
+  --lime-50: #F7FEE7;
+  --lime-100: #ECFCCB;
+  --lime-200: #D9F99D;
+  --lime-300: #BEF264;
+  --lime-400: #A3E635;
+  --lime-500: #84CC16;
+  --lime-600: #65A30D;
+  --lime-700: #4D7C0F;
+  --lime-800: #3F6212;
+  --lime-900: #365314;
+  --lime-950: #1A2E05;
+
+  /* Purple */
+  --purple-50: #FAF5FF;
+  --purple-100: #F3E8FF;
+  --purple-200: #E9D5FF;
+  --purple-300: #D8B4FE;
+  --purple-400: #C084FC;
+  --purple-500: #A855F7;
+  --purple-600: #9333EA;
+  --purple-700: #7E22CE;
+  --purple-800: #6B21A8;
+  --purple-900: #581C87;
+  --purple-950: #3B0764;
+
+  /* White */
   --white: #FFFFFF;
+
+  /* Semantic aliases */
   --border: var(--sand-300);
   --border-light: var(--sand-200);
   /* Hover state for controls whose resting border is `--border`. */

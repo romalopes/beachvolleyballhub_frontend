@@ -4,7 +4,7 @@ function envFlag(value: string | undefined, fallback = false): boolean {
 }
 
 export const featureFlags = {
-  mobileLayoutEnabled: envFlag(import.meta.env.VITE_MOBILE_LAYOUT_ENABLED),
+  mobileLayoutEnabled: envFlag(import.meta.env.VITE_MOBILE_LAYOUT_ENABLED, true),
   pwaEnabled: envFlag(import.meta.env.VITE_PWA_ENABLED),
   offlineEnabled: envFlag(import.meta.env.VITE_OFFLINE_ENABLED),
 } as const;

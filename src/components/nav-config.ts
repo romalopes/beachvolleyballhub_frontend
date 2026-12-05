@@ -1,0 +1,141 @@
+import {
+  Building2,
+  CalendarDays,
+  ClipboardList,
+  CreditCard,
+  Dumbbell,
+  FileText,
+  GraduationCap,
+  Home,
+  Layers,
+  LayoutTemplate,
+  Mail,
+  MapPin,
+  Network,
+  Package,
+  PlayCircle,
+  Settings,
+  Sparkles,
+  Star,
+  Target,
+  Trophy,
+  UserCircle,
+  Users,
+  UsersRound,
+  Volleyball,
+  type LucideIcon,
+} from "lucide-react";
+
+export type SidebarLink = {
+  path: string;
+  label: string;
+  icon: LucideIcon;
+  adminOnly?: boolean;
+  platformStaffOnly?: boolean;
+};
+
+export type SidebarGroup = {
+  id: string;
+  label: string;
+  icon: LucideIcon;
+  items: SidebarLink[];
+  staffOnly?: boolean;
+  adminOnly?: boolean;
+  platformStaffOnly?: boolean;
+};
+
+export const homeLink: SidebarLink = { path: "/", label: "Home", icon: Home };
+
+export const navGroups: SidebarGroup[] = [
+  {
+    id: "development",
+    label: "Development",
+    icon: GraduationCap,
+    items: [
+      { path: "/skills", label: "Skills", icon: Target },
+      { path: "/drills", label: "Drills", icon: Dumbbell },
+      { path: "/videos", label: "Videos", icon: PlayCircle },
+      { path: "/analyses", label: "Analysis", icon: FileText },
+      { path: "/hire-analysis", label: "Hire Analysis", icon: Sparkles },
+    ],
+  },
+  {
+    id: "training_management",
+    label: "Training Management",
+    icon: ClipboardList,
+    items: [
+      { path: "/training", label: "Sessions", icon: ClipboardList },
+      { path: "/training/templates", label: "Templates", icon: LayoutTemplate },
+      { path: "/training/plans", label: "Plans", icon: UsersRound },
+      { path: "/training/series", label: "Series", icon: ClipboardList },
+      { path: "/schedule", label: "Schedule", icon: CalendarDays },
+    ],
+  },
+  {
+    id: "community",
+    label: "Community & Events",
+    icon: Network,
+    items: [
+      { path: "/players", label: "Players", icon: Users, platformStaffOnly: true },
+      { path: "/coaches", label: "Coaches", icon: Volleyball, platformStaffOnly: true },
+      { path: "/organisations", label: "Organisations", icon: Building2 },
+      { path: "/groups", label: "Groups", icon: UsersRound },
+      { path: "/locations", label: "Locations", icon: MapPin },
+      { path: "/tournaments", label: "Tournaments", icon: Trophy },
+    ],
+  },
+  {
+    id: "assessments",
+    label: "Assessments",
+    icon: Layers,
+    staffOnly: true,
+    items: [
+      { path: "/assessments", label: "Assessments", icon: Star },
+      { path: "/assessment-sessions", label: "Assessment sessions", icon: CalendarDays },
+      { path: "/ranking-consolidations", label: "Ranking consolidations", icon: Trophy },
+      { path: "/assessment-definitions", label: "Assessment definitions", icon: ClipboardList },
+    ],
+  },
+  {
+    id: "analysis_group",
+    label: "Analysis",
+    icon: FileText,
+    items: [
+      { path: "/hire-analysis", label: "Hire Analysis", icon: Sparkles },
+      { path: "/admin/analysis-requests", label: "Manage Requests", icon: ClipboardList, platformStaffOnly: true },
+      { path: "/analyses", label: "Analysis", icon: FileText },
+      { path: "/my/analysis-requests", label: "My Analysis Requests", icon: ClipboardList },
+      { path: "/settings/analysis-packages", label: "Analysis Packages", icon: Package, platformStaffOnly: true },
+      { path: "/assessment-sessions", label: "Assessment sessions", icon: CalendarDays },
+      { path: "/ranking-consolidations", label: "Ranking consolidations", icon: Trophy },
+    ],
+  },
+];
+
+export const userGroup: SidebarGroup = {
+  id: "user",
+  label: "User",
+  icon: UserCircle,
+  items: [
+    { path: "/identity", label: "Identity", icon: UsersRound },
+    { path: "/settings", label: "Settings", icon: Settings, adminOnly: true },
+    { path: "/account", label: "Account", icon: UserCircle },
+    { path: "/subscribe", label: "Plans & pricing", icon: Sparkles },
+    { path: "/billing", label: "Billing", icon: CreditCard },
+    { path: "/settings/subscriptions", label: "Subscriptions", icon: CreditCard, adminOnly: true },
+  ],
+};
+
+export const tournamentsLink: SidebarLink = { path: "/tournaments", label: "Tournaments", icon: Trophy };
+
+export const hireAnalysisLink: SidebarLink = { path: "/hire-analysis", label: "Hire Analysis", icon: Sparkles };
+
+export const contactLink: SidebarLink = { path: "/contact", label: "Contact", icon: Mail };
+
+export const mobileBottomNavLinks: SidebarLink[] = [
+  { path: "/", label: "Home", icon: Home },
+  { path: "/drills", label: "Drills", icon: Dumbbell },
+  { path: "/training", label: "Training", icon: ClipboardList },
+  { path: "/tournaments", label: "Tournaments", icon: Trophy },
+  { path: "/hire-analysis", label: "Hire Analysis", icon: Sparkles },
+];

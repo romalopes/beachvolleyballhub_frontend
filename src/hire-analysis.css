@@ -687,9 +687,9 @@ ul.selected-videos {
 .hire-auth-prompt {
   margin-top: 1.5rem;
   padding: 1.5rem;
-  border: 1px solid var(--border, #e2e8f0);
-  border-radius: 12px;
-  background: var(--surface-muted, #f8fafc);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--slate-50);
   display: flex;
   flex-direction: column;
   gap: 1rem;
@@ -702,7 +702,7 @@ ul.selected-videos {
 
 .hire-auth-lede {
   margin: 0;
-  color: var(--text-muted, #475569);
+  color: var(--text-muted);
 }
 
 .hire-auth-columns {
@@ -726,9 +726,9 @@ ul.selected-videos {
 
 .hire-auth-benefits {
   padding: 1rem 1.25rem;
-  border-radius: 10px;
-  background: var(--surface, #ffffff);
-  border: 1px solid var(--border, #e2e8f0);
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
 }
 
 .hire-auth-benefits h3 {
@@ -742,13 +742,13 @@ ul.selected-videos {
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
-  color: var(--text-muted, #475569);
+  color: var(--text-muted);
   font-size: 0.925rem;
 }
 
 .hire-auth-error {
   margin: 0;
-  color: var(--danger, #b91c1c);
+  color: var(--red-700);
   font-size: 0.9rem;
 }
 
@@ -764,7 +764,7 @@ ul.selected-videos {
   background: none;
   border: none;
   padding: 0;
-  color: var(--text-muted, #475569);
+  color: var(--text-muted);
   font: inherit;
   font-size: 0.9rem;
   cursor: pointer;

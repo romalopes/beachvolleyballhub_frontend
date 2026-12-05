@@ -1,252 +1,29 @@
 import { useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
-  Building2,
-  CalendarDays,
   ChevronDown,
-  ClipboardList,
-  Dumbbell,
-  GraduationCap,
-  Home,
-  Layers,
   LogIn,
   LogOut,
-  Mail,
-  MapPin,
-  Network,
-  PlayCircle,
-  Settings,
   ShieldOff,
-  Star,
-  Target,
-  Trophy,
   Undo2,
-  UserCircle,
   UserCog,
-  Users,
-  UsersRound,
-  Volleyball,
-  CreditCard,
-  Sparkles,
-  FileText,
-  type LucideIcon,
-  LayoutTemplate,
-  Package,
 } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
+import {
+  homeLink,
+  navGroups,
+  userGroup,
+  tournamentsLink,
+  hireAnalysisLink,
+  contactLink,
+  type SidebarLink,
+} from "./nav-config";
 import { useTestAccess } from "../auth/TestAccessContext";
 import NotificationBell from "./NotificationBell";
 
-type SidebarLink = {
-  path: string;
-  label: string;
-  icon: LucideIcon;
-  adminOnly?: boolean;
-  /**
-   * Platform staff only (curator + admin). Used by the Contact Messages inbox,
-   * which is not an admin surface: curators answer public enquiries too. The API
-   * enforces the same rule, so hiding the link is never the only control.
-   */
-  platformStaffOnly?: boolean;
-};
 
-/**
- * A collapsible section of the navigation.
- *
- * `staffOnly` groups hold staff catalogue pages: their payloads carry contact
- * details and their endpoints require a training manager (coach/curator/admin),
- * so the links only appear for those roles instead of leading to a 403.
- * `adminOnly` groups hold admin surfaces, which the router guards as well.
- */
-type SidebarGroup = {
-  id: string;
-  label: string;
-  icon: LucideIcon;
-  items: SidebarLink[];
-  staffOnly?: boolean;
-  adminOnly?: boolean;
-  /** Curator + admin pages (e.g. analysis-request triage). */
-  platformStaffOnly?: boolean;
-};
 
-/**
- * Home is the one destination that needs no heading: a group holding a single
- * link would only add a click between the user and the page.
- */
-const homeLink: SidebarLink = { path: "/", label: "Home", icon: Home };
 
-const navGroups: SidebarGroup[] = [
-  {
-    id: "development",
-    label: "Development",
-    icon: GraduationCap,
-    items: [
-      { path: "/skills", label: "Skills", icon: Target },
-      { path: "/drills", label: "Drills", icon: Dumbbell },
-      { path: "/videos", label: "Videos", icon: PlayCircle },
-      { path: "/analyses", label: "Analysis", icon: FileText },
-      { path: "/hire-analysis", label: "Hire Analysis", icon: Sparkles },
-    ],
-  },
-  {
-    id: "training_management",
-    label: "Training Management",
-    icon: ClipboardList,
-    items: [
-      { path: "/training", label: "Sessions", icon: ClipboardList },
-      {
-        path: "/training/templates",
-        label: "Templates",
-        icon: LayoutTemplate,
-      },
-      { path: "/training/plans", label: "Plans", icon: UsersRound },
-      {
-        path: "/training/series",
-        label: "Series",
-        icon: ClipboardList,
-      },
-      { path: "/schedule", label: "Schedule", icon: CalendarDays },
-    ],
-  },
-  {
-    id: "community",
-    label: "Community & Events",
-    icon: Network,
-    items: [
-      {
-        path: "/players",
-        label: "Players",
-        icon: Users,
-        platformStaffOnly: true,
-      },
-      {
-        path: "/coaches",
-        label: "Coaches",
-        icon: Volleyball,
-        platformStaffOnly: true,
-      },
-      { path: "/organisations", label: "Organisations", icon: Building2 },
-      { path: "/groups", label: "Groups", icon: UsersRound },
-      { path: "/locations", label: "Locations", icon: MapPin },
-      { path: "/tournaments", label: "Tournaments", icon: Trophy },
-    ],
-  },
-  {
-    id: "assessments",
-    label: "Assessments",
-    icon: Layers,
-    staffOnly: true,
-    items: [
-      { path: "/assessments", label: "Assessments", icon: Star },
-      {
-        path: "/assessment-sessions",
-        label: "Assessment sessions",
-        icon: CalendarDays,
-      },
-      {
-        path: "/ranking-consolidations",
-        label: "Ranking consolidations",
-        icon: Trophy,
-      },
-      {
-        path: "/assessment-definitions",
-        label: "Assessment definitions",
-        icon: ClipboardList,
-      },
-    ],
-  },
-  {
-    id: "analysis_group",
-    label: "Analysis",
-    icon: FileText,
-    items: [
-      { path: "/hire-analysis", label: "Hire Analysis", icon: Sparkles },
-      {
-        path: "/admin/analysis-requests",
-        label: "Manage Requests",
-        icon: ClipboardList,
-        platformStaffOnly: true,
-      },
-      { path: "/analyses", label: "Analysis", icon: FileText },
-      {
-        path: "/my/analysis-requests",
-        label: "My Analysis Requests",
-        icon: ClipboardList,
-      },
-      {
-        path: "/settings/analysis-packages",
-        label: "Analysis Packages",
-        icon: Package,
-        platformStaffOnly: true,
-      },
-      {
-        path: "/assessment-sessions",
-        label: "Assessment sessions",
-        icon: CalendarDays,
-      },
-      {
-        path: "/ranking-consolidations",
-        label: "Ranking consolidations",
-        icon: Trophy,
-      },
-    ],
-  },
-];
-
-const userGroup: SidebarGroup = {
-  id: "user",
-  label: "User",
-  icon: UserCircle,
-  items: [
-    { path: "/identity", label: "Identity", icon: UsersRound },
-    { path: "/settings", label: "Settings", icon: Settings, adminOnly: true },
-    { path: "/account", label: "Account", icon: UserCircle },
-    { path: "/subscribe", label: "Plans & pricing", icon: Sparkles },
-    { path: "/billing", label: "Billing", icon: CreditCard },
-    {
-      path: "/settings/subscriptions",
-      label: "Subscriptions",
-      icon: CreditCard,
-      adminOnly: true,
-    },
-  ],
-};
-const tournamentsLink: SidebarLink = {
-  path: "/tournaments",
-  label: "Tournaments",
-  icon: Trophy,
-};
-// const trainingSessionsLink: SidebarLink = {
-//   path: "/training",
-//   label: "Training Sessions",
-//   icon: ClipboardList,
-// };
-// const organisationsLink: SidebarLink = {
-//   path: "/organisations",
-//   label: "Organisations",
-//   icon: Building2,
-// };
-
-const hireAnalysisLink: SidebarLink = {
-  path: "/hire-analysis",
-  label: "Hire Analysis",
-  icon: Sparkles,
-};
-
-/**
- * Contact is a top-level public destination (IDENTITY-259).
- *
- * The plan's preferred position was "immediately before About", but this
- * application has no About page. Rather than invent a neighbour or a
- * single-item group, Contact joins the existing top-level public destinations
- * (Home, Tournaments, Training Sessions), which is where visitors already look
- * for site-wide information.
- */
-const contactLink: SidebarLink = {
-  path: "/contact",
-  label: "Contact",
-  icon: Mail,
-};
 
 /**
  * Remembers which groups were folded away. Storage can be unavailable (private

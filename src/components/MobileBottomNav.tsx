@@ -1,21 +1,13 @@
-import { ClipboardList, Dumbbell, Trophy, Home, Sparkles } from "lucide-react";
 import { NavLink } from "react-router-dom";
-
-const links = [
-  { to: "/", label: "Home", icon: Home },
-  { to: "/drills", label: "Drills", icon: Dumbbell },
-  { to: "/training", label: "Training", icon: ClipboardList },
-  { to: "/tournaments", label: "Tournaments", icon: Trophy },
-  { to: "/hire-analysis", label: "Hire Analysis", icon: Sparkles },
-];
+import { mobileBottomNavLinks } from "./nav-config";
 
 export default function MobileBottomNav() {
   return (
     <nav className="mobile-bottom-nav" aria-label="Primary mobile navigation">
-      {links.map(({ to, label, icon: Icon }) => (
+      {mobileBottomNavLinks.map(({ path, label, icon: Icon }) => (
         <NavLink
-          key={to}
-          to={to}
+          key={path}
+          to={path}
           className={({ isActive }) =>
             isActive
               ? "mobile-bottom-nav-link active"

@@ -1,0 +1,55 @@
+/* Layout Module - Core layout utilities */
+
+/* Layout */
+.app {
+  display: flex;
+  min-height: 100vh;
+}
+
+.main {
+  flex: 1;
+  margin-left: var(--sidebar-width);
+  min-height: 100vh;
+}
+
+/* Global application footer (version display). In-flow at the bottom of the
+   main content area, so it never covers content or interferes with scrolling. */
+.app-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  margin-top: 2.5rem;
+  padding: 1rem 4rem;
+  border-top: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+
+.app-footer-version {
+  font-family: ui-monospace, monospace;
+}
+
+@media (max-width: 640px) {
+  .app-footer {
+    padding: 0.85rem 1.5rem;
+  }
+}
+
+.page {
+  padding: 3rem 4rem;
+  max-width: 1200px;
+  animation: fadeIn 300ms ease;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
