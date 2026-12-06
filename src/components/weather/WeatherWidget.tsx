@@ -54,7 +54,9 @@ function Advisor({
   return (
     <div className={`weather-advisor ${severityClass(volleyball.label)}`}>
       <div className="weather-advisor-score">
-        <span className={`weather-advisor-label weather-advisor-label--${volleyball.label.toLowerCase()}`}>
+        <span
+          className={`weather-advisor-label weather-advisor-label--${volleyball.label.toLowerCase()}`}
+        >
           {volleyball.label}
         </span>
         <span className="weather-advisor-value">
@@ -270,9 +272,7 @@ export default function WeatherWidget({
                   <div>
                     <dt>UV</dt>
                     <dd>
-                      {metric(conditions.uv_index, (value) =>
-                        value.toFixed(1),
-                      )}
+                      {metric(conditions.uv_index, (value) => value.toFixed(1))}
                     </dd>
                   </div>
                   <div>

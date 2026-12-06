@@ -471,5 +471,316 @@ ul { list-style: none; }
   min-width: 150px;
 }
 
+/* Account Locations (Origin, Base, Current) - Part 1 */
+.account-locations-grid {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+}
+
+.account-locations-intro {
+  color: var(--text-secondary);
+  font-size: 0.9375rem;
+  margin-bottom: 1rem;
+}
+
+.account-locations-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 2rem;
+  color: var(--text-secondary);
+}
+
+.account-locations-spinner {
+  color: var(--blue-600);
+}
+
+.account-location-card {
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 1.25rem;
+}
+
+.account-location-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.account-location-icon {
+  color: var(--blue-600);
+  flex-shrink: 0;
+}
+
+.account-location-title h3 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.account-location-title p {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+}
+
+.account-location-error {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--red-50);
+  border: 1px solid var(--red-200);
+  border-radius: var(--radius-sm);
+  color: var(--red-700);
+  font-size: 0.8125rem;
+  margin-bottom: 1rem;
+}
+
+.account-location-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.account-location-search {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.account-location-search label {
+  font-weight: 500;
+  font-size: 0.8125rem;
+}
+
+.account-location-search input {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 0.9375rem;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.account-location-search input:focus {
+  outline: none;
+  border-color: var(--blue-500);
+  box-shadow: 0 0 0 3px var(--blue-100);
+}
+
+.account-location-spinner {
+  color: var(--blue-600);
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.account-location-search-error {
+  color: var(--red-700);
+  font-size: 0.8125rem;
+  margin: 0;
+}
+
+.account-location-results {
+  max-height: 200px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-primary);
+}
+
+.account-location-results ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.account-location-results li {
+  padding: 0.625rem 0.875rem;
+  border-bottom: 1px solid var(--border-light);
+  cursor: pointer;
+  transition: background var(--transition);
+}
+
+.account-location-results li:last-child {
+  border-bottom: none;
+}
+
+.account-location-results li:hover {
+  background: var(--bg-tertiary);
+}
+
+.account-location-results li strong {
+  display: block;
+  font-size: 0.875rem;
+  color: var(--text-primary);
+}
+
+.account-location-results li span {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.account-location-propose {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.75rem;
+  margin: 0;
+  background: var(--blue-50);
+  border: 1px dashed var(--blue-300);
+  border-radius: var(--radius-sm);
+  color: var(--blue-700);
+  font-weight: 500;
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.account-location-propose:hover:not(:disabled) {
+  background: var(--blue-100);
+  border-color: var(--blue-400);
+}
+
+.account-location-propose:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.account-location-visibility {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.account-location-visibility label {
+  font-weight: 500;
+  font-size: 0.8125rem;
+}
+
+.account-location-visibility select {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 0.9375rem;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.account-location-visibility select:focus {
+  outline: none;
+  border-color: var(--blue-500);
+  box-shadow: 0 0 0 3px var(--blue-100);
+}
+
+.account-location-visibility-hint {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.account-location-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.account-location-display {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.account-location-info strong {
+  display: block;
+  font-size: 1rem;
+  color: var(--text-primary);
+  margin-bottom: 0.375rem;
+}
+
+.account-location-info > span {
+  display: block;
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+  margin-bottom: 0.5rem;
+}
+
+.account-location-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.visibility-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem 0.5rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  border-radius: 9999px;
+  text-transform: capitalize;
+}
+
+.visibility-badge.visibility-private {
+  background: var(--slate-100);
+  color: var(--slate-700);
+}
+
+.visibility-badge.visibility-public {
+  background: var(--green-100);
+  color: var(--green-700);
+}
+
+.visibility-badge.visibility-friends {
+  background: var(--blue-100);
+  color: var(--blue-700);
+}
+
+.account-location-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 2rem 1.5rem;
+  color: var(--text-secondary);
+}
+
+.account-location-empty-icon {
+  color: var(--slate-300);
+  margin-bottom: 0.75rem;
+}
+
+.account-location-empty p {
+  margin: 0 0 1rem;
+  font-size: 0.9375rem;
+}
+
+.account-location-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 2rem;
+  color: var(--text-secondary);
+}
+
+.account-location-spinner {
+  color: var(--blue-600);
+  animation: spin 1s linear infinite;
+}
+
 
 

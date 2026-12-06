@@ -820,6 +820,27 @@ export interface Location {
 export type LocationType = Location["location_type"];
 
 /**
+ * Account-owned personal location assignment (Origin, Base, Current).
+ */
+export interface AccountLocation {
+  id: number;
+  role: "origin" | "base" | "current";
+  visibility: "public" | "friends" | "private";
+  ended_at: string | null;
+  created_at: string;
+  location: Location;
+}
+
+/**
+ * Input for creating/updating an account location.
+ */
+export interface AccountLocationInput {
+  role: "origin" | "base" | "current";
+  location_id: number;
+  visibility?: "public" | "friends" | "private";
+}
+
+/**
  * A verified location attached to an organisation.
  *
  * The attachment is a row of its own (`OrganisationLocation`) so one venue can
@@ -3480,6 +3501,25 @@ export const api = {
     ),
   locationCourts: (locationId: number) =>
     fetchAPI<{ courts: Court[] }>(`/locations/${locationId}/courts`).then((response) => response.courts),
+
+  // ---------- Account Locations (Origin, Base, Current) ----------
+  accountLocations: () =>
+    fetchAPI<{ account_locations: AccountLocation[] }>("/account/locations").then(
+      (response) => response.account_locations,
+    ),
+  createAccountLocation: (data: AccountLocationInput) =>
+    postJSON<{ account_location: AccountLocation }>("/account/locations", { account_location: data }).then(
+      (response) => response.account_location,
+    ),
+  updateAccountLocation: (id: number, data: Partial<AccountLocationInput>) =>
+    postJSON<{ account_location: AccountLocation }>(
+      `/account/locations/${id}`,
+      { account_location: data },
+      "PATCH",
+    ).then((response) => response.account_location),
+  deleteAccountLocation: (id: number) =>
+    postJSON<void>(`/account/locations/${id}`, {}, "DELETE"),
+
   createTrainingSession: (data: TrainingSessionInput) =>
     postJSON<TrainingSession>("/training_sessions", { training_session: data }),
   updateTrainingSession: (id: number, data: Partial<TrainingSessionInput>) =>
