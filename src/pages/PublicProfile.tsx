@@ -16,6 +16,22 @@ interface Props {
   match: { params: { slug: string } };
 }
 
+function deriveTabsFromProfile(profile: Record<string, unknown> | null): TabMetaLocal[] {
+  if (!profile) return [{ key: "profile", label: "Profile", available: true }];
+  const tabs: TabMetaLocal[] = [{ key: "profile", label: "Profile", available: true }];
+  const hasPlayers = Array.isArray((profile as { player_profiles?: unknown[] }).player_profiles)
+    && (profile as { player_profiles?: unknown[] }).player_profiles!.length > 0;
+  const hasCoaches = Array.isArray((profile as { coach_profiles?: unknown[] }).coach_profiles)
+    && (profile as { coach_profiles?: unknown[] }).coach_profiles!.length > 0;
+  if (hasPlayers) tabs.push({ key: "player", label: "Player", available: true });
+  if (hasCoaches) tabs.push({ key: "coach", label: "Coach", available: true });
+  tabs.push({ key: "dashboard", label: "Dashboard", available: true });
+  tabs.push({ key: "photos", label: "Photos", available: true });
+  tabs.push({ key: "videos", label: "Videos", available: true });
+  tabs.push({ key: "about", label: "About", available: true });
+  return tabs;
+}
+
 export default function PublicProfile({ match }: Props) {
   const { user } = useAuth();
   const [, setSearchParams] = useSearchParams();
@@ -31,10 +47,14 @@ export default function PublicProfile({ match }: Props) {
     setLoading(true);
     api
       .publicProfile(match.params.slug)
-      .then((response: { profile: Record<string, unknown>; tabs: TabMetaLocal[] }) => {
+      .then((response: { profile?: Record<string, unknown>; tabs?: TabMetaLocal[] }) => {
         if (cancelled) return;
-        setProfile(response.profile);
-        setTabs(response.tabs);
+        const prof = response.profile ?? null;
+        setProfile(prof);
+        const apiTabs = Array.isArray(response.tabs) && response.tabs.length > 0
+          ? response.tabs
+          : deriveTabsFromProfile(prof);
+        setTabs(apiTabs);
         setError(null);
       })
       .catch((err: unknown) => {
