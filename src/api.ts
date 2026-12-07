@@ -2613,6 +2613,7 @@ export interface Account {
   phone: string | null;
   date_of_birth: string | null;
   address: AccountAddress;
+  slug?: string;
   can_edit?: boolean;
   user?: AdminUser | null;
   player_profiles?: { id: number; name: string }[];
@@ -5930,4 +5931,61 @@ export const api = {
       source_type: sourceType,
       source_id: sourceId,
     }),
+  // ---------- Public profiles ----------
+  publicProfile: (slug: string) =>
+    fetchAPI<{ profile: ProfileResponse["profile"]; tabs: TabMeta[] }>(
+      `/profiles/${encodeURIComponent(slug)}`,
+    ),
+  myPublicProfile: () =>
+    fetchAPI<{ profile: ProfileResponse["profile"]; tabs: TabMeta[] }>(
+      "/me/public_profile",
+    ),
+  updateMyPublicProfile: (body: {
+    profile_visibility?: string;
+    display_name?: string | null;
+    bio?: string | null;
+    nationality?: string | null;
+    languages?: string | null;
+    years_experience?: number | null;
+    website?: string | null;
+    section_visibility?: Record<string, string>;
+  }) =>
+    postJSON<{ profile: ProfileResponse["profile"] }>(
+      "/me/public_profile",
+      { profile: body },
+      "PATCH",
+    ),
+  previewMyPublicProfile: () =>
+    fetchAPI<{ profile: ProfileResponse["profile"]; tabs: TabMeta[] }>(
+      "/me/public_profile/preview",
+    ),
 };
+
+// ---------- Public Profile Types ----------
+export type TabMeta = LocalTabMeta;
+export type ProfileResponse = LocalProfileResponse;
+export interface LocalTabMeta {
+  key: string;
+  label: string;
+  available: boolean;
+}
+
+export interface LocalProfileResponse {
+  profile: {
+    account_id: number;
+    display_name: string;
+    bio: string;
+    nationality: string;
+    languages: string;
+    years_experience: number;
+    website: string;
+    profile_visibility: 'public' | 'private';
+    avatar_url: string;
+    cover_image_url: string;
+    section_visibility: Record<string, 'public' | 'private'>;
+    player_profiles?: { id: number; display_name: string }[];
+    coach_profiles?: { id: number; display_name: string }[];
+    tab?: string;
+  };
+  tabs: TabMeta[];
+}

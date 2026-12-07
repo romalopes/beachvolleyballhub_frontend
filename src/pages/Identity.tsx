@@ -21,6 +21,7 @@ import LibraryHero from "../components/LibraryHero";
 import MembershipSections from "../components/MembershipSections";
 import ProfileManagementDashboard from "../components/identity/ProfileManagementDashboard";
 import LocationsSection from "../components/identity/LocationsSection";
+import PublicProfileSection from "../components/profile/PublicProfileSection";
 import {
   clearClaimInvitationPath,
   rememberClaimInvitationPath,
@@ -846,6 +847,9 @@ export default function IdentityPage() {
           )}
         </section>
         <LocationsSection />
+        {user.account_id && (
+          <PublicProfileSection />
+        )}
         <section className="detail-section">
           <h2>Merged profiles</h2>
           {user.player_profiles?.some(

@@ -262,6 +262,27 @@ export default function AccountPage() {
         </section>
       )}
       {!accountId && <WeatherAdvisorPreferences />}
+      {user.account_id && (
+        <section className="detail-section">
+          <h2>Public profile</h2>
+          <p>
+            View and manage how your profile appears to other users.
+          </p>
+          <button
+            className="btn btn-primary"
+            onClick={() => window.open(`/profiles/${account.slug || ""}`, "_blank")}
+          >
+            View public profile
+          </button>
+          {" "}
+          <button
+            className="btn btn-secondary"
+            onClick={() => window.open("/identity#public-profile", "_self")}
+          >
+            Edit public profile
+          </button>
+        </section>
+      )}
     </div>
   );
 }
