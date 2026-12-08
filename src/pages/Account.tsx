@@ -270,7 +270,7 @@ export default function AccountPage() {
           </p>
           <button
             className="btn btn-primary"
-            onClick={() => window.open(`/profiles/${account.slug || ""}`, "_blank")}
+            onClick={() => window.open(`/profiles/${account.slug || user.account_id}`, "_blank")}
           >
             View public profile
           </button>

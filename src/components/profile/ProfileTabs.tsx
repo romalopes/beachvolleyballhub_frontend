@@ -1,64 +1,30 @@
-import { useEffect } from "react";
+import type { KeyboardEvent } from "react";
+import type { TabMeta } from "../../api";
 
-interface TabMeta {
-  key: string;
-  label: string;
-  description?: string;
-  available: boolean;
-  icon?: React.ReactNode;
-  content?: React.ReactNode;
-}
+interface Props { tabs: TabMeta[]; activeTab: string; onSetTab: (tab: string) => void }
 
-interface ProfileTabsProps {
-  tabs: TabMeta[];
-  activeTab: string;
-  onSetTab: (tab: string) => void;
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  isOwner?: boolean;
-}
+export function ProfileTabs({ tabs, activeTab, onSetTab }: Props) {
+  const available = tabs.filter((tab) => tab.available);
+  const select = (key: string, focus = false) => {
+    onSetTab(key);
+    if (focus) document.getElementById(`public-profile-tab-${key}`)?.focus();
+  };
+  const onKeyDown = (event: KeyboardEvent, index: number) => {
+    let next: number | null = null;
+    if (event.key === "ArrowRight") next = (index + 1) % available.length;
+    if (event.key === "ArrowLeft") next = (index - 1 + available.length) % available.length;
+    if (event.key === "Home") next = 0;
+    if (event.key === "End") next = available.length - 1;
+    if (next !== null) { event.preventDefault(); select(available[next].key, true); }
+  };
 
-export function ProfileTabs({ tabs, activeTab, onSetTab }: ProfileTabsProps) {
-  const availableTabs = tabs.filter((t) => t.available);
-  const defaultActive = availableTabs[0]?.key || "profile";
-
-  useEffect(() => {
-    if (!availableTabs.some((t) => t.key === activeTab)) {
-      onSetTab(defaultActive);
-    }
-  }, [activeTab, availableTabs, onSetTab]);
-
-  return (
-    <div className="profile-tabs" role="tablist" aria-label="Profile tabs">
-      <div className="tab-list" role="tablist" aria-label="Profile tabs">
-        {availableTabs.map((tab) => (
-          <button
-            key={tab.key}
-            role="tab"
-            aria-controls={`tab-panel-${tab.key}`}
-            aria-selected={activeTab === tab.key}
-            onClick={() => onSetTab(tab.key)}
-            disabled={!tab.available}
-            className={`tab-button${activeTab === tab.key ? " tab-button--active" : ""}${!tab.available ? " tab-button--disabled" : ""}`}
-          >
-            {tab.icon && <span className="tab-icon">{tab.icon}</span>}
-            <span className="tab-label">{tab.label}</span>
-          </button>
-        ))}
-      </div>
-      <div className="tab-panels">
-        {availableTabs.map((tab) => (
-          <div
-            key={tab.key}
-            role="tabpanel"
-            id={`tab-panel-${tab.key}`}
-            aria-labelledby={`tab-${tab.key}`}
-            hidden={activeTab !== tab.key}
-            className="tab-panel"
-          >
-            {tab.content}
-          </div>
-        ))}
-      </div>
+  return <nav className="public-profile-tabs" aria-label="Public profile sections">
+    <div role="tablist" className="public-profile-tabs__list">
+      {available.map((tab, index) => <button key={tab.key} id={`public-profile-tab-${tab.key}`}
+        type="button" role="tab" aria-selected={activeTab === tab.key}
+        aria-controls="public-profile-tab-panel" tabIndex={activeTab === tab.key ? 0 : -1}
+        className={activeTab === tab.key ? "active" : ""} onClick={() => select(tab.key)}
+        onKeyDown={(event) => onKeyDown(event, index)}>{tab.label}</button>)}
     </div>
-  );
+  </nav>;
 }

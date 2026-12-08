@@ -5933,59 +5933,177 @@ export const api = {
     }),
   // ---------- Public profiles ----------
   publicProfile: (slug: string) =>
-    fetchAPI<{ profile: ProfileResponse["profile"]; tabs: TabMeta[] }>(
-      `/profiles/${encodeURIComponent(slug)}`,
-    ),
-  myPublicProfile: () =>
-    fetchAPI<{ profile: ProfileResponse["profile"]; tabs: TabMeta[] }>(
-      "/me/public_profile",
-    ),
-  updateMyPublicProfile: (body: {
-    profile_visibility?: string;
-    display_name?: string | null;
-    bio?: string | null;
-    nationality?: string | null;
-    languages?: string | null;
-    years_experience?: number | null;
-    website?: string | null;
-    section_visibility?: Record<string, string>;
-  }) =>
-    postJSON<{ profile: ProfileResponse["profile"] }>(
-      "/me/public_profile",
-      { profile: body },
-      "PATCH",
+    fetchAPI<ProfileResponse>(`/profiles/${encodeURIComponent(slug)}`),
+  publicPlayerPortfolio: (slug: string) =>
+    fetchAPI<{ player: PortfolioEntry[] }>(`/profiles/${encodeURIComponent(slug)}/player`),
+  publicCoachPortfolio: (slug: string) =>
+    fetchAPI<{ coach: PortfolioEntry[] }>(`/profiles/${encodeURIComponent(slug)}/coach`),
+  publicProfileDashboard: (slug: string) =>
+    fetchAPI<{ dashboard: PublicProfileDashboard }>(`/profiles/${encodeURIComponent(slug)}/dashboard`),
+  publicProfilePhotos: (slug: string) =>
+    fetchAPI<{ photos: ProfilePhoto[] }>(`/profiles/${encodeURIComponent(slug)}/photos`),
+  publicProfileVideos: (slug: string) =>
+    fetchAPI<{ videos: VideoReference[] }>(`/profiles/${encodeURIComponent(slug)}/videos`),
+  myPublicProfile: () => fetchAPI<ProfileResponse>("/me/public_profile"),
+  updateMyPublicProfile: (body: PublicProfileUpdate) =>
+    postJSON<{ profile: PublicProfileData; tabs?: TabMeta[] }>(
+      "/me/public_profile", { profile: body }, "PATCH",
     ),
   previewMyPublicProfile: () =>
-    fetchAPI<{ profile: ProfileResponse["profile"]; tabs: TabMeta[] }>(
-      "/me/public_profile/preview",
+    fetchAPI<ProfileResponse & { preview: boolean }>("/me/public_profile/preview"),
+  uploadMyProfileAvatar: (file: File) => {
+    const form = new FormData(); form.append("avatar", file);
+    return postFormData<{ profile: PublicProfileData }>("/me/public_profile/avatar", form);
+  },
+  deleteMyProfileAvatar: () =>
+    postJSON<void>("/me/public_profile/avatar", {}, "DELETE"),
+  uploadMyProfileCover: (file: File) => {
+    const form = new FormData(); form.append("cover_image", file);
+    return postFormData<{ profile: PublicProfileData }>("/me/public_profile/cover_image", form);
+  },
+  deleteMyProfileCover: () =>
+    postJSON<void>("/me/public_profile/cover_image", {}, "DELETE"),
+  myProfileHistory: () =>
+    fetchAPI<{ profile_history_entries: PortfolioEntry[] }>("/me/public_profile/history_entries"),
+  createProfileHistory: (body: ProfileHistoryInput) =>
+    postJSON<{ profile_history_entry: PortfolioEntry }>(
+      "/me/public_profile/history_entries", { profile_history_entry: body },
     ),
+  updateProfileHistory: (id: number, body: Partial<ProfileHistoryInput>) =>
+    postJSON<{ profile_history_entry: PortfolioEntry }>(
+      `/me/public_profile/history_entries/${id}`, { profile_history_entry: body }, "PATCH",
+    ),
+  deleteProfileHistory: (id: number) =>
+    postJSON<void>(`/me/public_profile/history_entries/${id}`, {}, "DELETE"),
+  myProfilePhotos: () => fetchAPI<{ photos: ProfilePhoto[] }>("/me/public_profile/photos"),
+  uploadProfilePhoto: (file: File, body: ProfilePhotoInput) => {
+    const form = new FormData(); form.append("image", file);
+    Object.entries(body).forEach(([key, value]) => {
+      if (value !== undefined && value !== null) form.append(`profile_photo[${key}]`, String(value));
+    });
+    return postFormData<{ photo: ProfilePhoto }>("/me/public_profile/photos", form);
+  },
+  updateProfilePhoto: (id: number, body: Partial<ProfilePhotoInput>) =>
+    postJSON<{ photo: ProfilePhoto }>(`/me/public_profile/photos/${id}`, { profile_photo: body }, "PATCH"),
+  deleteProfilePhoto: (id: number) =>
+    postJSON<void>(`/me/public_profile/photos/${id}`, {}, "DELETE"),
+  reorderProfilePhotos: (ids: number[]) =>
+    postJSON<{ photos: ProfilePhoto[] }>("/me/public_profile/photos/reorder", { ids }, "PATCH"),
+  myProfileVideos: () => fetchAPI<{ videos: VideoReference[] }>("/me/public_profile/videos"),
+  createProfileVideo: (body: ProfileVideoInput) =>
+    postJSON<{ video: VideoReference }>("/me/public_profile/videos", body),
+  updateProfileVideo: (id: number, body: Partial<ProfileVideoInput>) =>
+    postJSON<{ video: VideoReference }>(`/me/public_profile/videos/${id}`, body, "PATCH"),
+  deleteProfileVideo: (id: number) =>
+    postJSON<void>(`/me/public_profile/videos/${id}`, {}, "DELETE"),
+  fetchProfileMedia: async (path: string): Promise<Blob> => {
+    const response = await fetch(`${API_BASE_URL}${path}`, { headers: authHeaders() });
+    if (!response.ok) throw new Error(response.status === 404 ? "Media not found" : `Media error: ${response.status}`);
+    return response.blob();
+  },
 };
 
 // ---------- Public Profile Types ----------
-export type TabMeta = LocalTabMeta;
-export type ProfileResponse = LocalProfileResponse;
-export interface LocalTabMeta {
-  key: string;
-  label: string;
-  available: boolean;
+export type PublicProfileVisibility = "public" | "private";
+export interface TabMeta { key: string; label: string; available: boolean }
+export interface PublicRoleProfile {
+  id: number; slug: string | null; display_name: string; is_primary?: boolean | null;
 }
-
-export interface LocalProfileResponse {
-  profile: {
-    account_id: number;
-    display_name: string;
-    bio: string;
-    nationality: string;
-    languages: string;
-    years_experience: number;
-    website: string;
-    profile_visibility: 'public' | 'private';
-    avatar_url: string;
-    cover_image_url: string;
-    section_visibility: Record<string, 'public' | 'private'>;
-    player_profiles?: { id: number; display_name: string }[];
-    coach_profiles?: { id: number; display_name: string }[];
-    tab?: string;
+export interface PublicAccountLocation {
+  id: number; role: "origin" | "base" | "current"; visibility: "public";
+  location: {
+    id: number; name: string; slug: string; location_type: string;
+    locality: string | null; administrative_area: string | null; country_code: string | null;
   };
+}
+export interface PublicProfileData {
+  account_id: number;
+  slug?: string | null;
+  display_name: string;
+  bio?: string | null;
+  nationality?: string | null;
+  languages?: string | null;
+  years_experience?: number | null;
+  website?: string | null;
+  profile_visibility?: PublicProfileVisibility;
+  avatar_url?: string | null;
+  cover_image_url?: string | null;
+  section_visibility?: Record<string, PublicProfileVisibility>;
+  player_profiles?: PublicRoleProfile[];
+  coach_profiles?: PublicRoleProfile[];
+  locations?: PublicAccountLocation[];
+}
+export interface ProfileResponse {
+  profile: PublicProfileData;
   tabs: TabMeta[];
+  viewer?: { is_owner: boolean; can_edit: boolean };
+}
+export interface PublicProfileUpdate {
+  profile_visibility?: PublicProfileVisibility;
+  display_name?: string | null;
+  bio?: string | null;
+  nationality?: string | null;
+  languages?: string | null;
+  years_experience?: number | null;
+  website?: string | null;
+  section_visibility?: Record<string, PublicProfileVisibility>;
+}
+export interface PortfolioEntry {
+  id: number | string;
+  kind: string;
+  source: "official" | "self_reported";
+  title: string;
+  role?: string | null;
+  result?: string | null;
+  division_label?: string | null;
+  starts_on?: string | null;
+  ends_on?: string | null;
+  position?: number;
+  notes?: string | null;
+  visibility?: PublicProfileVisibility;
+  status?: string;
+  current?: boolean;
+  player_profile_id?: number | null;
+  coach_profile_id?: number | null;
+  profile_name?: string | null;
+  organisation_name?: string | null;
+}
+export interface ProfileHistoryInput {
+  kind: string; title: string; visibility: PublicProfileVisibility;
+  player_profile_id?: number | null; coach_profile_id?: number | null;
+  partner_name?: string | null; result?: string | null; division_label?: string | null;
+  starts_on?: string | null; ends_on?: string | null; position?: number;
+  notes?: string | null; organisation_id?: number | null;
+}
+export interface DashboardStats {
+  total: number; official: number; self_reported: number;
+  by_kind: Record<string, number>; by_source: Record<string, number>;
+  activity_by_year: Record<string, number>;
+  earliest_year: number | null; latest_year: number | null; upcoming: number;
+  skill_levels?: {
+    player_profile_id: number; display_name: string; level: string; score: number | null;
+    calculated_at: string | null; source_name: string | null;
+  }[];
+}
+export interface PublicProfileDashboard {
+  roles: string[];
+  player: DashboardStats | null;
+  coach: DashboardStats | null;
+  totals: DashboardStats;
+  public_locations_count: number;
+}
+export interface ProfilePhoto {
+  id: number; caption: string | null; taken_on: string | null;
+  visibility: PublicProfileVisibility; position: number; featured: boolean; image_path: string;
+}
+export interface ProfilePhotoInput {
+  caption?: string | null; taken_on?: string | null; visibility?: PublicProfileVisibility;
+  position?: number; featured?: boolean;
+}
+export interface ProfileVideoInput {
+  video: { source_url?: string; title?: string; description?: string; visibility?: PublicProfileVisibility };
+  reference: {
+    title?: string; description?: string; position?: number;
+    start_seconds?: number | null; end_seconds?: number | null;
+  };
 }

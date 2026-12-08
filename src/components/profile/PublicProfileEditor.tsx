@@ -1,6 +1,10 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, type ProfileResponse } from "../../api";
 import { X, Eye } from "lucide-react";
+import { ProfileHistoryManager } from "./ProfileHistoryManager";
+import { ProfilePhotoManager } from "./ProfilePhotoManager";
+import { ProfileVideoManager } from "./ProfileVideoManager";
+import { ProfileImageFields } from "./ProfileImageFields";
 
 interface PublicProfileEditorProps {
   profile: ProfileResponse["profile"];
@@ -16,17 +20,32 @@ const SECTION_KEYS = [
   { key: "photos", label: "Photos gallery" },
   { key: "videos", label: "Videos gallery" },
   { key: "about", label: "About section" },
+  { key: "training", label: "Official training history (explicit opt-in)" },
 ] as const;
 
 export function PublicProfileEditor({ profile, onClose, onSave }: PublicProfileEditorProps) {
-  void profile;
-  void onClose;
-  void onSave;
   const [saving, setSaving] = useState(false);
-  void saving;
   const [error, setError] = useState<string | null>(null);
-  void error;
   const [activeTab, setActiveTab] = useState(0);
+  const modalRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
+    const focusable = () => Array.from(modalRef.current?.querySelectorAll<HTMLElement>(
+      'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href]'
+    ) || []).filter((element) => element.offsetParent !== null);
+    focusable()[0]?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { event.preventDefault(); onClose(); return; }
+      if (event.key !== "Tab") return;
+      const items = focusable();
+      if (!items.length) return;
+      const first = items[0], last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => { document.removeEventListener("keydown", onKeyDown); previous?.focus(); };
+  }, [onClose]);
   const [formData, setFormData] = useState({
     display_name: profile.display_name || "",
     bio: profile.bio || "",
@@ -86,15 +105,15 @@ export function PublicProfileEditor({ profile, onClose, onSave }: PublicProfileE
 
   return (
     <div className="profile-editor-modal-overlay" onClick={onClose}>
-      <div className="profile-editor-modal" onClick={(e) => e.stopPropagation()}>
+      <div ref={modalRef} className="profile-editor-modal" role="dialog" aria-modal="true" aria-labelledby="public-profile-editor-title" onClick={(e) => e.stopPropagation()}>
         <header className="modal-header">
-          <h2>Edit public profile</h2>
-          <button className="modal-close" onClick={onClose} aria-label="Close">
+          <h2 id="public-profile-editor-title">Edit public profile</h2>
+          <button type="button" className="modal-close" onClick={onClose} aria-label="Close">
             <X size={24} />
           </button>
         </header>
         {error && <div className="modal-error">{error}</div>}
-        <form onSubmit={handleSubmit}>
+        <div className="profile-editor-body">
           <div className="modal-tabs" role="tablist" aria-label="Editor sections">
             <button
               type="button"
@@ -105,16 +124,14 @@ export function PublicProfileEditor({ profile, onClose, onSave }: PublicProfileE
             >
               Profile
             </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 1}
-              className={"modal-tab" + (activeTab === 1 ? " active" : "")}
-              onClick={() => setActiveTab(1)}
-            >
-              Privacy
-            </button>
+            <button type="button" role="tab" aria-selected={activeTab === 1}
+              className={"modal-tab" + (activeTab === 1 ? " active" : "")} onClick={() => setActiveTab(1)}>Privacy</button>
+            <button type="button" role="tab" aria-selected={activeTab === 2}
+              className={"modal-tab" + (activeTab === 2 ? " active" : "")} onClick={() => setActiveTab(2)}>Portfolio</button>
+            <button type="button" role="tab" aria-selected={activeTab === 3}
+              className={"modal-tab" + (activeTab === 3 ? " active" : "")} onClick={() => setActiveTab(3)}>Media</button>
           </div>
+          {activeTab <= 1 && <form onSubmit={handleSubmit}>
           <div className="modal-content">
             {activeTab === 0 && (
               <div className="modal-tab-panel" role="tabpanel">
@@ -248,7 +265,20 @@ export function PublicProfileEditor({ profile, onClose, onSave }: PublicProfileE
               {saving ? "Saving..." : "Save changes"}
             </button>
           </div>
-        </form>
+          </form>}
+          {activeTab === 2 && <div className="modal-content" role="tabpanel">
+            <ProfileHistoryManager profile={profile} />
+          </div>}
+          {activeTab === 3 && <div className="modal-content" role="tabpanel">
+            <ProfileImageFields profile={profile} onUpdated={onSave} />
+            <ProfilePhotoManager />
+            <ProfileVideoManager />
+          </div>}
+          {activeTab >= 2 && <div className="modal-actions">
+            <button type="button" className="btn btn-secondary" onClick={onClose}>Close</button>
+            <button type="button" className="btn btn-secondary" onClick={handlePreview}><Eye size={16} /> Preview</button>
+          </div>}
+        </div>
       </div>
     </div>
   );

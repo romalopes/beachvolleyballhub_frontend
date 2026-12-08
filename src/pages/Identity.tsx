@@ -799,11 +799,14 @@ export default function IdentityPage() {
               {user.player_profiles.flatMap((profile) =>
                 (profile.assessments ?? []).map((assessment) => {
                   profile.official_skill_level_source_type ===
-                      "AssessmentSession" &&
+                    "AssessmentSession" &&
                     profile.official_skill_level_source_id ===
                       assessment.assessment_session_id;
                   return (
-                    <li key={`${profile.id}-${assessment.id}`} className="people-row">
+                    <li
+                      key={`${profile.id}-${assessment.id}`}
+                      className="people-row"
+                    >
                       <div className="people-identity">
                         <a
                           className="people-name"
@@ -814,27 +817,71 @@ export default function IdentityPage() {
                             `Player profile #${profile.id}`}
                         </a>
                         <span className="people-contact">
-                          <strong>Rubric:</strong> {assessment.assessment_definition_name || `Assessment #${assessment.id}`}
+                          <strong>Rubric:</strong>{" "}
+                          {assessment.assessment_definition_name ||
+                            `Assessment #${assessment.id}`}
                         </span>
                         <span className="people-meta">
-                          <strong>Responsible coach:</strong> {assessment.coach_name || assessment.coach_account_name || "Unknown coach"} · <strong>Assessment session:</strong> {assessment.assessment_session_id ? <a href={`/assessment-sessions/${assessment.assessment_session_id}`}>Session</a> : null} · <strong>Assessment date:</strong> <time dateTime={assessment.assessment_session_scheduled_on || assessment.created_at ? new Date(assessment.assessment_session_scheduled_on || assessment.created_at).toISOString().split('T')[0] : ""}>{assessment.assessment_session_scheduled_on ? new Date(assessment.assessment_session_scheduled_on).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : ""}</time>
+                          <strong>Responsible coach:</strong>{" "}
+                          {assessment.coach_name ||
+                            assessment.coach_account_name ||
+                            "Unknown coach"}{" "}
+                          · <strong>Assessment session:</strong>{" "}
+                          {assessment.assessment_session_id ? (
+                            <a
+                              href={`/assessment-sessions/${assessment.assessment_session_id}`}
+                            >
+                              Session
+                            </a>
+                          ) : null}{" "}
+                          · <strong>Assessment date:</strong>{" "}
+                          <time
+                            dateTime={
+                              assessment.assessment_session_scheduled_on ||
+                              assessment.created_at
+                                ? new Date(
+                                    assessment.assessment_session_scheduled_on ||
+                                      assessment.created_at,
+                                  )
+                                    .toISOString()
+                                    .split("T")[0]
+                                : ""
+                            }
+                          >
+                            {assessment.assessment_session_scheduled_on
+                              ? new Date(
+                                  assessment.assessment_session_scheduled_on,
+                                ).toLocaleDateString("en-US", {
+                                  weekday: "short",
+                                  month: "short",
+                                  day: "numeric",
+                                })
+                              : ""}
+                          </time>
                         </span>
                       </div>
                       <div className="assessment-row-actions">
-                        <span className="people-meta">Recorded by {assessment.created_by?.name || "Unknown"}</span>
-                        <span className="tag tag-teal">{assessment.status}</span>
-                  {/* Score badge - try to get scores from discipline_scores or assessment_category_scores */}
-                  <span className="score-badge">
-                    {assessment.score !== null ? (
-                      <>{assessment.score}/100 · {assessment.ten_scale}/10 · {assessment.five_scale}/5</>
-                    ) : assessment.reported_value !== null ? (
-                      <>{assessment.reported_value}/100</>
-                    ) : (
-                      "Not rated"
-                    )}
-                  </span>
-                </div>
-              </li>
+                        <span className="people-meta">
+                          Recorded by {assessment.created_by?.name || "Unknown"}
+                        </span>
+                        <span className="tag tag-teal">
+                          {assessment.status}
+                        </span>
+                        {/* Score badge - try to get scores from discipline_scores or assessment_category_scores */}
+                        <span className="score-badge">
+                          {assessment.score !== null ? (
+                            <>
+                              {assessment.score}/100 · {assessment.ten_scale}/10
+                              · {assessment.five_scale}/5
+                            </>
+                          ) : assessment.reported_value !== null ? (
+                            <>{assessment.reported_value}/100</>
+                          ) : (
+                            "Not rated"
+                          )}
+                        </span>
+                      </div>
+                    </li>
                   );
                 }),
               )}
@@ -847,9 +894,7 @@ export default function IdentityPage() {
           )}
         </section>
         <LocationsSection />
-        {user.account_id && (
-          <PublicProfileSection />
-        )}
+        {user.account_id && <PublicProfileSection />}
         <section className="detail-section">
           <h2>Merged profiles</h2>
           {user.player_profiles?.some(

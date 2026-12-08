@@ -12,11 +12,9 @@ export default function PublicProfileSection() {
   const [profile, setProfile] = useState<ProfileResponse["profile"] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [editorOpen, setEditorOpen] = useState(false);
+  const [editorOpen, setEditorOpen] = useState(location.hash === "#public-profile");
 
   const load = useCallback(() => {
-    setLoading(true);
-    setError(null);
     api
       .myPublicProfile()
       .then((r) => {
@@ -30,12 +28,6 @@ export default function PublicProfileSection() {
   useEffect(() => {
     load();
   }, [load]);
-
-  useEffect(() => {
-    if (location.hash === "#public-profile") {
-      setEditorOpen(true);
-    }
-  }, [location.hash]);
 
   if (!user?.account_id) return null;
 
@@ -73,7 +65,6 @@ export default function PublicProfileSection() {
               onClose={() => setEditorOpen(false)}
               onSave={(updated) => {
                 setProfile(updated);
-                setEditorOpen(false);
               }}
             />
           )}

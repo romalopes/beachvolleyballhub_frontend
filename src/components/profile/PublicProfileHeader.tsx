@@ -1,97 +1,38 @@
-import { useEffect, useState } from "react";
-import { useAuth } from "../../auth/AuthContext";
-import { User, Settings, FolderOpen } from "lucide-react";
+import { Link } from "react-router-dom";
+import { MapPin, Settings, User } from "lucide-react";
+import type { PublicProfileData } from "../../api";
+import { AuthorizedImage } from "./AuthorizedImage";
 
-interface PublicProfileHeaderProps {
-  profile: { display_name: string; avatar_url?: string; nationality?: string; years_experience?: number; tab?: string };
-  tabs: { key: string; label: string; available: boolean }[];
-  onTabChange: (key: string) => void;
-  isOwner: boolean;
-}
+const ROLE_LABELS = { origin: "From", base: "Home base", current: "Currently in" } as const;
 
-export function PublicProfileHeader({
-  profile,
-  tabs,
-  onTabChange,
-  isOwner,
-}: PublicProfileHeaderProps) {
-  void isOwner;
-  void useAuth;
-  const [selectedTab, setSelectedTab] = useState(
-    profile?.tab || tabs[0]?.key || "profile"
-  );
-
-  // Sync tab state with parent when profile loads
-  useEffect(() => {
-    if (profile?.tab) {
-      setSelectedTab(profile.tab);
-    }
-  }, [profile?.tab]);
-
+export function PublicProfileHeader({ profile, isOwner }: { profile: PublicProfileData; isOwner: boolean }) {
   return (
-    <header className="profile-header" aria-labelledby="profile-header-title">
-      <div className="profile-avatar">
-        {profile.avatar_url ? (
-          <img
-            src={profile.avatar_url}
-            alt={profile.display_name}
-            className="profile-avatar-img"
-          />
-        ) : (
-          <div className="avatar-empty">
-            <User size={32} />
+    <header className="public-profile-header">
+      {profile.cover_image_url && <AuthorizedImage path={profile.cover_image_url} alt="" className="public-profile-cover" />}
+      <div className="public-profile-header__main">
+        <AuthorizedImage path={profile.avatar_url} alt={`${profile.display_name} profile photo`}
+          className="public-profile-avatar" fallback={<User size={40} aria-hidden="true" />} />
+        <div className="public-profile-header__identity">
+          <h1>{profile.display_name}</h1>
+          <div className="public-profile-badges" aria-label="Sport roles">
+            {!!profile.player_profiles?.length && <span className="profile-role-badge">Player</span>}
+            {!!profile.coach_profiles?.length && <span className="profile-role-badge">Coach</span>}
           </div>
-        )}
-      </div>
-
-      <div className="profile-info">
-        <h2 id="profile-header-title" className="profile-name">
-          {profile.display_name}
-        </h2>
-        {profile.nationality && (
-          <span className="profile-meta">{profile.nationality}</span>
-        )}
-        {profile.years_experience !== undefined && (
-          <span className="profile-meta">
-            {profile.years_experience} years experience
-          </span>
-        )}
-      </div>
-
-      <nav className="profile-tabs-nav" aria-label="Profile tab navigation">
-        {tabs.map((tab) => (
-          <button
-            key={tab.key}
-            type="button"
-            className={`profile-tab-button${selectedTab === tab.key ? " profile-tab-button--selected" : ""}${tab.available ? "" : " profile-tab-button--disabled"}`}
-            onClick={() => {
-              onTabChange(tab.key);
-              setSelectedTab(tab.key);
-            }}
-            disabled={!tab.available}
-            aria-pressed={selectedTab === tab.key}
-            aria-label={tab.label}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </nav>
-
-      {isOwner && (
-        <div className="profile-actions">
-          <button
-            className="profile-action-btn"
-            onClick={() => window.open("/account", "_self")}
-          >
-            <Settings /> Manage settings
-          </button>
-          <button
-            className="profile-action-btn"
-            onClick={() => window.open("/identity", "_self")}
-          >
-            <FolderOpen /> View identity
-          </button>
+          {profile.nationality && <p>{profile.nationality}</p>}
+          {profile.years_experience != null && <p>{profile.years_experience} years of experience</p>}
         </div>
+        {isOwner && <Link className="btn btn-secondary" to="/identity#public-profile">
+          <Settings size={16} aria-hidden="true" /> Manage public profile
+        </Link>}
+      </div>
+      {!!profile.locations?.length && (
+        <ul className="public-profile-locations" aria-label="Public locations">
+          {profile.locations.map((item) => <li key={item.id}>
+            <MapPin size={15} aria-hidden="true" />
+            <span>{ROLE_LABELS[item.role]}: <strong>{item.location.name}</strong></span>
+            <span>{[item.location.locality, item.location.country_code].filter(Boolean).join(", ")}</span>
+          </li>)}
+        </ul>
       )}
     </header>
   );
