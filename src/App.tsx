@@ -112,6 +112,13 @@ import TestAccessPage from "./pages/TestAccess";
 import "./App.css";
 import "./hire-analysis.css";
 
+// Social pages (IDENTITY-277)
+import Friends from "./pages/Friends";
+import FriendRequests from "./pages/FriendRequests";
+import Followers from "./pages/Followers";
+import Following from "./pages/Following";
+import BlockedAccounts from "./pages/BlockedAccounts";
+
 /**
  * Private test-access gate: while the app is not authenticated for testing,
  * render ONLY the gate page — no app shell, no routes, no deep links.
@@ -333,8 +340,8 @@ export default function App() {
             <Routes>
               <Route path="/weather/:publicToken" element={<WeatherShareReportPage />} />
               <Route path="/assessments/share/:shareToken" element={<AssessmentSessionSharePage />} />
-              <Route path="/profiles/:slug" element={<PublicProfileRoute />} />
               <Route element={<Layout />}>
+                <Route path="/profiles/:slug" element={<PublicProfileRoute />} />
                 <Route path="/test-access" element={<TestAccessPage />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/signup" element={<Signup />} />
@@ -850,6 +857,47 @@ export default function App() {
                 />
                 <Route path="/accounts/:id" element={<AccountDetail />} />
                 <Route path="/identity" element={<IdentityPage />} />
+                {/* Social routes (IDENTITY-277) */}
+                <Route
+                  path="/friends"
+                  element={
+                    <AuthenticatedRoute>
+                      <Friends />
+                    </AuthenticatedRoute>
+                  }
+                />
+                <Route
+                  path="/friend-requests"
+                  element={
+                    <AuthenticatedRoute>
+                      <FriendRequests />
+                    </AuthenticatedRoute>
+                  }
+                />
+                <Route
+                  path="/followers"
+                  element={
+                    <AuthenticatedRoute>
+                      <Followers />
+                    </AuthenticatedRoute>
+                  }
+                />
+                <Route
+                  path="/following"
+                  element={
+                    <AuthenticatedRoute>
+                      <Following />
+                    </AuthenticatedRoute>
+                  }
+                />
+                <Route
+                  path="/blocked"
+                  element={
+                    <AuthenticatedRoute>
+                      <BlockedAccounts />
+                    </AuthenticatedRoute>
+                  }
+                />
                 <Route path="/analysis" element={<AnalysisListPage />} />
                 <Route path="/analysis/new" element={<AnalysisFormPage />} />
                 <Route path="/analysis/:id" element={<AnalysisDetailPage />} />

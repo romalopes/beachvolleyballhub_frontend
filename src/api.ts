@@ -5996,6 +5996,77 @@ export const api = {
     postJSON<{ video: VideoReference }>(`/me/public_profile/videos/${id}`, body, "PATCH"),
   deleteProfileVideo: (id: number) =>
     postJSON<void>(`/me/public_profile/videos/${id}`, {}, "DELETE"),
+
+  // ---------- Social: Friendships ----------
+  createFriendshipRequest: (accountId: number) =>
+    postJSON<FriendshipActionResponse>("/friendships", { recipient_account_id: accountId }),
+  getFriendships: (params?: { page?: number; per_page?: number }) => {
+    const qs = new URLSearchParams();
+    if (params?.page) qs.set("page", String(params.page));
+    if (params?.per_page) qs.set("per_page", String(params.per_page));
+    return fetchAPI<FriendshipListResponse>(`/friendships${qs.toString() ? `?${qs.toString()}` : ""}`);
+  },
+  getReceivedFriendRequests: (params?: { page?: number; per_page?: number }) => {
+    const qs = new URLSearchParams();
+    if (params?.page) qs.set("page", String(params.page));
+    if (params?.per_page) qs.set("per_page", String(params.per_page));
+    return fetchAPI<FriendshipListResponse>(`/friendship_requests/received${qs.toString() ? `?${qs.toString()}` : ""}`);
+  },
+  getSentFriendRequests: (params?: { page?: number; per_page?: number }) => {
+    const qs = new URLSearchParams();
+    if (params?.page) qs.set("page", String(params.page));
+    if (params?.per_page) qs.set("per_page", String(params.per_page));
+    return fetchAPI<FriendshipListResponse>(`/friendship_requests/sent${qs.toString() ? `?${qs.toString()}` : ""}`);
+  },
+  getPendingFriendRequestCount: () =>
+    fetchAPI<{ count: number }>("/friendship_requests/count"),
+  acceptFriendshipRequest: (id: number) =>
+    postJSON<FriendshipActionResponse>(`/friendships/${id}/accept`, {}),
+  declineFriendshipRequest: (id: number) =>
+    postJSON<FriendshipActionResponse>(`/friendships/${id}/decline`, {}),
+  cancelFriendshipRequest: (id: number) =>
+    postJSON<FriendshipActionResponse>(`/friendships/${id}/cancel`, {}),
+  endFriendship: (id: number) =>
+    postJSON<FriendshipActionResponse>(`/friendships/${id}`, {}, "DELETE"),
+
+  // ---------- Social: Account Follows ----------
+  followAccount: (accountId: number) =>
+    postJSON<FollowResponse>("/account/follows", { followed_account_id: accountId }),
+  getFollowers: (params?: { page?: number; per_page?: number }) => {
+    const qs = new URLSearchParams();
+    if (params?.page) qs.set("page", String(params.page));
+    if (params?.per_page) qs.set("per_page", String(params.per_page));
+    return fetchAPI<FollowListResponse>(`/account/follows/followers${qs.toString() ? `?${qs.toString()}` : ""}`);
+  },
+  getFollowing: (params?: { page?: number; per_page?: number }) => {
+    const qs = new URLSearchParams();
+    if (params?.page) qs.set("page", String(params.page));
+    if (params?.per_page) qs.set("per_page", String(params.per_page));
+    return fetchAPI<FollowListResponse>(`/account/follows/following${qs.toString() ? `?${qs.toString()}` : ""}`);
+  },
+  unfollowAccount: (followedAccountId: number) =>
+    postJSON<void>(`/account/follows/${followedAccountId}`, {}, "DELETE"),
+  silenceFollower: (followerAccountId: number) =>
+    postJSON<FollowResponse>(`/account/follows/${followerAccountId}/silence`, {}),
+  unsilenceFollower: (followerAccountId: number) =>
+    postJSON<FollowResponse>(`/account/follows/${followerAccountId}/unsilence`, {}),
+
+  // ---------- Social: Account Blocks ----------
+  blockAccount: (accountId: number) =>
+    postJSON<{ blocked: boolean }>("/account/blocks", { blocked_account_id: accountId }),
+  getBlockedAccounts: (params?: { page?: number; per_page?: number }) => {
+    const qs = new URLSearchParams();
+    if (params?.page) qs.set("page", String(params.page));
+    if (params?.per_page) qs.set("per_page", String(params.per_page));
+    return fetchAPI<BlockListResponse>(`/account/blocks${qs.toString() ? `?${qs.toString()}` : ""}`);
+  },
+  unblockAccount: (blockedAccountId: number) =>
+    postJSON<void>(`/account/blocks/${blockedAccountId}`, {}, "DELETE"),
+
+  // ---------- Social: Relationship State ----------
+  getRelationship: (accountId: number) =>
+    fetchAPI<{ relationship: RelationshipState }>(`/accounts/${accountId}/relationship`),
+
   fetchProfileMedia: async (path: string): Promise<Blob> => {
     const response = await fetch(`${API_BASE_URL}${path}`, { headers: authHeaders() });
     if (!response.ok) throw new Error(response.status === 404 ? "Media not found" : `Media error: ${response.status}`);
@@ -6032,6 +6103,116 @@ export interface PublicProfileData {
   player_profiles?: PublicRoleProfile[];
   coach_profiles?: PublicRoleProfile[];
   locations?: PublicAccountLocation[];
+  // Viewer-specific relationship state (from /api/v1/accounts/:id/relationship)
+  viewer_relationship?: {
+    is_following: boolean;
+    is_followed_by: boolean;
+    is_friend: boolean;
+    friendship_status: "pending" | "accepted" | "declined" | "cancelled" | "ended" | null;
+    pending_friendship: { id: number; direction: "sent" | "received" } | null;
+    is_blocked: boolean;
+    has_blocked_viewer: boolean;
+    can_send_friend_request: boolean;
+    friendship_cooldown_until: string | null;
+  };
+}
+
+// ---------- Social: Friendships ----------
+
+export interface FriendshipSummary {
+  id: number;
+  status: "pending" | "accepted" | "declined" | "cancelled" | "ended";
+  requested_at: string;
+  responded_at: string | null;
+  ended_at: string | null;
+  requester: AccountSummary;
+  recipient: AccountSummary;
+  viewer_is_requester: boolean;
+  viewer_is_recipient: boolean;
+}
+
+export interface AccountSummary {
+  id: number;
+  slug: string | null;
+  display_name: string;
+  avatar_url: string | null;
+}
+
+export interface FriendshipRequestResponse {
+  friendship: FriendshipSummary;
+}
+
+export interface FriendshipListResponse {
+  data: FriendshipSummary[];
+  meta: {
+    page: number;
+    per_page: number;
+    total: number;
+    total_pages: number;
+  };
+}
+
+export interface FriendshipActionResponse {
+  friendship: FriendshipSummary;
+}
+
+// ---------- Social: Account Follows ----------
+
+export interface FollowSummary {
+  id: number;
+  follower: AccountSummary;
+  followed: AccountSummary;
+  silenced_at: string | null;
+  created_at: string;
+  viewer_is_follower: boolean;
+  viewer_is_followed: boolean;
+}
+
+export interface FollowResponse {
+  follow: FollowSummary;
+}
+
+export interface FollowListResponse {
+  data: FollowSummary[];
+  meta: {
+    page: number;
+    per_page: number;
+    total: number;
+    total_pages: number;
+  };
+}
+
+// ---------- Social: Account Blocks ----------
+
+export interface BlockSummary {
+  id: number;
+  blocker: AccountSummary;
+  blocked: AccountSummary;
+  created_at: string;
+}
+
+export interface BlockListResponse {
+  data: BlockSummary[];
+  meta: {
+    page: number;
+    per_page: number;
+    total: number;
+    total_pages: number;
+  };
+}
+
+// ---------- Social: Relationship State ----------
+
+export interface RelationshipState {
+  is_following: boolean;
+  is_followed_by: boolean;
+  is_friend: boolean;
+  friendship_status: "pending" | "accepted" | "declined" | "cancelled" | "ended" | null;
+  pending_friendship: { id: number; direction: "sent" | "received" } | null;
+  is_blocked: boolean;
+  has_blocked_viewer: boolean;
+  can_send_friend_request: boolean;
+  friendship_cooldown_until: string | null;
 }
 export interface ProfileResponse {
   profile: PublicProfileData;

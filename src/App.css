@@ -19243,6 +19243,77 @@
 .profile-image-fields > h3, .profile-image-fields > p { grid-column: 1 / -1; }
 .profile-image-field img { display: block; max-width: 180px; max-height: 120px; object-fit: cover; margin: .5rem 0; }
 .owner-preview-notice { padding: .75rem; border-radius: .5rem; background: #fef3c7; color: #92400e; }
+
+/* Public profile error state */
+.public-profile-error {
+  display: grid;
+  place-items: center;
+  min-height: 300px;
+  padding: 2rem;
+  text-align: center;
+}
+.public-profile-error .auth-flash {
+  max-width: 480px;
+  padding: 1.5rem;
+  border-radius: .75rem;
+  font-size: 1.05rem;
+/* Public profile error state */
+.public-profile-error {
+  display: grid;
+  place-items: center;
+  min-height: 300px;
+  padding: 2rem;
+  text-align: center;
+}
+.public-profile-error .auth-flash {
+  max-width: 480px;
+  padding: 1.5rem;
+  border-radius: .75rem;
+  font-size: 1.05rem;
+}
+
+/* Social actions unauthenticated CTA */
+.social-actions--unauthenticated {
+  padding: 2rem;
+  text-align: center;
+  background: var(--sand-50, #fafaf9);
+  border-radius: .75rem;
+  border: 1px solid var(--sand-200, #e7e5e4);
+}
+.social-actions__cta p {
+  margin: 0 0 1rem;
+  color: var(--sand-700, #44403c);
+}
+.social-actions__cta-buttons {
+  display: flex;
+  gap: .75rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.social-actions__cta-buttons .btn {
+  min-width: 140px;
+}
+
+/* Social actions blocked state */
+.social-actions--blocked {
+  padding: 1.5rem;
+  text-align: center;
+  background: #fef2f2;
+  border-radius: .75rem;
+  border: 1px solid #fecaca;
+}
+.social-actions__blocked-by-you {
+  display: block;
+  margin-bottom: 1rem;
+  color: #991b1b;
+  font-weight: 500;
+}
+.social-actions__unblock {
+  min-width: 140px;
+}
+
+}
+
 @media (max-width: 700px) {
   .public-profile-header__main, .portfolio-timeline__heading { align-items: flex-start; flex-direction: column; }
   .public-profile-avatar { width: 76px; height: 76px; flex-basis: 76px; }

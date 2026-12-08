@@ -22,6 +22,10 @@ import {
   UserCircle,
   Users,
   UsersRound,
+  UserPlus,
+  UserCheck,
+  UserMinus,
+  UserX,
   Volleyball,
   type LucideIcon,
 } from "lucide-react";
@@ -110,6 +114,18 @@ export const navGroups: SidebarGroup[] = [
       { path: "/ranking-consolidations", label: "Ranking consolidations", icon: Trophy },
     ],
   },
+  {
+    id: "social",
+    label: "Social",
+    icon: Users,
+    items: [
+      { path: "/friends", label: "Friends", icon: UserCheck },
+      { path: "/friend-requests", label: "Friend Requests", icon: UserPlus },
+      { path: "/followers", label: "Followers", icon: UsersRound },
+      { path: "/following", label: "Following", icon: UserMinus },
+      { path: "/blocked", label: "Blocked", icon: UserX },
+    ],
+  },
 ];
 
 export const userGroup: SidebarGroup = {
@@ -123,6 +139,11 @@ export const userGroup: SidebarGroup = {
     { path: "/subscribe", label: "Plans & pricing", icon: Sparkles },
     { path: "/billing", label: "Billing", icon: CreditCard },
     { path: "/settings/subscriptions", label: "Subscriptions", icon: CreditCard, adminOnly: true },
+    { path: "/friends", label: "Friends", icon: UserCheck },
+    { path: "/friend-requests", label: "Friend Requests", icon: UserPlus },
+    { path: "/followers", label: "Followers", icon: UsersRound },
+    { path: "/following", label: "Following", icon: UserMinus },
+    { path: "/blocked", label: "Blocked", icon: UserX },
   ],
 };
 

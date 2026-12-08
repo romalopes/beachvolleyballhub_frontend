@@ -1,11 +1,34 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { MapPin, Settings, User } from "lucide-react";
-import type { PublicProfileData } from "../../api";
+import type { PublicProfileData, RelationshipState } from "../../api";
 import { AuthorizedImage } from "./AuthorizedImage";
+import { SocialActions } from "./SocialActions";
+import { api } from "../../api";
 
 const ROLE_LABELS = { origin: "From", base: "Home base", current: "Currently in" } as const;
 
 export function PublicProfileHeader({ profile, isOwner }: { profile: PublicProfileData; isOwner: boolean }) {
+  const [relationship, setRelationship] = useState<RelationshipState | null>(profile.viewer_relationship ?? null);
+  const [loading, setLoading] = useState(!profile.viewer_relationship);
+
+  // Fetch relationship state if not already loaded
+  useEffect(() => {
+    if (profile.viewer_relationship) return;
+    if (!profile.account_id) return;
+
+    let cancelled = false;
+    setLoading(true);
+    api.getRelationship(profile.account_id).then((res) => {
+      if (!cancelled) setRelationship(res.relationship);
+    }).catch(() => {
+      // Silently fail - social actions will just not render
+    }).finally(() => {
+      if (!cancelled) setLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [profile.account_id, profile.viewer_relationship]);
+
   return (
     <header className="public-profile-header">
       {profile.cover_image_url && <AuthorizedImage path={profile.cover_image_url} alt="" className="public-profile-cover" />}
@@ -24,6 +47,14 @@ export function PublicProfileHeader({ profile, isOwner }: { profile: PublicProfi
         {isOwner && <Link className="btn btn-secondary" to="/identity#public-profile">
           <Settings size={16} aria-hidden="true" /> Manage public profile
         </Link>}
+        {!isOwner && !loading && relationship && (
+          <SocialActions
+            profileAccountId={profile.account_id}
+            relationship={relationship}
+            isOwner={false}
+            onRelationshipChange={setRelationship}
+          />
+        )}
       </div>
       {!!profile.locations?.length && (
         <ul className="public-profile-locations" aria-label="Public locations">

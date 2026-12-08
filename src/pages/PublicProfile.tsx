@@ -56,7 +56,15 @@ export default function PublicProfile() {
   }, [slug, activeTab, profile]);
 
   if (loading) return <main className="page"><p role="status">Loading public profile…</p></main>;
-  if (error || !profile || !data) return <main className="page"><p className="auth-flash auth-flash-error">{error}</p></main>;
+  if (error || !profile || !data) {
+    return (
+      <main className="page public-profile-page">
+        <div className="public-profile-error">
+          <p className="auth-flash auth-flash-error">{error}</p>
+        </div>
+      </main>
+    );
+  }
 
   const selectTab = (key: string) => {
     setRequestedTab(key);
