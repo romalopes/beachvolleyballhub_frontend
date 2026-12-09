@@ -11,7 +11,7 @@ import LibraryHero from "../components/LibraryHero";
 import CalendarToolbar, {
   CalendarToolbarTabs,
 } from "../components/calendar/CalendarToolbar";
-import TrainingCalendarGrid from "../components/training/TrainingCalendarGrid";
+import MonthAgendaCalendar from "../components/calendar/MonthAgendaCalendar";
 import TrainingFilterForm, {
   type TrainingSeriesOption,
 } from "../components/training/TrainingFilterForm";
@@ -19,12 +19,13 @@ import TrainingSessionCard from "../components/training/TrainingSessionCard";
 import {
   addDays,
   addMonths,
-  monthIsoWeekRange,
   monthGridDays,
   toISODate,
   weekGridDays,
 } from "../utils/calendar";
-import { canManageTrainings, sessionsByWeek } from "../utils/training";
+import { canManageTrainings } from "../utils/training";
+import { useCalendarEvents } from "../hooks/useTournaments";
+import type { CalendarEventItem } from "../utils/calendarEvent";
 
 type TrainingView = "list" | "calendar";
 type CalendarRange = "month" | "week";
@@ -63,11 +64,20 @@ export default function Training() {
   const seriesFilter = Number(searchParams.get("training_series_id")) || null;
   const organisation = searchParams.get("organisation") ?? "";
 
-  const [sessions, setSessions] = useState<TrainingSession[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [refreshKey, setRefreshKey] = useState(0);
   const [seriesOptions, setSeriesOptions] = useState<TrainingSeriesOption[]>([]);
+
+  // Calendar days for the current view
+  const days = useMemo(
+    () => (range === "month" ? monthGridDays(cursor) : weekGridDays(cursor)),
+    [range, cursor],
+  );
+
+  // *** Phase 5 Change: Use unified event hook ***
+  const { calendarEvents: allCalendarEvents, loading, error, reload } = useCalendarEvents("all", {
+    starts_at: toISODate(days[0]),
+    ends_at: toISODate(addDays(days[days.length - 1], 1)),
+  });
+  // ********************************************
 
   // The series catalogue feeds the series filter dropdown. If it is
   // unavailable (feature flag off, offline) the dropdown simply offers its
@@ -93,59 +103,41 @@ export default function Training() {
     };
   }, []);
 
-  const days = useMemo(
-    () => (range === "month" ? monthGridDays(cursor) : weekGridDays(cursor)),
-    [range, cursor],
-  );
-  const listRange = useMemo(() => monthIsoWeekRange(cursor), [cursor]);
   const navigationRange: CalendarRange = view === "list" ? "month" : range;
 
-  // The list view groups sessions into calendar weeks (Monday–Sunday).
-  const weekGroups = useMemo(() => sessionsByWeek(sessions), [sessions]);
+  // The list view groups events into calendar weeks (Monday–Sunday).
+  // We need a unified grouping function for CalendarEventItem[]
+  const weekGroups = useMemo(() => {
+    const events = allCalendarEvents ?? [];
+    // Reuse sessionsByWeek logic but adapt for CalendarEventItem
+    const sorted = [...events].sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+    const groups = new Map<string, { key: string; start: Date; end: Date; label: string; events: CalendarEventItem[] }>();
 
-  // A linked series that is not in the loaded catalogue (stale link, feature
-  // flag off) must still show as the selection rather than silently clearing
-  // the filter.
-  const seriesSelectOptions = useMemo(() => {
-    if (
-      !seriesFilter ||
-      seriesOptions.some((option) => option.value === seriesFilter)
-    ) {
-      return seriesOptions;
+    for (const event of sorted) {
+      const start = new Date(event.startsAt);
+      // Start of ISO week (Monday)
+      const weekStart = new Date(start);
+      weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7));
+      weekStart.setHours(0, 0, 0, 0);
+      const key = `${weekStart.getFullYear()}-${String(weekStart.getMonth() + 1).padStart(2, "0")}-${String(weekStart.getDate()).padStart(2, "0")}`;
+      let group = groups.get(key);
+      if (!group) {
+        const end = new Date(weekStart);
+        end.setDate(end.getDate() + 6);
+        group = {
+          key,
+          start: weekStart,
+          end,
+          label: `${weekStart.toLocaleDateString("en-US", { month: "short", day: "numeric" })} - ${end.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`,
+          events: [],
+        };
+        groups.set(key, group);
+      }
+      group.events.push(event);
     }
-    return [
-      { value: seriesFilter, label: `Series #${seriesFilter}` },
-      ...seriesOptions,
-    ];
-  }, [seriesOptions, seriesFilter]);
 
-  useEffect(() => {
-    const filters = {
-      status: status || undefined,
-      mine: mine || undefined,
-      training_series_id: seriesFilter ?? undefined,
-      organisation: organisation || undefined,
-    };
-    const requestRange =
-      view === "calendar"
-        ? {
-            starts_at_from: toISODate(days[0]),
-            starts_at_to: toISODate(addDays(days[days.length - 1], 1)),
-          }
-        : {
-            starts_at_from: toISODate(listRange.start),
-            starts_at_to: toISODate(listRange.endExclusive),
-          };
-    const request = api.trainingSessions({ ...filters, ...requestRange });
-
-    request
-      .then((loaded) => {
-        setSessions(loaded);
-        setError(null);
-      })
-      .catch((err: Error) => setError(err.message))
-      .finally(() => setLoading(false));
-  }, [view, days, listRange, status, mine, seriesFilter, organisation, refreshKey]);
+    return [...groups.values()].sort((a, b) => a.key.localeCompare(b.key));
+  }, [allCalendarEvents]);
 
   const updateParams = (patch: Record<string, string | undefined>) => {
     const next = new URLSearchParams(searchParams);
@@ -174,9 +166,7 @@ export default function Training() {
   };
 
   const retry = () => {
-    setError(null);
-    setLoading(true);
-    setRefreshKey((key) => key + 1);
+    reload();
   };
 
   return (
@@ -233,7 +223,7 @@ export default function Training() {
             status={status}
             mine={mine}
             organisation={organisation}
-            seriesOptions={seriesSelectOptions}
+            seriesOptions={seriesOptions}
             seriesFilter={seriesFilter}
             onChange={(patch) =>
               updateParams({
@@ -305,9 +295,9 @@ export default function Training() {
 
           {error ? (
             <ErrorState error={error} onRetry={retry} />
-          ) : loading && sessions.length === 0 ? (
+          ) : loading && (allCalendarEvents?.length ?? 0) === 0 ? (
             <LoadingState />
-          ) : sessions.length === 0 ? (
+          ) : (allCalendarEvents?.length ?? 0) === 0 ? (
             <EmptyState
               title="No training sessions"
               description={
@@ -317,23 +307,25 @@ export default function Training() {
               }
             />
           ) : view === "calendar" ? (
-            <TrainingCalendarGrid
-              days={days}
-              sessions={sessions}
-              range={range}
+            <MonthAgendaCalendar
               cursor={cursor}
-              onSelect={(session) => navigate(`/training/${session.id}`)}
+              events={allCalendarEvents ?? []}
+              onDaySelect={(dateKey) => updateParams({ cursor: dateKey })}
+              onViewAll={() => updateParams({ view: "list" })}
+              selectedDateKey={undefined}
+              eventTypeFilter="all"
+              showAllEvents={false}
             />
           ) : (
             <GroupedWeekList
               groups={weekGroups}
               variant="training"
-              getItems={(group) => group.sessions}
-              renderItem={(session) => (
+              getItems={(group) => group.events}
+              renderItem={(event) => (
                 <TrainingSessionCard
-                  key={session.id}
-                  session={session}
-                  onClick={() => navigate(`/training/${session.id}`)}
+                  key={event.id}
+                  session={event.source as TrainingSession}
+                  onClick={() => navigate(event.href)}
                 />
               )}
             />

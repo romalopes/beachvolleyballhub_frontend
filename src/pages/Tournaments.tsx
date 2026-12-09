@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   ArrowUpDown,
@@ -9,7 +9,6 @@ import {
   Trophy,
 } from "lucide-react";
 import {
-  api,
   type Organisation,
   type TournamentFilters,
   type TournamentOptions,
@@ -24,7 +23,9 @@ import CalendarGrid from "../components/calendar/CalendarGrid";
 import CalendarToolbar, {
   CalendarToolbarTabs,
 } from "../components/calendar/CalendarToolbar";
-import { useTournaments } from "../hooks/useTournaments";
+import { useCalendarEvents } from "../hooks/useTournaments";
+import { eventToGridDates } from "../utils/calendarEvent";
+import type { CalendarEventItem } from "../utils/calendarEvent";
 import {
   addDays,
   addMonths,
@@ -37,7 +38,6 @@ import {
   monthFromSearchParam,
   tournamentRelationship,
   tournamentSearchParams,
-  tournamentsByDay,
   type TournamentRange,
   type TournamentView,
 } from "../utils/tournaments";
@@ -74,10 +74,15 @@ export default function TournamentsPage() {
         : weekGridDays(cursor),
     [cursor, navigationRange],
   );
-  const [options, setOptions] = useState<TournamentOptions | null>(null);
-  const [organisations, setOrganisations] = useState<Organisation[]>([]);
+  const [options, _setOptions] = useState<TournamentOptions | null>(null);
+  const [organisations, _setOrganisations] = useState<Organisation[]>([]);
   const [isFiltersCollapsed, setIsFiltersCollapsed] = useState(false);
   const { user } = useAuth();
+
+  const { calendarEvents: allCalendarEvents } = useCalendarEvents("all", {
+    starts_at: toISODate(days[0]),
+    ends_at: toISODate(addDays(days[days.length - 1], 1)),
+  });
 
   const updateUrl = useCallback(
     (
@@ -100,32 +105,19 @@ export default function TournamentsPage() {
     }),
     [days, filters],
   );
-  const { tournaments } = useTournaments("all", rangeFilters);
-  useEffect(() => {
-    let active = true;
-    api
-      .tournamentOptions()
-      .then((loaded) => {
-        if (active) setOptions(loaded);
-      })
-      .catch((err) => console.warn("Could not load tournament options:", err));
-    api
-      .organisations("active", undefined, true)
-      .then((response) => {
-        if (active) setOrganisations(response.data);
-      })
-      .catch((err) =>
-        console.warn("Could not load tournament organisations:", err),
-      );
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const grouped = useMemo(
-    () => tournamentsByDay(tournaments ?? []),
-    [tournaments],
-  );
+  const grouped = useMemo(() => {
+    const events = allCalendarEvents ?? [];
+    const grouped = new Map<string, CalendarEventItem[]>();
+    for (const event of events) {
+      const gridDates = eventToGridDates(event);
+      for (const key of gridDates) {
+        const list = grouped.get(key) ?? [];
+        list.push(event);
+        grouped.set(key, list);
+      }
+    }
+    return grouped;
+  }, [allCalendarEvents]);
   const title =
     navigationRange === "month"
       ? cursor.toLocaleDateString("en-US", {
@@ -248,7 +240,7 @@ export default function TournamentsPage() {
             <TournamentList
               filter="all"
               baseFilters={rangeFilters}
-              tournaments={tournaments}
+              tournaments={(allCalendarEvents ?? []).filter((e) => e.type === "tournament") as unknown as import("../api").Tournament[]}
               groupByWeek
             />
           ) : (
@@ -258,26 +250,24 @@ export default function TournamentsPage() {
               cursor={cursor}
               range={range}
               className="tournament-calendar"
-              ariaLabel={`${title} tournament calendar`}
-              renderItem={(tournament, key) => {
-                // Cancelled events keep their red-stripe treatment;
-                // the relationship stripe would only fight it.
-                const relationship =
-                  tournament.publication_state === "cancelled"
-                    ? null
-                    : tournamentRelationship(tournament, user?.account_id);
+              ariaLabel={`${title} event calendar`}
+              renderItem={(event, key) => {
+                // Use the unified CalendarEventItem structure
+                const isCancelled = event.type === "tournament" && (event.source as any).publication_state === "cancelled";
+                const relationship = event.type === "tournament"
+                  ? tournamentRelationship(event.source as import("../api").Tournament, user?.account_id)
+                  : null; // Training sessions don't have this relationship
+                
                 return (
                   <CalendarEvent
-                    key={`${tournament.id}-${key}`}
-                    className={`tournament-calendar-event${tournament.publication_state === "cancelled" ? " cancelled" : ""}${relationship ? ` tournament-calendar-event--${relationship}` : ""}`}
-                    onClick={() => navigate(`/tournaments/${tournament.slug}`)}
-                    title={tournament.name}
+                    key={`${event.id}-${key}`}
+                    className={`calendar-event${isCancelled ? " cancelled" : ""}${relationship ? ` tournament-event--${relationship}` : ""}`}
+                    onClick={() => window.location.href = event.href}
+                    title={event.title}
                     details={
                       <>
-                        {tournament.organisation.name}
-                        {tournament.publication_state === "cancelled"
-                          ? " · Cancelled"
-                          : ""}
+                        {event.source.organisation?.name}
+                        {isCancelled ? " · Cancelled" : ""}
                       </>
                     }
                   />

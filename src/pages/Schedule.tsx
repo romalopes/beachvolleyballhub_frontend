@@ -1,39 +1,26 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { api, type TrainingSession } from '../api';
 import { useAuth } from '../auth/AuthContext';
-import EmptyState from '../components/EmptyState';
-import LibraryHero from '../components/LibraryHero';
-import Tag from '../components/Tag';
 import { CalendarCheck, MapPin, Users } from 'lucide-react';
+import Tag from '../components/Tag';
 import { isPrivateSession, statusLabel } from '../utils/training';
+import MonthAgendaCalendar from '../components/calendar/MonthAgendaCalendar';
+import { useCalendarEvents } from '../hooks/useTournaments';
+import { toISODate } from '../utils/calendar';
+import LibraryHero from '../components/LibraryHero';
+import EmptyState from '../components/EmptyState';
+import type { TrainingSession } from '../api';
 
 export default function Schedule() {
-  const [sessions, setSessions] = useState<TrainingSession[]>([]);
-  const [loading, setLoading] = useState(true);
-  // "My schedule" (mine=1): only the sessions the signed-in player takes part
-  // in. The server answers with an empty list for accounts that have no player
-  // profile, so this needs no role logic on the client.
   const [mine, setMine] = useState(false);
   const { user } = useAuth();
   const navigate = useNavigate();
 
-  useEffect(() => {
-    let cancelled = false;
-    api
-      .trainingSessions({ mine })
-      .then((loaded) => {
-        if (cancelled) return;
-        setSessions(loaded);
-      })
-      .catch(console.error)
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [mine]);
+  // Use unified calendar events hook with personal filter
+  const { calendarEvents: allCalendarEvents, loading } = useCalendarEvents(mine ? "my" : "all", {
+    starts_at: toISODate(new Date()),
+    ends_at: toISODate(new Date(Date.now() + 90 * 24 * 60 * 60 * 1000)), // 90 days ahead
+  });
 
   const formatDate = (dateStr: string) => {
     const date = new Date(dateStr);
@@ -46,6 +33,9 @@ export default function Schedule() {
   };
 
   if (loading) return <div className="loading">Loading...</div>;
+
+  // Filter to only training sessions for the list view
+  const mySessions = (allCalendarEvents || []).filter(ev => ev.type === "training");
 
   return (
     <div className="page">
@@ -76,44 +66,57 @@ export default function Schedule() {
         </div>
       )}
 
-      {sessions.length === 0 ? (
-        <EmptyState
-          title={mine ? 'No sessions for you yet' : 'No scheduled sessions'}
-          description={
-            mine
-              ? 'Trainings you are added to will appear here.'
-              : 'Training sessions will appear here when scheduled.'
-          }
+      <div className="schedule-unified-view">
+        <MonthAgendaCalendar
+          cursor={new Date()}
+          events={allCalendarEvents || []}
+          onDaySelect={() => {}}
+          onViewAll={() => {}}
+          selectedDateKey={undefined}
+          eventTypeFilter={undefined}
+          showAllEvents={false}
         />
-      ) : (
-        <div className="schedule-list">
-          {sessions.map((session) => {
-            const date = formatDate(session.starts_at);
-            return (
-              <div
-                key={session.id}
-                className={`schedule-item${session.status === 'cancelled' ? ' training-cancelled' : ''}`}
-                onClick={() => navigate(`/training/${session.id}`)}
-                style={{ cursor: 'pointer' }}
-              >
-                <div className="schedule-date">
-                  <span className="schedule-day">{date.day}</span>
-                  <span className="schedule-month">{date.month}</span>
+        
+        {mySessions.length === 0 ? (
+          <EmptyState
+            title={mine ? 'No sessions for you yet' : 'No scheduled sessions'}
+            description={
+              mine
+                ? 'Trainings you are added to will appear here.'
+                : 'Training sessions will appear here when scheduled.'
+            }
+          />
+        ) : (
+          <div className="schedule-list">
+            {mySessions.map((event) => {
+              const session = event.source as TrainingSession;
+              const date = formatDate(session.starts_at);
+              return (
+                <div
+                  key={session.id}
+                  className={`schedule-item${session.status === 'cancelled' ? ' training-cancelled' : ''}`}
+                  onClick={() => navigate(`/training/${session.id}`)}
+                  style={{ cursor: 'pointer' }}
+                >
+                  <div className="schedule-date">
+                    <span className="schedule-day">{date.day}</span>
+                    <span className="schedule-month">{date.month}</span>
+                  </div>
+                  <div className="schedule-info">
+                    <h4>{session.title}</h4>
+                    <p>
+                      <MapPin size={14} style={{ marginRight: '0.375rem', verticalAlign: 'middle' }} />
+                      {session.location || 'No location'} &middot; {date.weekday} at {date.time}
+                    </p>
+                    <Tag>{statusLabel(session.status)}</Tag>
+                    {isPrivateSession(session) && <Tag>Private</Tag>}
+                  </div>
                 </div>
-                <div className="schedule-info">
-                  <h4>{session.title}</h4>
-                  <p>
-                    <MapPin size={14} style={{ marginRight: '0.375rem', verticalAlign: 'middle' }} />
-                    {session.location || 'No location'} &middot; {date.weekday} at {date.time}
-                  </p>
-                  <Tag>{statusLabel(session.status)}</Tag>
-                  {isPrivateSession(session) && <Tag>Private</Tag>}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
+              );
+            })}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

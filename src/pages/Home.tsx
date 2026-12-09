@@ -22,13 +22,12 @@ import {
 } from "lucide-react";
 import HomeLocationPanel from "../components/locations/HomeLocationPanel";
 import PlacesToPlay from "../components/home/PlacesToPlay";
-import UpcomingAgenda, {
-  type LocalEventRadius,
-} from "../components/home/UpcomingAgenda";
 import WeatherWidget from "../components/weather/WeatherWidget";
+import MonthAgendaCalendar from "../components/calendar/MonthAgendaCalendar";
+import { adaptTrainingSession, adaptTournament } from "../utils/calendarEvent";
+import type { CalendarEventItem } from "../utils/calendarEvent";
 import {
   addDays,
-  addMonths,
   monthGridDays,
   toISODate,
   weekGridDays,
@@ -75,6 +74,8 @@ type AgendaRadiusFilter = {
  * the agenda as soon as the detected location arrives.
  */
 const NO_RADIUS_FILTER: AgendaRadiusFilter = {};
+
+type LocalEventRadius = "all" | "25km";
 
 const FALLBACK_VENUE: DetectedLocation = {
   lat: -33.919655,
@@ -173,13 +174,11 @@ export default function Home() {
     [],
   );
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
-  const [agendaLoading, setAgendaLoading] = useState(true);
-  const [agendaError, setAgendaError] = useState<string | null>(null);
-  const [showMyTournaments, setShowMyTournaments] = useState(false);
-  const [showMyTraining, setShowMyTraining] = useState(false);
+  const [showMyTournaments] = useState(false);
+  const [showMyTraining] = useState(false);
   const [localEventRadius, setLocalEventRadius] =
     useState<LocalEventRadius>("all");
-  const [agendaRange, setAgendaRange] = useState<AgendaRange>("week");
+  const [agendaRange, setAgendaRange] = useState<AgendaRange>("month");
   const [agendaCursor, setAgendaCursor] = useState(() => new Date());
   const [detectedLocation, setDetectedLocation] =
     useState<DetectedLocation | null>(null);
@@ -284,18 +283,13 @@ export default function Home() {
         if (cancelled) return;
         setTrainingSessions(sessions);
         setTournaments(upcomingTournaments);
-        setAgendaError(null);
       })
       .catch((error: unknown) => {
         if (cancelled || isAbortError(error)) return;
-        setAgendaError(
-          error instanceof Error
-            ? error.message
-            : "Unable to load upcoming events.",
-        );
+        console.error("Unable to load upcoming events:", error);
       })
       .finally(() => {
-        if (!cancelled) setAgendaLoading(false);
+        if (!cancelled) setLoading(false);
       });
 
     return () => {
@@ -309,38 +303,6 @@ export default function Home() {
     showMyTraining,
     showMyTournaments,
   ]);
-
-  const moveAgendaCursor = (offset: number) => {
-    setAgendaLoading(true);
-    setAgendaCursor((cursor) =>
-      agendaRange === "month"
-        ? addMonths(cursor, offset)
-        : addDays(cursor, offset * 7),
-    );
-  };
-
-  const showAgendaToday = () => {
-    const today = new Date();
-    const todayDays =
-      agendaRange === "month" ? monthGridDays(today) : weekGridDays(today);
-    const todayRangeStart = toISODate(todayDays[0]);
-    const todayRangeEnd = toISODate(
-      addDays(todayDays[todayDays.length - 1], 1),
-    );
-    if (
-      todayRangeStart !== agendaRangeStart ||
-      todayRangeEnd !== agendaRangeEnd
-    ) {
-      setAgendaLoading(true);
-    }
-    setAgendaCursor(today);
-  };
-
-  const changeAgendaRange = (range: AgendaRange) => {
-    if (range === agendaRange) return;
-    setAgendaLoading(true);
-    setAgendaRange(range);
-  };
 
   useEffect(() => {
     const weatherLocation =
@@ -620,25 +582,27 @@ export default function Home() {
               Get Analysed <ArrowRight size={14} />
             </span>
           </Link>{" "}
-          <UpcomingAgenda
-            trainingSessions={trainingSessions}
-            tournaments={tournaments}
-            loading={agendaLoading}
-            error={agendaError}
+          <MonthAgendaCalendar
             cursor={agendaCursor}
-            range={agendaRange}
-            onPrevious={() => moveAgendaCursor(-1)}
-            onToday={showAgendaToday}
-            onNext={() => moveAgendaCursor(1)}
-            onRangeChange={changeAgendaRange}
+            events={[
+              ...trainingSessions.map(adaptTrainingSession),
+              ...tournaments.map(adaptTournament),
+            ] as CalendarEventItem[]}
+            onDaySelect={(dateKey) => {
+              // Update cursor to the selected date
+              const newCursor = new Date(dateKey + "T00:00:00");
+              setAgendaCursor(newCursor);
+            }}
+            onViewAll={() => {
+              // Navigate to combined schedule view
+              // Could open a modal or navigate to schedule page
+            }}
+            onRangeChange={(range) => setAgendaRange(range)}
             showMyTournaments={showMyTournaments}
-            onShowMyTournamentsChange={(e) =>
-              setShowMyTournaments(e.target.checked)
-            }
             showMyTraining={showMyTraining}
-            onShowMyTrainingChange={(e) => setShowMyTraining(e.target.checked)}
             localEventRadius={localEventRadius}
             onLocalEventRadiusChange={setLocalEventRadius}
+            range={agendaRange}
           />
         </div>
       </section>

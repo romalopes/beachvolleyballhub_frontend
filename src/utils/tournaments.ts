@@ -203,3 +203,31 @@ export function tournamentsByWeek(tournaments: Tournament[]): TournamentWeekGrou
 
   return [...groups.values()].sort((a, b) => a.key.localeCompare(b.key));
 }
+
+import type { TrainingSession } from "../api";
+
+/** Fetch all training session pages for the given filters. */
+export async function fetchAllTrainingSessions(
+  filters: {
+    starts_at_from?: string;
+    starts_at_to?: string;
+    status?: string;
+    mine?: boolean;
+    training_series_id?: number;
+    organisation?: string;
+  },
+  signal: AbortSignal | undefined,
+  fetchPage: (pageFilters: any, request?: { signal?: AbortSignal }) => Promise<any>,
+): Promise<TrainingSession[]> {
+  const first = await fetchPage({ ...filters, page: 1, per_page: 100 }, { signal });
+  const pages = Array.from(
+    { length: Math.max(0, first.meta.total_pages - 1) },
+    (_, index) => index + 2
+  );
+  const remaining = await Promise.all(
+    pages.map((page) =>
+      fetchPage({ ...filters, page, per_page: 100 }, { signal })
+    )
+  );
+  return [first, ...remaining].flatMap((response) => response.data);
+}
