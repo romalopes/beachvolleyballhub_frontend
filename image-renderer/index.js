@@ -2,7 +2,7 @@ import express from "express";
 import { chromium } from "playwright";
 import fs from "fs";
 import path from "path";
-import { fileURLToPath } from "url";
+import { fileURLToPath, pathToFileURL } from "url";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -351,7 +351,13 @@ app.get("/health", (req, res) => {
   res.json({ status: "ok" });
 });
 
-if (import.meta.main) {
+// Only start the HTTP server when this file is the process entrypoint.
+// `import.meta.main` is not used because it requires Node >= 20.11 while this
+// package declares `engines.node >= 20.0.0`.
+const isEntrypoint =
+  process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+
+if (isEntrypoint) {
   const PORT = process.env.PORT || 3002;
   app.listen(PORT, "0.0.0.0", () => {
     console.log(`Image renderer listening on port ${PORT}`);
