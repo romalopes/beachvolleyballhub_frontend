@@ -100,6 +100,8 @@ const weather = (overrides: Partial<WeatherResponse> = {}): WeatherResponse => (
           advice: [],
           warnings: [],
           safety_override: false,
+          outside_comfort_range: false,
+          comfort_range_violations: [],
         },
       };
     });
@@ -131,6 +133,8 @@ const weather = (overrides: Partial<WeatherResponse> = {}): WeatherResponse => (
     advice: ["UV is elevated: use sunscreen, a hat and sunglasses."],
     warnings: [],
     safety_override: false,
+    outside_comfort_range: false,
+    comfort_range_violations: [],
   },
   attribution: {
     name: "WeatherAPI.com",
@@ -322,6 +326,8 @@ describe("WeatherWidget", () => {
             advice: [],
             warnings: ["Dangerous gusts: postpone play and secure equipment."],
             safety_override: true,
+            outside_comfort_range: false,
+            comfort_range_violations: [],
           },
         })}
         loading={false}

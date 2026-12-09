@@ -1,4 +1,6 @@
 import type { FC } from "react";
+import type { WeatherVolleyball } from "../../api";
+import { comfortFactorName, formatViolationValue, formatViolationLimit } from "../../utils/weatherComfortRange";
 
 interface WeatherSnapshot {
   location_name: string;
@@ -28,13 +30,7 @@ interface WeatherSnapshot {
     max_wind_kph: number | null;
     max_wind_direction: string | null;
   }>;
-  volleyball: {
-    score: number | null;
-    label: string;
-    advice: string[];
-    warnings: string[];
-    safety_override: boolean;
-  };
+  volleyball: WeatherVolleyball;
   public_url: string;
 }
 
@@ -72,7 +68,7 @@ function metric(
 }
 
 function severityClass(label: string): string {
-  return `weather-advisor--${label.toLowerCase().replace(/\\s+/g, "-")}`;
+  return `weather-share-card__advisor--${label.toLowerCase().replace(/\\s+/g, "-")}`;
 }
 
 export const WeatherShareCard: FC<WeatherShareCardProps> = ({ snapshot }) => {
@@ -271,6 +267,25 @@ export const WeatherShareCard: FC<WeatherShareCardProps> = ({ snapshot }) => {
             ))}
           </ul>
         )}
+        {volleyball.outside_comfort_range &&
+          volleyball.comfort_range_violations.length > 0 && (
+            <div className="weather-share-card__comfort-range">
+              <p className="weather-share-card__comfort-range-title">
+                Outside comfort range:
+              </p>
+              <ul className="weather-share-card__comfort-range-list">
+                {volleyball.comfort_range_violations.map((violation) => (
+                  <li key={`${violation.factor}-${violation.value}`}>
+                    {comfortFactorName(violation.factor)} {formatViolationValue(
+                      violation,
+                    )} exceeds {violation.limit_type} of {formatViolationLimit(
+                      violation,
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
       </div>
 
       <div className="weather-share-card__footer">

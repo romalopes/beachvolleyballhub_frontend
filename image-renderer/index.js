@@ -61,7 +61,7 @@ async function renderShareCard(snapshotData, outputPath) {
   }
 }
 
-function generateHTML(snapshot) {
+export function generateHTML(snapshot) {
   const {
     location_name,
     forecast_target_time,
@@ -120,6 +120,17 @@ function generateHTML(snapshot) {
     return `weather-advisor--${label.toLowerCase().replace(/\s+/g, "-")}`;
   }
 
+  function comfortLabel(factor) {
+    const labels = {
+      temperature: "Temperature",
+      wind: "Wind",
+      rain: "Rain",
+      uv: "UV index",
+      humidity: "Humidity",
+    };
+    return labels[factor] || factor;
+  }
+
   const formattedTime = formatTime(forecast_target_time, timezone);
 
   return `<!DOCTYPE html>
@@ -162,6 +173,7 @@ function generateHTML(snapshot) {
     .weather-share-card__value--fair::before { background: #eab308; box-shadow: 0 0 12px #eab308; }
     .weather-share-card__value--poor::before { background: #f97316; box-shadow: 0 0 12px #f97316; }
     .weather-share-card__value--unsuitable::before { background: #ef4444; box-shadow: 0 0 12px #ef4444; }
+    .weather-share-card__value--challenging::before { background: #eab308; box-shadow: 0 0 12px #eab308; }
     .weather-share-card__location { display: flex; align-items: center; gap: 14px; margin-bottom: 28px; padding-bottom: 24px; border-bottom: 2px solid #e2e8f0; }
     .weather-share-card__location-icon { font-size: 36px; }
     .weather-share-card__location-name { font-size: 36px; font-weight: 600; color: #1e293b; }
@@ -184,6 +196,8 @@ function generateHTML(snapshot) {
     .weather-share-card__advisor--fair { border-left: 6px solid #eab308; }
     .weather-share-card__advisor--poor { border-left: 6px solid #f97316; }
     .weather-share-card__advisor--unsuitable { border-left: 6px solid #ef4444; }
+    .weather-share-card__advisor--challenging { border-left: 6px solid #eab308; }
+    .weather-advisor--challenging { border-left: 6px solid #eab308; }
     .weather-share-card__advisor-score { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
     .weather-share-card__advisor-label { font-size: 48px; font-weight: 700; display: inline-flex; align-items: center; gap: 12px; }
     .weather-share-card__advisor-label--excellent { color: #16a34a; }
@@ -203,12 +217,18 @@ function generateHTML(snapshot) {
     .weather-share-card__advisor-label--fair::before { background: #eab308; box-shadow: 0 0 12px #eab308; }
     .weather-share-card__advisor-label--poor::before { background: #f97316; box-shadow: 0 0 12px #f97316; }
     .weather-share-card__advisor-label--unsuitable::before { background: #ef4444; box-shadow: 0 0 12px #ef4444; }
+    .weather-share-card__advisor-label--challenging { color: #eab308; }
+    .weather-share-card__advisor-label--challenging::before { background: #eab308; box-shadow: 0 0 12px #eab308; }
     .weather-share-card__advisor-value { font-size: 36px; color: #475569; }
     .weather-share-card__advisor-note { font-size: 18px; color: #94a3b8; margin: 0 0 20px 0; }
     .weather-share-card__warnings { margin: 0 0 20px 0; }
     .weather-share-card__warning { font-size: 28px; color: #ef4444; margin: 0 0 12px 0; line-height: 1.4; }
     .weather-share-card__advice { margin: 0; padding-left: 36px; font-size: 28px; color: #475569; line-height: 1.6; }
     .weather-share-card__advice li { margin-bottom: 8px; }
+    .weather-share-card__comfort-range { margin-top: 16px; }
+    .weather-share-card__comfort-range-title { font-size: 18px; font-weight: 700; color: #d97706; text-transform: uppercase; letter-spacing: 0.05em; margin: 0 0 8px 0; }
+    .weather-share-card__comfort-range-list { margin: 0; padding-left: 24px; font-size: 24px; color: #475569; line-height: 1.6; }
+    .weather-share-card__comfort-range-list li { margin-bottom: 6px; }
     .weather-share-card__footer { display: flex; justify-content: space-between; align-items: center; padding-top: 24px; border-top: 2px solid #e2e8f0; font-size: 20px; color: #94a3b8; flex-shrink: 0; }
     .weather-share-card__url { font-family: 'SF Mono', Monaco, 'Cascadia Code', monospace; background: #f1f5f9; padding: 8px 16px; border-radius: 8px; word-break: break-all; max-width: 60%; }
     .weather-share-card__attribution { display: flex; gap: 16px; align-items: center; }
@@ -289,6 +309,7 @@ function generateHTML(snapshot) {
       ${volleyball.warnings.length > 0 ? `<div class="weather-share-card__warnings">${volleyball.warnings.map((w) => `<p class="weather-share-card__warning" role="alert">⚠️ ${escapeHtml(w)}</p>`).join("")}</div>` : ""}
 
       ${volleyball.advice.length > 0 ? `<ul class="weather-share-card__advice">${volleyball.advice.map((tip) => `<li>💡 ${escapeHtml(tip)}</li>`).join("")}</ul>` : ""}
+      ${volleyball.outside_comfort_range && volleyball.comfort_range_violations?.length > 0 ? `<div class="weather-share-card__comfort-range"><p class="weather-share-card__comfort-range-title">Outside comfort range:</p><ul class="weather-share-card__comfort-range-list">${volleyball.comfort_range_violations.map((v) => `<li>${comfortLabel(v.factor)} ${v.value}${v.unit} exceeds ${v.limit_type} of ${v.limit}${v.unit}</li>`).join("")}</ul></div>` : ""}
     </div>
 
     <div class="weather-share-card__footer">
@@ -300,7 +321,7 @@ function generateHTML(snapshot) {
 </html>`;
 }
 
-function escapeHtml(text) {
+export function escapeHtml(text) {
   if (!text) return "";
   return text
     .replace(/&/g, "&amp;")
@@ -330,10 +351,12 @@ app.get("/health", (req, res) => {
   res.json({ status: "ok" });
 });
 
-const PORT = process.env.PORT || 3002;
-app.listen(PORT, "0.0.0.0", () => {
-  console.log(`Image renderer listening on port ${PORT}`);
-});
+if (import.meta.main) {
+  const PORT = process.env.PORT || 3002;
+  app.listen(PORT, "0.0.0.0", () => {
+    console.log(`Image renderer listening on port ${PORT}`);
+  });
+}
 
 process.on("SIGTERM", async () => {
   if (browser) {

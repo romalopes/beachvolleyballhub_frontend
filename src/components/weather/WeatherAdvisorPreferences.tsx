@@ -236,7 +236,9 @@ export default function WeatherAdvisorPreferences() {
       <p>
         Missing measurements and zero-weight factors are excluded, then the remaining
         measured weights are normalized. Labels are Excellent (85+), Good (70+), Fair
-        (50+), Poor (30+), and Unsuitable (below 30).
+        (50+), Poor (30+), and Unsuitable (below 30). When a result in the Excellent,
+        Good, or Fair band is outside your configured comfort range for temperature,
+        wind, rain, UV, or humidity, it is shown as Challenging instead.
       </p>
       <p className='weather-preference-warning'>
         This is a coaching aid, not a certified safety assessment. Strong wind, extreme

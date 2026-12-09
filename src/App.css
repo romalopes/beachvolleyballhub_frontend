@@ -1309,6 +1309,44 @@
   box-shadow: 0 0 8px var(--red-500);
 }
 
+.weather-advisor-label--challenging {
+  color: var(--amber-500);
+}
+.weather-advisor-label--challenging::before {
+  background: var(--amber-500);
+  box-shadow: 0 0 8px var(--amber-500);
+}
+
+.weather-advisor--challenging {
+  border-left-color: var(--amber-600);
+}
+
+/* Comfort range violation call-outs (widget + share card). */
+.weather-advisor-comfort-range,
+.weather-share-card__comfort-range {
+  margin-top: 0.6rem;
+}
+.weather-advisor-comfort-range-title,
+.weather-share-card__comfort-range-title {
+  margin: 0 0 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--amber-600);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.weather-advisor-comfort-range-list,
+.weather-share-card__comfort-range-list {
+  margin: 0;
+  padding-left: 1.1rem;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+.weather-advisor-comfort-range-list li,
+.weather-share-card__comfort-range-list li {
+  margin-bottom: 0.2rem;
+}
+
 .weather-advisor-value {
   color: var(--text-secondary);
   font-size: 0.875rem;
@@ -16753,6 +16791,18 @@
 .weather-share-card__advisor-label--unsuitable::before {
   background: var(--red-500);
   box-shadow: 0 0 8px var(--red-500);
+}
+
+.weather-share-card__advisor-label--challenging {
+  color: var(--amber-500);
+}
+.weather-share-card__advisor-label--challenging::before {
+  background: var(--amber-500);
+  box-shadow: 0 0 8px var(--amber-500);
+}
+
+.weather-share-card__advisor--challenging {
+  border-left-color: var(--amber-600);
 }
 
 .weather-share-card__advisor-value {

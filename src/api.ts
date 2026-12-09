@@ -149,6 +149,19 @@ export interface WeatherVolleyball {
   advice: string[];
   warnings: string[];
   safety_override: boolean;
+  outside_comfort_range: boolean;
+  comfort_range_violations: WeatherComfortRangeViolation[];
+}
+
+/** A single measured factor that falls outside its configured comfort range. */
+export interface WeatherComfortRangeViolation {
+  factor: "temperature" | "wind" | "rain" | "uv" | "humidity";
+  value: number;
+  unit: "°C" | "km/h" | "%" | "index";
+  limit_type: "minimum" | "maximum";
+  limit: number;
+  /** How the measured value was resolved (optional for factors without a discriminator). */
+  measurement?: "feels_like" | "air_temperature" | "rain_chance" | "precipitation_estimate";
 }
 
 export interface WeatherResponse {
