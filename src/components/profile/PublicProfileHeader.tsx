@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { MapPin, Settings, User } from "lucide-react";
+import { MapPin, RotateCcw, Settings, User } from "lucide-react";
 import type { PublicProfileData, RelationshipState } from "../../api";
 import { AuthorizedImage } from "./AuthorizedImage";
 import { SocialActions } from "./SocialActions";
@@ -11,23 +11,27 @@ const ROLE_LABELS = { origin: "From", base: "Home base", current: "Currently in"
 export function PublicProfileHeader({ profile, isOwner }: { profile: PublicProfileData; isOwner: boolean }) {
   const [relationship, setRelationship] = useState<RelationshipState | null>(profile.viewer_relationship ?? null);
   const [loading, setLoading] = useState(!profile.viewer_relationship);
+  const [loadError, setLoadError] = useState(false);
 
-  // Fetch relationship state if not already loaded
-  useEffect(() => {
-    if (profile.viewer_relationship) return;
-    if (!profile.account_id) return;
+  // Fetch relationship state if not already loaded. The same loader is reused
+  // for the retry button shown after a failed fetch.
+  const load = useCallback(() => {
+    if (profile.viewer_relationship || !profile.account_id) return;
 
     let cancelled = false;
     setLoading(true);
+    setLoadError(false);
     api.getRelationship(profile.account_id).then((res) => {
       if (!cancelled) setRelationship(res.relationship);
     }).catch(() => {
-      // Silently fail - social actions will just not render
+      if (!cancelled) setLoadError(true);
     }).finally(() => {
       if (!cancelled) setLoading(false);
     });
     return () => { cancelled = true; };
   }, [profile.account_id, profile.viewer_relationship]);
+
+  useEffect(() => load(), [load]);
 
   return (
     <header className="public-profile-header">
@@ -54,6 +58,14 @@ export function PublicProfileHeader({ profile, isOwner }: { profile: PublicProfi
             isOwner={false}
             onRelationshipChange={setRelationship}
           />
+        )}
+        {!isOwner && loadError && !loading && (
+          <p className="relationship-load-error" role="status">
+            <span>Couldn't load your connection status.</span>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={load}>
+              <RotateCcw size={14} aria-hidden="true" /> Retry
+            </button>
+          </p>
         )}
       </div>
       {!!profile.locations?.length && (

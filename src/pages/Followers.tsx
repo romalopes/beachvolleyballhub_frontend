@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { User, UserCheck, UserX, Search, X, ChevronLeft, ChevronRight } from "lucide-react";
 import { api, type FollowSummary } from "../api";
+import { SocialSkeleton } from "../components/social/SocialSkeleton";
 
 export default function Followers() {
   const [follows, setFollows] = useState<FollowSummary[]>([]);
@@ -66,7 +67,7 @@ export default function Followers() {
   };
 
   if (loading && follows.length === 0) {
-    return <main className="page"><p role="status">Loading followers…</p></main>;
+    return <SocialSkeleton heading="Followers" />;
   }
 
   if (error) {

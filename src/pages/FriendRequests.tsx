@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { UserCheck, UserX, Clock, ChevronLeft, ChevronRight } from "lucide-react";
 import { api, type FriendshipSummary } from "../api";
+import { SocialSkeleton } from "../components/social/SocialSkeleton";
 
 type Tab = "received" | "sent";
 
@@ -74,7 +75,7 @@ export default function FriendRequests() {
   };
 
   if (loading && requests.length === 0) {
-    return <main className="page"><p role="status">Loading friend requests…</p></main>;
+    return <SocialSkeleton heading="Friend Requests" hasTabs />;
   }
 
   if (error) {

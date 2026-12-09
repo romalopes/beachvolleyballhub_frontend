@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { User, UserCheck, Search, X, ChevronLeft, ChevronRight } from "lucide-react";
 import { api, type BlockSummary } from "../api";
+import { SocialSkeleton } from "../components/social/SocialSkeleton";
 
 export default function BlockedAccounts() {
   const [blocks, setBlocks] = useState<BlockSummary[]>([]);
@@ -49,7 +50,7 @@ export default function BlockedAccounts() {
   };
 
   if (loading && blocks.length === 0) {
-    return <main className="page"><p role="status">Loading blocked accounts…</p></main>;
+    return <SocialSkeleton heading="Blocked Accounts" />;
   }
 
   if (error) {

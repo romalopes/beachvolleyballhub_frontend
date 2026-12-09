@@ -20,6 +20,7 @@ import {
 } from "./nav-config";
 import { useTestAccess } from "../auth/TestAccessContext";
 import NotificationBell from "./NotificationBell";
+import FriendRequestBadge from "./FriendRequestBadge";
 
 
 
@@ -72,9 +73,11 @@ function isPathActive(pathname: string, path: string) {
 function SidebarNavLink({
   link,
   menuCollapsed,
+  badge,
 }: {
   link: SidebarLink;
   menuCollapsed: boolean;
+  badge?: React.ReactNode;
 }) {
   const Icon = link.icon;
   return (
@@ -86,6 +89,7 @@ function SidebarNavLink({
     >
       <Icon aria-hidden="true" />
       <span className="sidebar-link-label">{link.label}</span>
+      {badge && <span className="sidebar-link-badge">{badge}</span>}
     </NavLink>
   );
 }
@@ -209,13 +213,17 @@ export default function Sidebar({
                 {group.items
                   .filter((item) => !item.adminOnly || isAdmin)
                   .filter((item) => !item.platformStaffOnly || isPlatformStaff)
-                  .map((item) => (
-                    <SidebarNavLink
-                      key={item.path}
-                      link={item}
-                      menuCollapsed={menuCollapsed}
-                    />
-                  ))}
+                  .map((item) => {
+                    const badge = item.path === "/friend-requests" ? <FriendRequestBadge /> : undefined;
+                    return (
+                      <SidebarNavLink
+                        key={item.path}
+                        link={item}
+                        menuCollapsed={menuCollapsed}
+                        badge={badge}
+                      />
+                    );
+                  })}
               </div>
             </div>
           );

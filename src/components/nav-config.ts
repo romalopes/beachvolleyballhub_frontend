@@ -36,6 +36,7 @@ export type SidebarLink = {
   icon: LucideIcon;
   adminOnly?: boolean;
   platformStaffOnly?: boolean;
+  badge?: React.ReactNode;
 };
 
 export type SidebarGroup = {
@@ -80,8 +81,18 @@ export const navGroups: SidebarGroup[] = [
     label: "Community & Events",
     icon: Network,
     items: [
-      { path: "/players", label: "Players", icon: Users, platformStaffOnly: true },
-      { path: "/coaches", label: "Coaches", icon: Volleyball, platformStaffOnly: true },
+      {
+        path: "/players",
+        label: "Players",
+        icon: Users,
+        platformStaffOnly: true,
+      },
+      {
+        path: "/coaches",
+        label: "Coaches",
+        icon: Volleyball,
+        platformStaffOnly: true,
+      },
       { path: "/organisations", label: "Organisations", icon: Building2 },
       { path: "/groups", label: "Groups", icon: UsersRound },
       { path: "/locations", label: "Locations", icon: MapPin },
@@ -95,9 +106,21 @@ export const navGroups: SidebarGroup[] = [
     staffOnly: true,
     items: [
       { path: "/assessments", label: "Assessments", icon: Star },
-      { path: "/assessment-sessions", label: "Assessment sessions", icon: CalendarDays },
-      { path: "/ranking-consolidations", label: "Ranking consolidations", icon: Trophy },
-      { path: "/assessment-definitions", label: "Assessment definitions", icon: ClipboardList },
+      {
+        path: "/assessment-sessions",
+        label: "Assessment sessions",
+        icon: CalendarDays,
+      },
+      {
+        path: "/ranking-consolidations",
+        label: "Ranking consolidations",
+        icon: Trophy,
+      },
+      {
+        path: "/assessment-definitions",
+        label: "Assessment definitions",
+        icon: ClipboardList,
+      },
     ],
   },
   {
@@ -106,12 +129,34 @@ export const navGroups: SidebarGroup[] = [
     icon: FileText,
     items: [
       { path: "/hire-analysis", label: "Hire Analysis", icon: Sparkles },
-      { path: "/admin/analysis-requests", label: "Manage Requests", icon: ClipboardList, platformStaffOnly: true },
+      {
+        path: "/admin/analysis-requests",
+        label: "Manage Requests",
+        icon: ClipboardList,
+        platformStaffOnly: true,
+      },
       { path: "/analyses", label: "Analysis", icon: FileText },
-      { path: "/my/analysis-requests", label: "My Analysis Requests", icon: ClipboardList },
-      { path: "/settings/analysis-packages", label: "Analysis Packages", icon: Package, platformStaffOnly: true },
-      { path: "/assessment-sessions", label: "Assessment sessions", icon: CalendarDays },
-      { path: "/ranking-consolidations", label: "Ranking consolidations", icon: Trophy },
+      {
+        path: "/my/analysis-requests",
+        label: "My Analysis Requests",
+        icon: ClipboardList,
+      },
+      {
+        path: "/settings/analysis-packages",
+        label: "Analysis Packages",
+        icon: Package,
+        platformStaffOnly: true,
+      },
+      {
+        path: "/assessment-sessions",
+        label: "Assessment sessions",
+        icon: CalendarDays,
+      },
+      {
+        path: "/ranking-consolidations",
+        label: "Ranking consolidations",
+        icon: Trophy,
+      },
     ],
   },
   {
@@ -138,20 +183,32 @@ export const userGroup: SidebarGroup = {
     { path: "/account", label: "Account", icon: UserCircle },
     { path: "/subscribe", label: "Plans & pricing", icon: Sparkles },
     { path: "/billing", label: "Billing", icon: CreditCard },
-    { path: "/settings/subscriptions", label: "Subscriptions", icon: CreditCard, adminOnly: true },
-    { path: "/friends", label: "Friends", icon: UserCheck },
-    { path: "/friend-requests", label: "Friend Requests", icon: UserPlus },
-    { path: "/followers", label: "Followers", icon: UsersRound },
-    { path: "/following", label: "Following", icon: UserMinus },
-    { path: "/blocked", label: "Blocked", icon: UserX },
+    {
+      path: "/settings/subscriptions",
+      label: "Subscriptions",
+      icon: CreditCard,
+      adminOnly: true,
+    },
   ],
 };
 
-export const tournamentsLink: SidebarLink = { path: "/tournaments", label: "Tournaments", icon: Trophy };
+export const tournamentsLink: SidebarLink = {
+  path: "/tournaments",
+  label: "Tournaments",
+  icon: Trophy,
+};
 
-export const hireAnalysisLink: SidebarLink = { path: "/hire-analysis", label: "Hire Analysis", icon: Sparkles };
+export const hireAnalysisLink: SidebarLink = {
+  path: "/hire-analysis",
+  label: "Hire Analysis",
+  icon: Sparkles,
+};
 
-export const contactLink: SidebarLink = { path: "/contact", label: "Contact", icon: Mail };
+export const contactLink: SidebarLink = {
+  path: "/contact",
+  label: "Contact",
+  icon: Mail,
+};
 
 export const mobileBottomNavLinks: SidebarLink[] = [
   { path: "/", label: "Home", icon: Home },

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { User, Search, X } from "lucide-react";
 import { api, type FriendshipSummary } from "../api";
+import { SocialSkeleton } from "../components/social/SocialSkeleton";
 
 export default function Friends() {
   const [friends, setFriends] = useState<FriendshipSummary[]>([]);
@@ -40,7 +41,7 @@ export default function Friends() {
   });
 
   if (loading && friends.length === 0) {
-    return <main className="page"><p role="status">Loading friends…</p></main>;
+    return <SocialSkeleton heading="Friends" />;
   }
 
   if (error) {
