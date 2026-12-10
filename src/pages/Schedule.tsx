@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { CalendarCheck, MapPin, Users } from 'lucide-react';
@@ -16,11 +16,17 @@ export default function Schedule() {
   const { user } = useAuth();
   const navigate = useNavigate();
 
+  // Calendar range filters
+  const rangeFilters = useMemo(
+    () => ({
+      starts_at: toISODate(new Date()),
+      ends_at: toISODate(new Date(Date.now() + 90 * 24 * 60 * 60 * 1000)), // 90 days ahead
+    }),
+    [],
+  );
+
   // Use unified calendar events hook with personal filter
-  const { calendarEvents: allCalendarEvents, loading } = useCalendarEvents(mine ? "my" : "all", {
-    starts_at: toISODate(new Date()),
-    ends_at: toISODate(new Date(Date.now() + 90 * 24 * 60 * 60 * 1000)), // 90 days ahead
-  });
+  const { calendarEvents: allCalendarEvents, loading } = useCalendarEvents(mine ? "my" : "all", rangeFilters);
 
   const formatDate = (dateStr: string) => {
     const date = new Date(dateStr);

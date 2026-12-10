@@ -180,7 +180,15 @@ export default function EventAgendaList({
                         </span>
                         {ev.locationLabel && <span className="agenda-event-location">{ev.locationLabel}</span>}
                       </span>
-                      <span className="agenda-event-badge">
+                      <span className={`agenda-event-badge ${
+                        isTraining
+                          ? (ev.source as any).training_series_id
+                            ? "agenda-event-badge--recurring"
+                            : "agenda-event-badge--scheduled"
+                          : (ev.source as any).publication_state === "cancelled"
+                          ? "agenda-event-badge--cancelled"
+                          : "agenda-event-badge--active"
+                      }`}>
                         {isTraining
                           ? (ev.source as any).training_series_id
                             ? "Recurring"

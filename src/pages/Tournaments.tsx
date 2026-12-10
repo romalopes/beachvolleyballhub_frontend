@@ -18,14 +18,11 @@ import FilterState from "../components/FilterState";
 import LibraryHero from "../components/LibraryHero";
 import TournamentFilterForm from "../components/TournamentFilterForm";
 import TournamentList from "../components/TournamentList";
-import CalendarEvent from "../components/calendar/CalendarEvent";
-import CalendarGrid from "../components/calendar/CalendarGrid";
 import CalendarToolbar, {
   CalendarToolbarTabs,
 } from "../components/calendar/CalendarToolbar";
+import MonthAgendaCalendar from "../components/calendar/MonthAgendaCalendar";
 import { useCalendarEvents } from "../hooks/useTournaments";
-import { eventToGridDates } from "../utils/calendarEvent";
-import type { CalendarEventItem } from "../utils/calendarEvent";
 import {
   addDays,
   addMonths,
@@ -36,7 +33,6 @@ import {
 import {
   filtersFromSearchParams,
   monthFromSearchParam,
-  tournamentRelationship,
   tournamentSearchParams,
   type TournamentRange,
   type TournamentView,
@@ -79,10 +75,16 @@ export default function TournamentsPage() {
   const [isFiltersCollapsed, setIsFiltersCollapsed] = useState(false);
   const { user } = useAuth();
 
-  const { calendarEvents: allCalendarEvents } = useCalendarEvents("all", {
-    starts_at: toISODate(days[0]),
-    ends_at: toISODate(addDays(days[days.length - 1], 1)),
-  });
+  const rangeFilters = useMemo(
+    () => ({
+      ...filters,
+      starts_at: toISODate(days[0]),
+      ends_at: toISODate(addDays(days[days.length - 1], 1)),
+    }) as { starts_at: string; ends_at: string },
+    [days, filters],
+  );
+
+  const { calendarEvents: allCalendarEvents } = useCalendarEvents("all", rangeFilters);
 
   const updateUrl = useCallback(
     (
@@ -97,27 +99,6 @@ export default function TournamentsPage() {
     },
     [cursor, range, setSearchParams, view],
   );
-  const rangeFilters = useMemo<TournamentFilters>(
-    () => ({
-      ...filters,
-      starts_at: toISODate(days[0]),
-      ends_at: toISODate(addDays(days[days.length - 1], 1)),
-    }),
-    [days, filters],
-  );
-  const grouped = useMemo(() => {
-    const events = allCalendarEvents ?? [];
-    const grouped = new Map<string, CalendarEventItem[]>();
-    for (const event of events) {
-      const gridDates = eventToGridDates(event);
-      for (const key of gridDates) {
-        const list = grouped.get(key) ?? [];
-        list.push(event);
-        grouped.set(key, list);
-      }
-    }
-    return grouped;
-  }, [allCalendarEvents]);
   const title =
     navigationRange === "month"
       ? cursor.toLocaleDateString("en-US", {
@@ -244,35 +225,14 @@ export default function TournamentsPage() {
               groupByWeek
             />
           ) : (
-            <CalendarGrid
-              days={days}
-              itemsByDay={grouped}
+            <MonthAgendaCalendar
               cursor={cursor}
-              range={range}
-              className="tournament-calendar"
-              ariaLabel={`${title} event calendar`}
-              renderItem={(event, key) => {
-                // Use the unified CalendarEventItem structure
-                const isCancelled = event.type === "tournament" && (event.source as any).publication_state === "cancelled";
-                const relationship = event.type === "tournament"
-                  ? tournamentRelationship(event.source as import("../api").Tournament, user?.account_id)
-                  : null; // Training sessions don't have this relationship
-                
-                return (
-                  <CalendarEvent
-                    key={`${event.id}-${key}`}
-                    className={`calendar-event${isCancelled ? " cancelled" : ""}${relationship ? ` tournament-event--${relationship}` : ""}`}
-                    onClick={() => window.location.href = event.href}
-                    title={event.title}
-                    details={
-                      <>
-                        {event.source.organisation?.name}
-                        {isCancelled ? " · Cancelled" : ""}
-                      </>
-                    }
-                  />
-                );
-              }}
+              events={allCalendarEvents ?? []}
+              onDaySelect={(dateKey) => updateUrl(filters, view, new Date(dateKey))}
+              onViewAll={() => updateUrl(filters, "list")}
+              selectedDateKey={undefined}
+              eventTypeFilter="tournament"
+              showAllEvents={false}
             />
           )}
         </main>

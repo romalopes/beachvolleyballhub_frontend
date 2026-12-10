@@ -72,11 +72,17 @@ export default function Training() {
     [range, cursor],
   );
 
+  // Calendar range filters
+  const rangeFilters = useMemo(
+    () => ({
+      starts_at: toISODate(days[0]),
+      ends_at: toISODate(addDays(days[days.length - 1], 1)),
+    }),
+    [days],
+  );
+
   // *** Phase 5 Change: Use unified event hook ***
-  const { calendarEvents: allCalendarEvents, loading, error, reload } = useCalendarEvents("all", {
-    starts_at: toISODate(days[0]),
-    ends_at: toISODate(addDays(days[days.length - 1], 1)),
-  });
+  const { calendarEvents: allCalendarEvents, loading, error, reload } = useCalendarEvents("all", rangeFilters);
   // ********************************************
 
   // The series catalogue feeds the series filter dropdown. If it is
