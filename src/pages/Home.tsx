@@ -24,6 +24,7 @@ import HomeLocationPanel from "../components/locations/HomeLocationPanel";
 import PlacesToPlay from "../components/home/PlacesToPlay";
 import WeatherWidget from "../components/weather/WeatherWidget";
 import MonthAgendaCalendar from "../components/calendar/MonthAgendaCalendar";
+import AnalysisCard from "../components/home/AnalysisCard";
 import { adaptTrainingSession, adaptTournament } from "../utils/calendarEvent";
 import type { CalendarEventItem } from "../utils/calendarEvent";
 import {
@@ -564,47 +565,35 @@ export default function Home() {
               longitude={effectiveCoordinates.lon}
             />
           )}
-          <Link
-            to="/hire-analysis"
-            className="home-section-card"
-            aria-label="Hire Analysis - Get professional analysis of your beach volleyball performance"
-          >
-            <div className="home-section-card-header">
-              <FileText className="home-section-card-icon" size={20} />
-              <h3>Hire Analysis</h3>
-            </div>
-            <p>
-              Get professional analysis of your beach volleyball performance
-              from expert coaches. Receive detailed feedback on technique,
-              strategy, and areas for improvement.
-            </p>
-            <span className="home-section-link">
-              Get Analysed <ArrowRight size={14} />
-            </span>
-          </Link>{" "}
-          <MonthAgendaCalendar
-            cursor={agendaCursor}
-            events={[
+          <AnalysisCard />
+        </div>
+      </section>
+      <section className="home-sections">
+        <MonthAgendaCalendar
+          className="month-agenda-calendar--fullwidth"
+          cursor={agendaCursor}
+          events={
+            [
               ...trainingSessions.map(adaptTrainingSession),
               ...tournaments.map(adaptTournament),
-            ] as CalendarEventItem[]}
-            onDaySelect={(dateKey) => {
-              // Update cursor to the selected date
-              const newCursor = new Date(dateKey + "T00:00:00");
-              setAgendaCursor(newCursor);
-            }}
-            onViewAll={() => {
-              // Navigate to combined schedule view
-              // Could open a modal or navigate to schedule page
-            }}
-            onRangeChange={(range) => setAgendaRange(range)}
-            showMyTournaments={showMyTournaments}
-            showMyTraining={showMyTraining}
-            localEventRadius={localEventRadius}
-            onLocalEventRadiusChange={setLocalEventRadius}
-            range={agendaRange}
-          />
-        </div>
+            ] as CalendarEventItem[]
+          }
+          onDaySelect={(dateKey) => {
+            // Update cursor to the selected date
+            const newCursor = new Date(dateKey + "T00:00:00");
+            setAgendaCursor(newCursor);
+          }}
+          onViewAll={() => {
+            // Navigate to combined schedule view
+            // Could open a modal or navigate to schedule page
+          }}
+          onRangeChange={(range) => setAgendaRange(range)}
+          showMyTournaments={showMyTournaments}
+          showMyTraining={showMyTraining}
+          localEventRadius={localEventRadius}
+          onLocalEventRadiusChange={setLocalEventRadius}
+          range={agendaRange}
+        />
       </section>
       <section className="home-stats">
         <div className="home-stat">

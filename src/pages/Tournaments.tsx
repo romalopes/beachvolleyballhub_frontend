@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   ArrowUpDown,
@@ -9,7 +9,9 @@ import {
   Trophy,
 } from "lucide-react";
 import {
+  api,
   type Organisation,
+  type PublicationState,
   type TournamentFilters,
   type TournamentOptions,
 } from "../api";
@@ -22,7 +24,8 @@ import CalendarToolbar, {
   CalendarToolbarTabs,
 } from "../components/calendar/CalendarToolbar";
 import MonthAgendaCalendar from "../components/calendar/MonthAgendaCalendar";
-import { useCalendarEvents } from "../hooks/useTournaments";
+import { useTournaments } from "../hooks/useTournaments";
+import { adaptTournament } from "../utils/calendarEvent";
 import {
   addDays,
   addMonths,
@@ -70,21 +73,54 @@ export default function TournamentsPage() {
         : weekGridDays(cursor),
     [cursor, navigationRange],
   );
-  const [options, _setOptions] = useState<TournamentOptions | null>(null);
-  const [organisations, _setOrganisations] = useState<Organisation[]>([]);
+  const [options, setOptions] = useState<TournamentOptions | null>(null);
+  const [organisations, setOrganisations] = useState<Organisation[]>([]);
   const [isFiltersCollapsed, setIsFiltersCollapsed] = useState(false);
   const { user } = useAuth();
+
+  useEffect(() => {
+    let cancelled = false;
+
+    Promise.all([
+      api.tournamentOptions(),
+      api.organisations("active"),
+    ])
+      .then(([nextOptions, response]) => {
+        if (cancelled) return;
+        setOptions(nextOptions);
+        setOrganisations(response.data);
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          console.error("Unable to load tournament filter options:", error);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const rangeFilters = useMemo(
     () => ({
       ...filters,
+      publication_state:
+        filters.publication_state ?? ("active" as PublicationState),
       starts_at: toISODate(days[0]),
       ends_at: toISODate(addDays(days[days.length - 1], 1)),
-    }) as { starts_at: string; ends_at: string },
+    }),
     [days, filters],
   );
 
-  const { calendarEvents: allCalendarEvents } = useCalendarEvents("all", rangeFilters);
+  // This directory intentionally loads tournaments only. The unified schedule
+  // hook also waits for training sessions, which meant a training failure could
+  // discard an otherwise successful tournament response and leave this page
+  // empty. Home uses this same paginated tournament fetch path.
+  const { tournaments, loading } = useTournaments("all", rangeFilters);
+  const calendarEvents = useMemo(
+    () => (tournaments ?? []).map(adaptTournament),
+    [tournaments],
+  );
 
   const updateUrl = useCallback(
     (
@@ -217,17 +253,19 @@ export default function TournamentsPage() {
             organisations={organisations}
             onReset={() => updateUrl({}, view)}
           />
-          {view === "list" ? (
+          {loading ? (
+            <div className="loading-state">Loading upcoming events…</div>
+          ) : view === "list" ? (
             <TournamentList
               filter="all"
               baseFilters={rangeFilters}
-              tournaments={(allCalendarEvents ?? []).filter((e) => e.type === "tournament") as unknown as import("../api").Tournament[]}
+              tournaments={tournaments}
               groupByWeek
             />
           ) : (
             <MonthAgendaCalendar
               cursor={cursor}
-              events={allCalendarEvents ?? []}
+              events={calendarEvents}
               onDaySelect={(dateKey) => updateUrl(filters, view, new Date(dateKey))}
               onViewAll={() => updateUrl(filters, "list")}
               selectedDateKey={undefined}

@@ -100,7 +100,9 @@ function formatInTimezone(
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-    ...(withTime ? { hour: "2-digit", minute: "2-digit", hourCycle: "h23" } : {}),
+    ...(withTime
+      ? { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }
+      : {}),
   }).formatToParts(new Date(iso));
   const part = (type: string) =>
     parts.find((p) => p.type === type)?.value ?? "";
@@ -123,7 +125,9 @@ export default function TournamentForm({
   const isNew = !initial;
   const { user } = useAuth();
   const [options, setOptions] = useState<TournamentOptions | null>(null);
-  const [organisations, setOrganisations] = useState<Organisation[] | null>(null);
+  const [organisations, setOrganisations] = useState<Organisation[] | null>(
+    null,
+  );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -160,8 +164,12 @@ export default function TournamentForm({
   });
 
   // Division selection state
-  const [selectedDivisionCodes, setSelectedDivisionCodes] = useState<string[]>([]);
-  const [selectedDivisionNumbers, setSelectedDivisionNumbers] = useState<number[]>([]);
+  const [selectedDivisionCodes, setSelectedDivisionCodes] = useState<string[]>(
+    [],
+  );
+  const [selectedDivisionNumbers, setSelectedDivisionNumbers] = useState<
+    number[]
+  >([]);
 
   // Initialize selected divisions from existing divisions when editing
   useEffect(() => {
@@ -209,10 +217,7 @@ export default function TournamentForm({
    * organiser's work.
    */
   const applyDefaultLocation = useCallback(
-    (
-      location: Location | null | undefined,
-      organisationId?: string,
-    ) => {
+    (location: Location | null | undefined, organisationId?: string) => {
       setFormData((current) => {
         const next: FormState = { ...current };
         if (organisationId !== undefined) next.organisation_id = organisationId;
@@ -259,8 +264,7 @@ export default function TournamentForm({
         const orgLocations = response.locations;
         setLocations(orgLocations);
 
-        const hasUserChosenLocation =
-          touchedFields.current.has("location_id");
+        const hasUserChosenLocation = touchedFields.current.has("location_id");
         const hasInitialLocation = !!initial?.location;
         if (
           !hasUserChosenLocation &&
@@ -268,8 +272,9 @@ export default function TournamentForm({
           orgLocations.length > 0
         ) {
           const defaultLoc =
-            orgLocations.find((loc) => (loc as { default?: boolean }).default === true) ||
-            orgLocations[0];
+            orgLocations.find(
+              (loc) => (loc as { default?: boolean }).default === true,
+            ) || orgLocations[0];
           applyDefaultLocation(defaultLoc, formData.organisation_id);
         }
       })
@@ -320,11 +325,14 @@ export default function TournamentForm({
     // selected organisation (fetched by the org-scoped effect above), even
     // for legacy tournaments. Unattached legacy venues are not injected.
     if (formData.location_id && typeof api.locationCourts === "function") {
-      api.locationCourts(Number(formData.location_id)).then((rows) => {
-        if (active) setCourts(rows);
-      }).catch(() => {
-        if (active) setCourts([]);
-      });
+      api
+        .locationCourts(Number(formData.location_id))
+        .then((rows) => {
+          if (active) setCourts(rows);
+        })
+        .catch(() => {
+          if (active) setCourts([]);
+        });
     }
     return () => {
       active = false;
@@ -358,7 +366,9 @@ export default function TournamentForm({
       return {
         ...prev,
         all_day: allDay,
-        starts_at: allDay ? toDate(prev.starts_at) : toTime(prev.starts_at, "00:00"),
+        starts_at: allDay
+          ? toDate(prev.starts_at)
+          : toTime(prev.starts_at, "00:00"),
         ends_at: allDay ? toDate(prev.ends_at) : toTime(prev.ends_at, "23:59"),
       };
     });
@@ -376,9 +386,17 @@ export default function TournamentForm({
   }
 
   // --- divisions & watch links & lifecycle (edit mode only) -----------------
-  const [divisions, setDivisions] = useState<Division[]>(initial?.divisions ?? []);
-  const [watchLinks, setWatchLinks] = useState<WatchLink[]>(initial?.watch_links ?? []);
-  const [newLink, setNewLink] = useState({ name: "", url: "", provider: "youtube" });
+  const [divisions, setDivisions] = useState<Division[]>(
+    initial?.divisions ?? [],
+  );
+  const [watchLinks, setWatchLinks] = useState<WatchLink[]>(
+    initial?.watch_links ?? [],
+  );
+  const [newLink, setNewLink] = useState({
+    name: "",
+    url: "",
+    provider: "youtube",
+  });
   const [childBusy, setChildBusy] = useState<string | null>(null);
   const [childError, setChildError] = useState<string | null>(null);
 
@@ -387,7 +405,11 @@ export default function TournamentForm({
     setChildError(null);
     action()
       .catch((err) =>
-        setChildError(err instanceof Error ? err.message : "The action could not be completed."),
+        setChildError(
+          err instanceof Error
+            ? err.message
+            : "The action could not be completed.",
+        ),
       )
       .finally(() => setChildBusy(null));
   }
@@ -398,7 +420,9 @@ export default function TournamentForm({
       const updated = await api.updateDivision(initial.id, division.id, {
         active: !division.active,
       });
-      setDivisions((prev) => prev.map((d) => (d.id === division.id ? updated : d)));
+      setDivisions((prev) =>
+        prev.map((d) => (d.id === division.id ? updated : d)),
+      );
     });
   }
 
@@ -452,7 +476,8 @@ export default function TournamentForm({
     if (!initial) return;
     const confirmations: Record<string, string> = {
       cancel: "Cancel this tournament? Participants will see it as cancelled.",
-      archive: "Archive this tournament? It will be hidden from public listings.",
+      archive:
+        "Archive this tournament? It will be hidden from public listings.",
       delete: "Delete this tournament permanently? This cannot be undone.",
     };
     const message = confirmations[action];
@@ -471,7 +496,10 @@ export default function TournamentForm({
             : action === "cancel"
               ? await api.cancelTournament(initial.id)
               : await api.restoreTournament(initial.id);
-      setFormData((prev) => ({ ...prev, publication_state: saved.publication_state }));
+      setFormData((prev) => ({
+        ...prev,
+        publication_state: saved.publication_state,
+      }));
       setDivisions(saved.divisions);
       setWatchLinks(saved.watch_links);
     });
@@ -489,7 +517,7 @@ export default function TournamentForm({
       setError("Start and end are required.");
       return;
     }
-    if (formData.ends_at <= formData.starts_at) {
+    if (formData.ends_at < formData.starts_at) {
       setError(
         formData.all_day
           ? "The end date must be after the start date."
@@ -530,7 +558,9 @@ export default function TournamentForm({
       }
       onSuccess(saved);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save tournament.");
+      setError(
+        err instanceof Error ? err.message : "Failed to save tournament.",
+      );
     } finally {
       setSaving(false);
     }
@@ -550,10 +580,10 @@ export default function TournamentForm({
 
   async function syncSelectedDivisions(tournamentId: number) {
     const currentDivisions = divisions;
-    
+
     if (formData.division_scheme === "letter") {
       const selectedSet = new Set(selectedDivisionCodes);
-      
+
       // Create new divisions for selected codes that don't exist
       for (const code of selectedDivisionCodes) {
         const exists = currentDivisions.some((d) => d.letter_level === code);
@@ -561,16 +591,20 @@ export default function TournamentForm({
           await api.createDivision(tournamentId, { letter_level: code });
         }
       }
-      
+
       // Deactivate divisions that are no longer selected
       for (const div of currentDivisions) {
-        if (div.letter_level && !selectedSet.has(div.letter_level) && div.active) {
+        if (
+          div.letter_level &&
+          !selectedSet.has(div.letter_level) &&
+          div.active
+        ) {
           await api.updateDivision(tournamentId, div.id, { active: false });
         }
       }
     } else {
       const selectedSet = new Set(selectedDivisionNumbers);
-      
+
       // Create new divisions for selected numbers that don't exist
       for (const num of selectedDivisionNumbers) {
         const exists = currentDivisions.some((d) => d.division_number === num);
@@ -578,10 +612,14 @@ export default function TournamentForm({
           await api.createDivision(tournamentId, { division_number: num });
         }
       }
-      
+
       // Deactivate divisions that are no longer selected
       for (const div of currentDivisions) {
-        if (div.division_number !== null && !selectedSet.has(div.division_number) && div.active) {
+        if (
+          div.division_number !== null &&
+          !selectedSet.has(div.division_number) &&
+          div.active
+        ) {
           await api.updateDivision(tournamentId, div.id, { active: false });
         }
       }
@@ -670,25 +708,45 @@ export default function TournamentForm({
 
       <div className="admin-field">
         <label htmlFor="tournament-location">Verified venue</label>
-        <select id="tournament-location" value={formData.location_id} onChange={(e) => {
-          const selected = locations.find((row) => row.id === Number(e.target.value));
-          set("location_id", e.target.value);
-          set("court_id", "");
-          // A venue the organiser picked is theirs; no prefill may replace it.
-          markTouched("location_id");
-          if (selected) { set("location_name", selected.name); markTouched("location_name"); }
-          if (e.target.value) void api.locationCourts(Number(e.target.value)).then(setCourts).catch(() => setCourts([]));
-          else setCourts([]);
-        }}>
+        <select
+          id="tournament-location"
+          value={formData.location_id}
+          onChange={(e) => {
+            const selected = locations.find(
+              (row) => row.id === Number(e.target.value),
+            );
+            set("location_id", e.target.value);
+            set("court_id", "");
+            // A venue the organiser picked is theirs; no prefill may replace it.
+            markTouched("location_id");
+            if (selected) {
+              set("location_name", selected.name);
+              markTouched("location_name");
+            }
+            if (e.target.value)
+              void api
+                .locationCourts(Number(e.target.value))
+                .then(setCourts)
+                .catch(() => setCourts([]));
+            else setCourts([]);
+          }}
+        >
           <option value="">No canonical location</option>
-          {locations.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
+          {locations.map((row) => (
+            <option key={row.id} value={row.id}>
+              {row.name}
+            </option>
+          ))}
         </select>
       </div>
       <LocationForm
         mode="create"
         idPrefix="tournament-proposal"
         onCreated={(location) => {
-          setLocations((current) => [location, ...current.filter((row) => row.id !== location.id)]);
+          setLocations((current) => [
+            location,
+            ...current.filter((row) => row.id !== location.id),
+          ]);
           // A venue the organiser proposed is theirs; no prefill may replace it.
           markTouched("location_id");
           markTouched("location_name");
@@ -706,15 +764,52 @@ export default function TournamentForm({
           );
         }}
       />
-      {locationNotice && <p className="field-hint" role="status">{locationNotice}</p>}
-      {courts.length > 0 && <div className="admin-field"><label htmlFor="tournament-court">Court</label><select id="tournament-court" value={formData.court_id} onChange={(e) => set("court_id", e.target.value)}><option value="">No specific court</option>{courts.map((court) => <option key={court.id} value={court.id}>{court.name}</option>)}</select></div>}
+      {locationNotice && (
+        <p className="field-hint" role="status">
+          {locationNotice}
+        </p>
+      )}
+      {courts.length > 0 && (
+        <div className="admin-field">
+          <label htmlFor="tournament-court">Court</label>
+          <select
+            id="tournament-court"
+            value={formData.court_id}
+            onChange={(e) => set("court_id", e.target.value)}
+          >
+            <option value="">No specific court</option>
+            {courts.map((court) => (
+              <option key={court.id} value={court.id}>
+                {court.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
       <div className="admin-field">
         <label htmlFor="tournament-location-name">Venue label</label>
-        <input id="tournament-location-name" type="text" value={formData.location_name} onChange={(e) => { markTouched("location_name"); set("location_name", e.target.value); }} placeholder="e.g. Copacabana Beach" />
+        <input
+          id="tournament-location-name"
+          type="text"
+          value={formData.location_name}
+          onChange={(e) => {
+            markTouched("location_name");
+            set("location_name", e.target.value);
+          }}
+          placeholder="e.g. Copacabana Beach"
+        />
       </div>
       <div className="admin-field">
-        <label htmlFor="tournament-location-detail">Meeting point / access details</label>
-        <input id="tournament-location-detail" type="text" value={formData.location_detail} onChange={(e) => set("location_detail", e.target.value)} placeholder="e.g. Court 3, north entrance" />
+        <label htmlFor="tournament-location-detail">
+          Meeting point / access details
+        </label>
+        <input
+          id="tournament-location-detail"
+          type="text"
+          value={formData.location_detail}
+          onChange={(e) => set("location_detail", e.target.value)}
+          placeholder="e.g. Court 3, north entrance"
+        />
       </div>
 
       <div className="admin-field-row">
@@ -742,7 +837,10 @@ export default function TournamentForm({
               set("division_scheme", e.target.value as DivisionScheme)
             }
           >
-            {(initial?.division_scheme === "letter" ? ["letter"] as const : ["numbered"] as const).map((scheme) => (
+            {(initial?.division_scheme === "letter"
+              ? (["letter"] as const)
+              : (["numbered"] as const)
+            ).map((scheme) => (
               <option key={scheme} value={scheme}>
                 {SCHEME_LABELS[scheme] ?? scheme}
               </option>
@@ -767,7 +865,9 @@ export default function TournamentForm({
                       if (e.target.checked) {
                         setSelectedDivisionCodes((prev) => [...prev, level]);
                       } else {
-                        setSelectedDivisionCodes((prev) => prev.filter((c) => c !== level));
+                        setSelectedDivisionCodes((prev) =>
+                          prev.filter((c) => c !== level),
+                        );
                       }
                     }}
                   />
@@ -788,7 +888,9 @@ export default function TournamentForm({
                       if (e.target.checked) {
                         setSelectedDivisionNumbers((prev) => [...prev, num]);
                       } else {
-                        setSelectedDivisionNumbers((prev) => prev.filter((n) => n !== num));
+                        setSelectedDivisionNumbers((prev) =>
+                          prev.filter((n) => n !== num),
+                        );
                       }
                     }}
                   />
@@ -809,7 +911,10 @@ export default function TournamentForm({
           <select
             id="tournament-timezone"
             value={formData.timezone}
-            onChange={(e) => { markTouched("timezone"); set("timezone", e.target.value); }}
+            onChange={(e) => {
+              markTouched("timezone");
+              set("timezone", e.target.value);
+            }}
           >
             {timezoneChoices.map((tz) => (
               <option key={tz} value={tz}>
@@ -891,7 +996,9 @@ export default function TournamentForm({
           <section className="admin-form-section tournament-editor-divisions">
             <h3>Divisions</h3>
             {divisions.length === 0 ? (
-              <p className="video-form-note">No divisions yet. Use the checkboxes above to add divisions.</p>
+              <p className="video-form-note">
+                No divisions yet. Use the checkboxes above to add divisions.
+              </p>
             ) : (
               <ul className="admin-child-list">
                 {divisions.map((division) => (
@@ -901,10 +1008,20 @@ export default function TournamentForm({
                       {division.active ? "" : " (inactive)"}
                     </span>
                     <span className="admin-child-actions">
-                      <button type="button" className="admin-btn" onClick={() => toggleDivision(division)} disabled={childBusy !== null}>
+                      <button
+                        type="button"
+                        className="admin-btn"
+                        onClick={() => toggleDivision(division)}
+                        disabled={childBusy !== null}
+                      >
                         {division.active ? "Deactivate" : "Activate"}
                       </button>
-                      <button type="button" className="admin-btn" onClick={() => removeDivision(division)} disabled={childBusy !== null}>
+                      <button
+                        type="button"
+                        className="admin-btn"
+                        onClick={() => removeDivision(division)}
+                        disabled={childBusy !== null}
+                      >
                         Remove
                       </button>
                     </span>
@@ -926,19 +1043,74 @@ export default function TournamentForm({
                       {link.name} — {link.url}
                     </span>
                     <span className="admin-child-actions">
-                      <button type="button" className="admin-btn" onClick={() => moveWatchLink(link, -1)} disabled={index === 0 || childBusy !== null} aria-label={`Move ${link.name} up`}>↑</button>
-                      <button type="button" className="admin-btn" onClick={() => moveWatchLink(link, 1)} disabled={index === watchLinks.length - 1 || childBusy !== null} aria-label={`Move ${link.name} down`}>↓</button>
-                      <button type="button" className="admin-btn" onClick={() => removeWatchLink(link)} disabled={childBusy !== null}>Remove</button>
+                      <button
+                        type="button"
+                        className="admin-btn"
+                        onClick={() => moveWatchLink(link, -1)}
+                        disabled={index === 0 || childBusy !== null}
+                        aria-label={`Move ${link.name} up`}
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        className="admin-btn"
+                        onClick={() => moveWatchLink(link, 1)}
+                        disabled={
+                          index === watchLinks.length - 1 || childBusy !== null
+                        }
+                        aria-label={`Move ${link.name} down`}
+                      >
+                        ↓
+                      </button>
+                      <button
+                        type="button"
+                        className="admin-btn"
+                        onClick={() => removeWatchLink(link)}
+                        disabled={childBusy !== null}
+                      >
+                        Remove
+                      </button>
                     </span>
                   </li>
                 ))}
               </ul>
             )}
             <div className="admin-field-row">
-              <input type="text" value={newLink.name} onChange={(e) => setNewLink((p) => ({ ...p, name: e.target.value }))} placeholder="Name (e.g. Livestream)" />
-              <input type="url" value={newLink.url} onChange={(e) => setNewLink((p) => ({ ...p, url: e.target.value }))} placeholder="https://…" />
-              <input type="text" value={newLink.provider} onChange={(e) => setNewLink((p) => ({ ...p, provider: e.target.value }))} placeholder="provider (e.g. youtube)" />
-              <button type="button" className="admin-btn" onClick={addWatchLink} disabled={childBusy !== null || !newLink.name.trim() || !newLink.url.trim()}>
+              <input
+                type="text"
+                value={newLink.name}
+                onChange={(e) =>
+                  setNewLink((p) => ({ ...p, name: e.target.value }))
+                }
+                placeholder="Name (e.g. Livestream)"
+              />
+              <input
+                type="url"
+                value={newLink.url}
+                onChange={(e) =>
+                  setNewLink((p) => ({ ...p, url: e.target.value }))
+                }
+                placeholder="https://…"
+              />
+              <input
+                type="text"
+                value={newLink.provider}
+                onChange={(e) =>
+                  setNewLink((p) => ({ ...p, provider: e.target.value }))
+                }
+                placeholder="provider (e.g. youtube)"
+              />
+              <button
+                type="button"
+                className="admin-btn"
+                onClick={addWatchLink}
+                disabled={
+                  childBusy !== null ||
+                  !newLink.name.trim() ||
+                  !newLink.url.trim()
+                }
+              >
                 Add link
               </button>
             </div>
@@ -948,23 +1120,62 @@ export default function TournamentForm({
             <h3>Lifecycle</h3>
             <div className="admin-form-actions">
               {formData.publication_state === "draft" && (
-                <button type="button" className="admin-btn" onClick={() => lifecycle("publish")} disabled={childBusy !== null}>Publish</button>
+                <button
+                  type="button"
+                  className="admin-btn"
+                  onClick={() => lifecycle("publish")}
+                  disabled={childBusy !== null}
+                >
+                  Publish
+                </button>
               )}
-              {(formData.publication_state === "draft" || formData.publication_state === "active") && (
-                <button type="button" className="admin-btn" onClick={() => lifecycle("archive")} disabled={childBusy !== null}>Archive</button>
+              {(formData.publication_state === "draft" ||
+                formData.publication_state === "active") && (
+                <button
+                  type="button"
+                  className="admin-btn"
+                  onClick={() => lifecycle("archive")}
+                  disabled={childBusy !== null}
+                >
+                  Archive
+                </button>
               )}
               {formData.publication_state === "active" && (
-                <button type="button" className="admin-btn" onClick={() => lifecycle("cancel")} disabled={childBusy !== null}>Cancel tournament</button>
+                <button
+                  type="button"
+                  className="admin-btn"
+                  onClick={() => lifecycle("cancel")}
+                  disabled={childBusy !== null}
+                >
+                  Cancel tournament
+                </button>
               )}
-              {(formData.publication_state === "cancelled" || formData.publication_state === "archived") && (
-                <button type="button" className="admin-btn" onClick={() => lifecycle("restore")} disabled={childBusy !== null}>Restore</button>
+              {(formData.publication_state === "cancelled" ||
+                formData.publication_state === "archived") && (
+                <button
+                  type="button"
+                  className="admin-btn"
+                  onClick={() => lifecycle("restore")}
+                  disabled={childBusy !== null}
+                >
+                  Restore
+                </button>
               )}
-              <button type="button" className="admin-btn admin-btn-danger" onClick={() => lifecycle("delete")} disabled={childBusy !== null}>Delete permanently</button>
+              <button
+                type="button"
+                className="admin-btn admin-btn-danger"
+                onClick={() => lifecycle("delete")}
+                disabled={childBusy !== null}
+              >
+                Delete permanently
+              </button>
             </div>
           </section>
 
           {childError && (
-            <div className="auth-flash auth-flash-error" role="alert">{childError}</div>
+            <div className="auth-flash auth-flash-error" role="alert">
+              {childError}
+            </div>
           )}
         </>
       )}
@@ -991,7 +1202,3 @@ export default function TournamentForm({
     </form>
   );
 }
-
-
-
-

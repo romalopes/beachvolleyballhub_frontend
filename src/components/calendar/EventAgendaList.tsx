@@ -1,3 +1,5 @@
+import { useEffect, useRef } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   sortEventsWithinDay,
   eventToCalendarDate,
@@ -26,6 +28,8 @@ export default function EventAgendaList({
   selectedDateKey,
   eventTypeFilter = "all",
 }: EventAgendaListProps) {
+  const selectedGroupRef = useRef<HTMLDivElement>(null);
+
   let filteredEvents = [...events];
   if (eventTypeFilter === "training") {
     filteredEvents = filteredEvents.filter((ev) => ev.type === "training");
@@ -61,6 +65,17 @@ export default function EventAgendaList({
   const displayGroups = selectedDateKey
     ? groups.filter((g) => g.dateKey === selectedDateKey)
     : groups;
+
+  // Scroll to selected group when selectedDateKey changes
+  useEffect(() => {
+    if (selectedDateKey && selectedGroupRef.current) {
+      selectedGroupRef.current.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+        inline: "nearest",
+      });
+    }
+  }, [selectedDateKey]);
 
   return (
     <div className="event-agenda-list" aria-label="Event agenda">
@@ -123,6 +138,8 @@ export default function EventAgendaList({
           {groups.map((group) => (
             <div
               key={group.dateKey}
+              ref={group.isSelected ? selectedGroupRef : undefined}
+              id={`agenda-day-${group.dateKey}`}
               className={`agenda-day-group${group.isSelected ? " selected" : ""}`}
               aria-selected={group.isSelected}
             >

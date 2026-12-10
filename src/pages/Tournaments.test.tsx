@@ -54,6 +54,7 @@ describe("Tournaments directory", () => {
     const user = userEvent.setup();
     renderPage();
     expect(await screen.findByText("Sand Series")).toBeInTheDocument();
+    expect(screen.getByTitle("1 tournament")).toBeInTheDocument();
     expect(mockedApi.tournaments).toHaveBeenCalledWith(expect.objectContaining({ starts_at: "2026-03-01", ends_at: "2026-04-05", page: 1, per_page: 100 }), expect.objectContaining({ signal: expect.any(AbortSignal) }));
     await user.click(screen.getByRole("button", { name: /sand series/i }));
     expect(await screen.findByText("Tournament detail")).toBeInTheDocument();

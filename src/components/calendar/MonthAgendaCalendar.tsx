@@ -24,6 +24,7 @@ interface MonthAgendaCalendarProps {
   selectedDateKey?: string;
   eventTypeFilter?: "all" | "training" | "tournament";
   showAllEvents?: boolean;
+  className?: string;
 }
 
 export default function MonthAgendaCalendar({
@@ -38,6 +39,7 @@ export default function MonthAgendaCalendar({
   onLocalEventRadiusChange: _onLocalEventRadiusChange,
   range: _range = "month",
   eventTypeFilter: _eventTypeFilter = "all",
+  className = "",
 }: MonthAgendaCalendarProps) {
   const [cursor, setCursor] = useState(initialCursor || new Date());
   const [selectedDateKey, setSelectedDateKey] = useState<string | undefined>(
@@ -188,83 +190,96 @@ export default function MonthAgendaCalendar({
   const todayBtn = () => setCursor(new Date());
 
   return (
-    <div className="month-agenda-calendar" aria-label="Month agenda calendar">
-      <header className="month-agenda-header">
-        <div className="month-agenda-toolbar">
-          <button
-            type="button"
-            className="nav-btn"
-            onClick={prevMonth}
-            aria-label="Previous month"
-          >
-            ←
-          </button>
-          <span className="month-title">
-            {cursor.toLocaleDateString("en-US", {
-              month: "long",
-              year: "numeric",
-            })}
-          </span>
-          <button
-            type="button"
-            className="nav-btn"
-            onClick={nextMonth}
-            aria-label="Next month"
-          >
-            →
-          </button>
-          <button
-            type="button"
-            className="nav-btn today-btn"
-            onClick={todayBtn}
-            aria-label="Go to today"
-          >
-            Today
-          </button>
-        </div>
+    <div className={`month-agenda-calendar ${className}`} aria-label="Month agenda calendar">
+      <div className="month-agenda-toolbar">
+        <button
+          type="button"
+          className="nav-btn"
+          onClick={prevMonth}
+          aria-label="Previous month"
+        >
+          ←
+        </button>
+        <span className="month-title">
+          {cursor.toLocaleDateString("en-US", {
+            month: "long",
+            year: "numeric",
+          })}
+        </span>
+        <button
+          type="button"
+          className="nav-btn"
+          onClick={nextMonth}
+          aria-label="Next month"
+        >
+          →
+        </button>
+        <button
+          type="button"
+          className="nav-btn today-btn"
+          onClick={todayBtn}
+          aria-label="Go to today"
+        >
+          Today
+        </button>
+      </div>
 
-        <CompactMonthGrid
-          cursor={cursor}
-          events={filteredEvents || []}
-          onDayClick={handleDayClick}
-          selectedDateKey={selectedDateKey}
-        />
-      </header>
-
-      <main className="month-agenda-main">
-        {isLoading ? (
-          <p className="loading-state">Loading upcoming events…</p>
-        ) : agendaError ? (
-          <p className="error-state" role="alert">
-            Upcoming events are temporarily unavailable. {agendaError}
-          </p>
-        ) : selectedDateKey === "all" ? (
-          <EventAgendaList
-            events={filteredEvents || []}
+      <div className="month-agenda-body">
+        <aside className="month-agenda-calendar-pane" aria-label="Calendar">
+          <CompactMonthGrid
             cursor={cursor}
-            onViewAll={handleViewAll}
-            selectedDateKey="all"
-            eventTypeFilter={_eventTypeFilter}
-          />
-        ) : selectedDateKey ? (
-          <EventAgendaList
             events={filteredEvents || []}
-            cursor={cursor}
-            onViewAll={handleViewAll}
+            onDayClick={handleDayClick}
             selectedDateKey={selectedDateKey}
-            eventTypeFilter={_eventTypeFilter}
           />
-        ) : (
-          <p className="agenda-empty-state">
-            No events scheduled for{" "}
-            {cursor.toLocaleDateString("en-US", {
-              month: "long",
-              year: "numeric",
-            })}
-            .
-          </p>
-        )}
-      </main>
+        </aside>
+
+        <main className="month-agenda-agenda-pane" aria-label="Events">
+          {isLoading ? (
+            <p className="loading-state">Loading upcoming events…</p>
+          ) : agendaError ? (
+            <p className="error-state" role="alert">
+              Upcoming events are temporarily unavailable. {agendaError}
+            </p>
+          ) : selectedDateKey === "all" ? (
+            <EventAgendaList
+              events={filteredEvents || []}
+              cursor={cursor}
+              onViewAll={handleViewAll}
+              selectedDateKey="all"
+              eventTypeFilter={_eventTypeFilter}
+            />
+          ) : selectedDateKey ? (
+            <EventAgendaList
+              events={filteredEvents || []}
+              cursor={cursor}
+              onViewAll={handleViewAll}
+              selectedDateKey={selectedDateKey}
+              eventTypeFilter={_eventTypeFilter}
+            />
+          ) : filteredEvents.length === 0 ? (
+            <p className="agenda-empty-state">
+              No events scheduled for{" "}
+              {cursor.toLocaleDateString("en-US", {
+                month: "long",
+                year: "numeric",
+              })}
+              .
+            </p>
+          ) : (
+            // Mirror the Home agenda: with no specific day selected, show the
+            // full list of events for the displayed range instead of a bare
+            // empty-state message.
+            <EventAgendaList
+              events={filteredEvents || []}
+              cursor={cursor}
+              onViewAll={handleViewAll}
+              selectedDateKey={undefined}
+              eventTypeFilter={_eventTypeFilter}
+            />
+          )}
+        </main>
+      </div>
     </div>
   );
 }

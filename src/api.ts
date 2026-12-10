@@ -473,6 +473,8 @@ export interface InvoiceFilters {
   overdueOnly?: boolean;
   page?: number;
   per_page?: number;
+    sort?: "created_at" | "updated_at" | "title";
+    direction?: "asc" | "desc";
 }
 
 /** Guest view of an analysis request (IDENTITY-265), fetched with the secure
@@ -1052,6 +1054,8 @@ export interface AssessmentFilters {
   mine?: boolean;
   page?: number;
   per_page?: number;
+    sort?: "created_at" | "updated_at" | "title";
+    direction?: "asc" | "desc";
 }
 
 export type AssessmentSessionStatus = "draft" | "published" | "withdrawn";
@@ -2747,6 +2751,8 @@ export interface TournamentFilters {
   radius_km?: number;
   page?: number;
   per_page?: number;
+    sort?: "created_at" | "updated_at" | "title";
+    direction?: "asc" | "desc";
 }
 
 /**
@@ -3452,6 +3458,8 @@ export const api = {
     q?: string;
     page?: number;
     per_page?: number;
+    sort?: "created_at" | "updated_at" | "title";
+    direction?: "asc" | "desc";
     /**
      * Restrict to a verification state. "verified" is the one that matters
      * for attaching a venue to an organisation — the server refuses anything
@@ -3555,6 +3563,8 @@ export const api = {
     q?: string;
     page?: number;
     per_page?: number;
+    sort?: "created_at" | "updated_at" | "title";
+    direction?: "asc" | "desc";
   }) => {
     const qs = new URLSearchParams();
     if (params?.status) qs.set("status", params.status);
@@ -3618,6 +3628,8 @@ export const api = {
     upcoming?: boolean;
     page?: number;
     per_page?: number;
+    sort?: "created_at" | "updated_at" | "title";
+    direction?: "asc" | "desc";
   }) => {
     const qs = new URLSearchParams();
     if (params?.status) qs.set("status", params.status);
@@ -3651,6 +3663,8 @@ export const api = {
       to?: string;
       page?: number;
       per_page?: number;
+    sort?: "created_at" | "updated_at" | "title";
+    direction?: "asc" | "desc";
     },
   ) => {
     const qs = new URLSearchParams();
@@ -3751,6 +3765,8 @@ export const api = {
     mine?: boolean;
     page?: number;
     per_page?: number;
+    sort?: "created_at" | "updated_at" | "title";
+    direction?: "asc" | "desc";
   }) => {
     const qs = new URLSearchParams();
     if (params?.q) qs.set("q", params.q);
@@ -3995,6 +4011,8 @@ export const api = {
     mine?: boolean;
     page?: number;
     per_page?: number;
+    sort?: "created_at" | "updated_at" | "title";
+    direction?: "asc" | "desc";
   }) => {
     const qs = new URLSearchParams();
     if (params?.q) qs.set("q", params.q);
@@ -4840,6 +4858,8 @@ export const api = {
   adminUsers: async (params?: {
     page?: number;
     per_page?: number;
+    sort?: "created_at" | "updated_at" | "title";
+    direction?: "asc" | "desc";
     search?: string;
   }) => {
     const qs = new URLSearchParams();
@@ -5160,6 +5180,8 @@ export const api = {
     params: {
       page?: number;
       per_page?: number;
+    sort?: "created_at" | "updated_at" | "title";
+    direction?: "asc" | "desc";
       action?: string;
       action_filter?: string;
       user_id?: string;
@@ -5402,6 +5424,8 @@ export const api = {
     q?: string;
     page?: number;
     per_page?: number;
+    sort?: "created_at" | "updated_at" | "title";
+    direction?: "asc" | "desc";
   }) => {
     const qs = new URLSearchParams();
     if (params?.status) qs.set("status", params.status);
@@ -5410,6 +5434,8 @@ export const api = {
     if (params?.q) qs.set("q", params.q);
     if (params?.page) qs.set("page", String(params.page));
     if (params?.per_page) qs.set("per_page", String(params.per_page));
+    if (params?.sort) qs.set("sort", params.sort);
+    if (params?.direction) qs.set("direction", params.direction);
     const query = qs.toString();
     return fetchAPI<{ data: AnalysisSummary[]; meta: { page: number; per_page: number; total_count: number } }>(
       `/analyses${query ? `?${query}` : ""}`,
@@ -5500,7 +5526,9 @@ export const api = {
   // ===== End Analysis API Methods =====
 
   // ===== Notifications (IDENTITY-249) =====
-  notifications: (params: { page?: number; per_page?: number; unread?: boolean; event_type?: string } = {}) => {
+  notifications: (params: { page?: number; per_page?: number;
+    sort?: "created_at" | "updated_at" | "title";
+    direction?: "asc" | "desc"; unread?: boolean; event_type?: string } = {}) => {
     const query = new URLSearchParams();
     if (params.page) query.set("page", String(params.page));
     if (params.per_page) query.set("per_page", String(params.per_page));
@@ -5625,7 +5653,9 @@ export const api = {
     reason: string;
   }) => postJSON<{ billing_subscription: unknown }>("/admin/billing/assignments", data),
   adminBillingSubscriptions: (
-    params: { page?: number; per_page?: number; status?: string } = {},
+    params: { page?: number; per_page?: number;
+    sort?: "created_at" | "updated_at" | "title";
+    direction?: "asc" | "desc"; status?: string } = {},
   ) => {
     const query = new URLSearchParams();
     if (params.page) query.set("page", String(params.page));
@@ -5637,7 +5667,9 @@ export const api = {
     );
   },
   adminBillingEvents: (
-    params: { page?: number; per_page?: number; status?: string; event_type?: string } = {},
+    params: { page?: number; per_page?: number;
+    sort?: "created_at" | "updated_at" | "title";
+    direction?: "asc" | "desc"; status?: string; event_type?: string } = {},
   ) => {
     const query = new URLSearchParams();
     if (params.page) query.set("page", String(params.page));
