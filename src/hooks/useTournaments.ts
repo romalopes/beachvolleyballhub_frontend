@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchAllTournamentPages, fetchAllTrainingSessions } from '../utils/tournaments';
 import { api, type Tournament, type TournamentFilters } from '../api';
 import { adaptTrainingSession, adaptTournament } from '../utils/calendarEvent';
@@ -14,7 +14,14 @@ export function useTournaments(filter: TournamentFilter, baseFilters: Tournament
   const [reloadKey, setReloadKey] = useState(0);
   const reload = useCallback(() => setReloadKey(key => key + 1), []);
 
+  // Create a stable key for the filters to prevent unnecessary re-fetches
+  const filtersKey = useRef<string>('');
+
   useEffect(() => {
+    const newKey = JSON.stringify({ filter, baseFilters });
+    if (filtersKey.current === newKey && reloadKey === 0) return;
+    filtersKey.current = newKey;
+
     const controller = new AbortController();
 
     const load = async () => {
@@ -54,7 +61,17 @@ export function useCalendarEvents(
   const [reloadKey, setReloadKey] = useState(0);
   const reload = useCallback(() => setReloadKey(key => key + 1), []);
 
+  // Use a ref to track the previous filters key for deduplication
+  const filtersKey = useRef<string>('');
+
   useEffect(() => {
+    const newKey = JSON.stringify({ filter, baseFilters });
+    // Skip if filters haven't changed and no explicit reload requested
+    if (filtersKey.current === newKey && reloadKey === 0) {
+      return;
+    }
+    filtersKey.current = newKey;
+
     const controller = new AbortController();
 
     const load = async () => {
@@ -64,10 +81,22 @@ export function useCalendarEvents(
         const filterObj = filter === 'my' ? { mine: true } : {};
         const finalFilters = { ...baseFilters, ...filterObj };
 
+        // Transform filters for each API:
+        // - Tournaments: uses starts_at, ends_at (half-open overlap)
+        // - Training sessions: uses starts_at_from, starts_at_to (start-date only)
+        const tournamentFilters = { ...finalFilters };
+        const trainingFilters = {
+          ...finalFilters,
+          starts_at_from: finalFilters.starts_at,
+          starts_at_to: finalFilters.ends_at,
+        };
+        delete trainingFilters.starts_at;
+        delete trainingFilters.ends_at;
+
         // Fetch both Tournaments and Training Sessions
         const [tournamentsResponse, trainingSessionsResponse] = await Promise.all([
-          fetchAllTournamentPages(finalFilters, controller.signal, api.tournaments),
-          fetchAllTrainingSessions(finalFilters, controller.signal, api.trainingSessions),
+          fetchAllTournamentPages(tournamentFilters, controller.signal, api.tournaments),
+          fetchAllTrainingSessions(trainingFilters, controller.signal, api.trainingSessions),
         ]);
 
         const tournaments = tournamentsResponse || [];

@@ -37,14 +37,26 @@ export default function MonthAgendaCalendar({
   localEventRadius: _localEventRadius = "all",
   onLocalEventRadiusChange: _onLocalEventRadiusChange,
   range: _range = "month",
+  eventTypeFilter: _eventTypeFilter = "all",
 }: MonthAgendaCalendarProps) {
   const [cursor, setCursor] = useState(initialCursor || new Date());
   const [selectedDateKey, setSelectedDateKey] = useState<string | undefined>(
-    undefined
+    undefined,
   );
   const [isLoading, setIsLoading] = useState(true);
   const [agendaError, setAgendaError] = useState<string | null>(null);
-  const [events, setEvents] = useState<CalendarEventItem[]>(initialEvents || []);
+  const [events, setEvents] = useState<CalendarEventItem[]>(
+    initialEvents || [],
+  );
+
+  // Filter events by eventTypeFilter if provided
+  const filteredEvents = useMemo(() => {
+    const baseEvents = initialEvents.length > 0 ? initialEvents : events;
+    if (!_eventTypeFilter || _eventTypeFilter === "all") {
+      return baseEvents;
+    }
+    return baseEvents.filter((ev) => ev.type === _eventTypeFilter);
+  }, [initialEvents, events, _eventTypeFilter]);
 
   // Compute the days for the month grid
   const days = useMemo(() => monthGridDays(cursor), [cursor]);
@@ -100,7 +112,7 @@ export default function MonthAgendaCalendar({
         setIsLoading(false);
       } catch (err) {
         setAgendaError(
-          err instanceof Error ? err.message : "Unable to load events."
+          err instanceof Error ? err.message : "Unable to load events.",
         );
         setIsLoading(false);
       }
@@ -116,14 +128,14 @@ export default function MonthAgendaCalendar({
       const isOutsideMonth = day.getMonth() !== cursor.getMonth();
       const isToday = !isOutsideMonth && day.getDate() === today.getDate();
 
-      const overlapping = (events || []).filter((ev) =>
-        eventOverlapsSelectedDay(ev, dateKey)
+      const overlapping = (filteredEvents || []).filter((ev) =>
+        eventOverlapsSelectedDay(ev, dateKey),
       );
       const trainingOverlapping = overlapping.filter(
-        (ev) => ev.type === "training"
+        (ev) => ev.type === "training",
       );
       const tournamentOverlapping = overlapping.filter(
-        (ev) => ev.type === "tournament"
+        (ev) => ev.type === "tournament",
       );
 
       const sorted = [...overlapping].sort(sortEventsWithinDay);
@@ -150,13 +162,13 @@ export default function MonthAgendaCalendar({
         eventIds: string[];
       };
     });
-  }, [cursor, events, selectedDateKey]);
+  }, [cursor, filteredEvents, selectedDateKey]);
 
   // Compute agenda groups
   useMemo(() => {
-    if (!events || events.length === 0) return [];
-    return groupAgendaByDisplayDate(events, cursor);
-  }, [events, cursor]);
+    if (!filteredEvents || filteredEvents.length === 0) return [];
+    return groupAgendaByDisplayDate(filteredEvents, cursor);
+  }, [filteredEvents, cursor]);
 
   // Handle day click
   const handleDayClick = (dateKey: string) => {
@@ -188,7 +200,10 @@ export default function MonthAgendaCalendar({
             ←
           </button>
           <span className="month-title">
-            {cursor.toLocaleDateString("en-US", { month: "long", year: "numeric" })}
+            {cursor.toLocaleDateString("en-US", {
+              month: "long",
+              year: "numeric",
+            })}
           </span>
           <button
             type="button"
@@ -210,7 +225,7 @@ export default function MonthAgendaCalendar({
 
         <CompactMonthGrid
           cursor={cursor}
-          events={events || []}
+          events={filteredEvents || []}
           onDayClick={handleDayClick}
           selectedDateKey={selectedDateKey}
         />
@@ -225,37 +240,30 @@ export default function MonthAgendaCalendar({
           </p>
         ) : selectedDateKey === "all" ? (
           <EventAgendaList
-            events={events || []}
+            events={filteredEvents || []}
             cursor={cursor}
             onViewAll={handleViewAll}
             selectedDateKey="all"
-            eventTypeFilter={undefined}
+            eventTypeFilter={_eventTypeFilter}
           />
         ) : selectedDateKey ? (
           <EventAgendaList
-            events={events || []}
+            events={filteredEvents || []}
             cursor={cursor}
             onViewAll={handleViewAll}
             selectedDateKey={selectedDateKey}
-            eventTypeFilter={undefined}
+            eventTypeFilter={_eventTypeFilter}
           />
         ) : (
           <p className="agenda-empty-state">
-            No events scheduled for {cursor.toLocaleDateString(
-              "en-US",
-              { month: "long", year: "numeric" }
-            )}.
+            No events scheduled for{" "}
+            {cursor.toLocaleDateString("en-US", {
+              month: "long",
+              year: "numeric",
+            })}
+            .
           </p>
         )}
-        {events && events.length > 0 && !isLoading && !agendaError && selectedDateKey !== "all" && selectedDateKey ? (
-          <EventAgendaList
-            events={events}
-            cursor={cursor}
-            onViewAll={handleViewAll}
-            selectedDateKey={selectedDateKey}
-            eventTypeFilter={undefined}
-          />
-        ) : null}
       </main>
     </div>
   );

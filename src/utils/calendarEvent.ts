@@ -136,7 +136,8 @@ export function eventOverlapsSelectedDay(event: CalendarEventItem, selectedKey: 
  * Training + single-day tournaments appear on their start date. */
 export function groupAgendaByDisplayDate(
   events: CalendarEventItem[],
-  _cursor: Date
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  _cursor: Date // reserved for future month-boundary logic
 ): Map<string, CalendarEventItem[]> {
   const grouped = new Map<string, CalendarEventItem[]>();
 

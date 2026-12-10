@@ -45,14 +45,32 @@ describe("ClaimInvitationPanel", () => {
         created_at: "2026-10-06T00:00:00Z",
       },
     });
-    render(<ClaimInvitationPanel claimableType="CoachProfile" claimableId={9} blockedReason={null} ineligibleReason={null} inviteeEmail="stale@example.com" />);
+    render(
+      <ClaimInvitationPanel
+        claimableType="CoachProfile"
+        claimableId={9}
+        blockedReason={null}
+        ineligibleReason={null}
+        inviteeEmail="stale@example.com"
+      />,
+    );
 
     const email = await screen.findByLabelText(/recipient email/i);
     await userEvent.clear(email);
     await userEvent.type(email, "corrected@example.com");
-    await userEvent.click(screen.getByRole("button", { name: "Create new invite link" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Create new invite link" }),
+    );
 
-    await waitFor(() => expect(mockedApi.createClaimInvitation).toHaveBeenCalledWith("CoachProfile", 9, "corrected@example.com"));
-    expect(await screen.findByLabelText("Claim invitation link")).toHaveValue("http://localhost:3000/identity#claim_token=one-time-token");
+    await waitFor(() =>
+      expect(mockedApi.createClaimInvitation).toHaveBeenCalledWith(
+        "CoachProfile",
+        9,
+        "corrected@example.com",
+      ),
+    );
+    expect(await screen.findByLabelText("Claim invitation link")).toHaveValue(
+      "http://localhost:3001/identity#claim_token=one-time-token",
+    );
   });
 });

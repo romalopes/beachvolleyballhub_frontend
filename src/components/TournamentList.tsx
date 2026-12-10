@@ -27,9 +27,12 @@ export default function TournamentList({
   groupByWeek = false,
 }: TournamentListProps) {
   const navigate = useNavigate();
+  
+  // Only use the hook for fetching when propTournaments is NOT provided
+  const useInternalFetch = propTournaments === undefined;
   const { tournaments, loading, error, reload } = useTournaments(
     filter,
-    baseFilters,
+    useInternalFetch ? baseFilters : ({} as TournamentFilters),
   );
 
   // If a parent supplies tournaments (e.g. admin with pagination), use those instead of fetching.
@@ -51,12 +54,16 @@ export default function TournamentList({
     />
   );
 
+  // When propTournaments is provided, ignore internal loading/error states
+  const isLoading = useInternalFetch ? loading : false;
+  const isError = useInternalFetch ? error : null;
+
   return (
     <div className={classNames}>
-      {loading ? (
+      {isLoading ? (
         <LoadingState />
-      ) : error ? (
-        <ErrorState error={error} onRetry={reload} />
+      ) : isError ? (
+        <ErrorState error={isError} onRetry={reload} />
       ) : data && data.length > 0 ? (
         groupByWeek ? (
           <GroupedWeekList

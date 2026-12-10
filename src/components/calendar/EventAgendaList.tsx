@@ -1,4 +1,7 @@
-import { sortEventsWithinDay, eventToCalendarDate } from "../../utils/calendarEvent";
+import {
+  sortEventsWithinDay,
+  eventToCalendarDate,
+} from "../../utils/calendarEvent";
 import type { CalendarEventItem } from "../../utils/calendarEvent";
 
 interface EventAgendaListProps {
@@ -91,7 +94,8 @@ export default function EventAgendaList({
           {cursor.toLocaleDateString("en-US", {
             month: "long",
             year: "numeric",
-          })} · {events.length} events
+          })}{" "}
+          · {events.length} events
         </p>
       ) : selectedDateKey ? (
         groups.length > 0 ? null : (
@@ -100,7 +104,8 @@ export default function EventAgendaList({
             {cursor.toLocaleDateString("en-US", {
               month: "long",
               year: "numeric",
-            })}.
+            })}
+            .
           </p>
         )
       ) : (
@@ -122,11 +127,10 @@ export default function EventAgendaList({
               aria-selected={group.isSelected}
             >
               <div className="agenda-day-header">
-                <span className="agenda-day-name">
-                  {group.dateDisplay}
-                </span>
+                <span className="agenda-day-name">{group.dateDisplay}</span>
                 <span className="agenda-day-event-count">
-                  {group.events.length} event{group.events.length !== 1 ? "s" : ""}
+                  {group.events.length} event
+                  {group.events.length !== 1 ? "s" : ""}
                 </span>
               </div>
               <div className="agenda-event-rows">
@@ -137,7 +141,7 @@ export default function EventAgendaList({
                     <div
                       key={evIndex}
                       className="agenda-event-row"
-                      onClick={() => window.location.href = ev.href}
+                      onClick={() => (window.location.href = ev.href)}
                       role="button"
                       tabIndex={0}
                       aria-label={
@@ -153,49 +157,67 @@ export default function EventAgendaList({
                     >
                       <span className="agenda-event-type-icon">
                         {isTraining ? (
-                          <span className="icon training-icon" aria-hidden="true">
+                          <span
+                            className="icon training-icon"
+                            aria-hidden="true"
+                          >
                             ●
                           </span>
                         ) : (
-                          <span className="icon tournament-icon" aria-hidden="true">
+                          <span
+                            className="icon tournament-icon"
+                            aria-hidden="true"
+                          >
                             ▲
                           </span>
                         )}
                       </span>
                       <span className="agenda-event-details">
-                        <strong className="agenda-event-title">{ev.title}</strong>
+                        <strong className="agenda-event-title">
+                          {ev.title}
+                        </strong>
                         <span className="agenda-event-time">
                           {ev.startsAt === ev.endsAt
                             ? "All day"
                             : " " +
-                              new Date(ev.startsAt).toLocaleTimeString("en-US", {
-                                hour: "numeric",
-                                minute: "2-digit",
-                              }) +
+                              new Date(ev.startsAt).toLocaleTimeString(
+                                "en-US",
+                                {
+                                  hour: "numeric",
+                                  minute: "2-digit",
+                                },
+                              ) +
                               " – " +
                               new Date(ev.endsAt).toLocaleTimeString("en-US", {
                                 hour: "numeric",
                                 minute: "2-digit",
                               })}
                         </span>
-                        {ev.locationLabel && <span className="agenda-event-location">{ev.locationLabel}</span>}
+                        {ev.locationLabel && (
+                          <span className="agenda-event-location">
+                            {ev.locationLabel}
+                          </span>
+                        )}
                       </span>
-                      <span className={`agenda-event-badge ${
-                        isTraining
-                          ? (ev.source as any).training_series_id
-                            ? "agenda-event-badge--recurring"
-                            : "agenda-event-badge--scheduled"
-                          : (ev.source as any).publication_state === "cancelled"
-                          ? "agenda-event-badge--cancelled"
-                          : "agenda-event-badge--active"
-                      }`}>
+                      <span
+                        className={`agenda-event-badge ${
+                          isTraining
+                            ? (ev.source as any).training_series_id
+                              ? "agenda-event-badge--recurring"
+                              : "agenda-event-badge--scheduled"
+                            : (ev.source as any).publication_state ===
+                                "cancelled"
+                              ? "agenda-event-badge--cancelled"
+                              : "agenda-event-badge--active"
+                        }`}
+                      >
                         {isTraining
                           ? (ev.source as any).training_series_id
                             ? "Recurring"
                             : "Scheduled"
                           : (ev.source as any).publication_state === "cancelled"
-                          ? "Cancelled"
-                          : "Active"}
+                            ? "Cancelled"
+                            : "Active"}
                       </span>
                     </div>
                   );
