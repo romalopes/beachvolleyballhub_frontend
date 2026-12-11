@@ -425,7 +425,10 @@ export default function OrganisationDetail() {
             <ul className="organisations-roster-list organisation-groups-list">
               {groups.map((group) => (
                 <li key={group.id} className="organisations-roster-group">
-                  <Link className="identity-link" to={`/groups/${group.id}`}>
+                  <Link
+                    className="identity-link"
+                    to={`/groups/${group.organisation?.slug ? `${group.organisation.slug}--` : `--`}${group.slug}`}
+                  >
                     {group.name}
                   </Link>
                   <span className="organisations-roster-meta">

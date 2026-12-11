@@ -49,15 +49,17 @@ export default function Training() {
   const { user } = useAuth();
   const canManage = canManageTrainings(user);
 
-  const view: TrainingView =
-    searchParams.get("view") === "calendar" ? "calendar" : "list";
-  const range: CalendarRange =
-    searchParams.get("range") === "week" ? "week" : "month";
+  const viewParam = searchParams.get("view");
+  const view: TrainingView = viewParam === "calendar" ? "calendar" : "list";
+  const rangeParam = searchParams.get("range");
+  const range: CalendarRange = rangeParam === "week" ? "week" : "month";
+  const cursorParam = searchParams.get("cursor");
   const cursor = useMemo(
-    () => parseCursor(searchParams.get("cursor")),
-    [searchParams],
+    () => parseCursor(cursorParam),
+    [cursorParam],
   );
-  const status = (searchParams.get("status") ?? "") as
+  const statusParam = searchParams.get("status");
+  const status = (statusParam ?? "") as
     | TrainingSessionStatus
     | "";
   const mine = searchParams.get("mine") === "1";
