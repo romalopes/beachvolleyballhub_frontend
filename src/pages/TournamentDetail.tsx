@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { api, type ParticipationRole, type Tournament } from "../api";
 import { useAuth } from "../auth/AuthContext";
 import DivisionChip from "../components/DivisionChip";
@@ -126,7 +126,9 @@ export default function TournamentDetail() {
               {canEdit && (
                 <button
                   className="admin-btn"
-                  onClick={() => navigate(`/tournaments/${tournament.slug}/edit`)}
+                  onClick={() =>
+                    navigate(`/tournaments/${tournament.slug}/edit`)
+                  }
                 >
                   Edit
                 </button>
@@ -170,9 +172,14 @@ export default function TournamentDetail() {
               <div>
                 <dt>Organiser</dt>
                 <dd>
-                  {tournament.organisation.name}
-                  {tournament.organisation.acronym &&
-                    ` (${tournament.organisation.acronym})`}
+                  <Link
+                    className="identity-link"
+                    to={`/organisations/${tournament.organisation.slug ?? tournament.organisation.id}`}
+                  >
+                    {tournament.organisation.name}
+                    {tournament.organisation.acronym &&
+                      ` (${tournament.organisation.acronym})`}
+                  </Link>
                 </dd>
               </div>
               <div>

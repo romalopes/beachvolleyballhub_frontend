@@ -10,12 +10,18 @@ import {
   type OrganisationMemberInput,
   type OrganisationMembershipRole,
   type OrganisationType,
+  type Tournament,
   type Group as GroupRecord,
   type GroupVisibility,
 } from "../api";
 import { useAuth } from "../auth/AuthContext";
 import LocationMap from "../components/locations/LocationMap";
 import OrganisationLocations from "../components/locations/OrganisationLocations";
+import MonthAgendaCalendar from "../components/calendar/MonthAgendaCalendar";
+import { adaptTournament } from "../utils/calendarEvent";
+import type { CalendarEventItem } from "../utils/calendarEvent";
+import { addDays, monthGridDays, toISODate } from "../utils/calendar";
+import { fetchAllTournamentPages } from "../utils/tournaments";
 
 const ORGANISATION_TYPES: Array<{ value: OrganisationType; label: string }> = [
   { value: "international_federation", label: "International federation" },
@@ -66,6 +72,8 @@ export default function OrganisationDetail() {
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
+  const [tournaments, setTournaments] = useState<Tournament[]>([]);
+  const [tournamentsError, setTournamentsError] = useState<string | null>(null);
   const canCreateGroups = Boolean(
     user?.roles?.some(
       (role) =>
@@ -93,6 +101,33 @@ export default function OrganisationDetail() {
       setOrganisations(page.data);
       setGroups(groupsRes.data);
       setError(null);
+
+      // Load this organisation's active tournaments for the current month.
+      try {
+        const now = new Date();
+        const days = monthGridDays(now);
+        const starts_at = toISODate(days[0]);
+        const ends_at = toISODate(addDays(days[days.length - 1], 1));
+        const loaded = await fetchAllTournamentPages(
+          {
+            organisation_id: String(detail.id),
+            publication_state: "active",
+            starts_at,
+            ends_at,
+          },
+          undefined,
+          api.tournaments,
+        );
+        setTournaments(loaded);
+        setTournamentsError(null);
+      } catch (reason) {
+        setTournamentsError(
+          reason instanceof Error
+            ? reason.message
+            : "Failed to load tournaments.",
+        );
+        setTournaments([]);
+      }
     } catch (reason) {
       setError(
         reason instanceof Error
@@ -111,6 +146,11 @@ export default function OrganisationDetail() {
       navigate(`/organisations/${organisation.slug}`, { replace: true });
     }
   }, [id, navigate, organisation]);
+
+  const tournamentEvents: CalendarEventItem[] = useMemo(
+    () => tournaments.map(adaptTournament),
+    [tournaments],
+  );
 
   const saveOrganisation = (saved: Organisation) => {
     setOrganisation(saved);
@@ -463,6 +503,25 @@ export default function OrganisationDetail() {
           />
         </section>
       )}
+
+      <section className="detail-section">
+        <div className="organisations-detail-section-head">
+          <h2>Tournaments</h2>
+          <Link className="admin-btn" to={`/tournaments?organisation_id=${organisation.id}`}>
+            View all tournaments
+          </Link>
+        </div>
+        {tournamentsError && (
+          <p className="form-error" role="alert">{tournamentsError}</p>
+        )}
+        {!tournamentsError && (
+          <MonthAgendaCalendar
+            className="month-agenda-calendar--fullwidth"
+            events={tournamentEvents}
+            eventTypeFilter="tournament"
+          />
+        )}
+      </section>
 
       <OrganisationRoster organisation={organisation} />
     </div>
