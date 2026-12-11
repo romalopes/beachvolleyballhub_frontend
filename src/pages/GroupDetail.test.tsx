@@ -55,7 +55,7 @@ const group = (overrides: Partial<GroupDetail> = {}): GroupDetail => ({
   approval_required: false,
   can_approve_members: true,
   player_count: 1,
-  organisation: { id: 1, name: "Volleyball Club" },
+  organisation: { id: 1, name: "Volleyball Club", slug: "volleyball-club" },
   owner: { id: 2, name: "Coach Ana" },
   created_by: { id: 2, name: "Coach Ana" },
   created_at: "2026-09-01T00:00:00Z",
@@ -79,9 +79,9 @@ const authValue = (roles: string[] = ["coach"]): AuthContextValue => ({
 const renderPage = (roles?: string[]) =>
   render(
     <AuthContext.Provider value={authValue(roles)}>
-      <MemoryRouter initialEntries={["/groups/16"]}>
+      <MemoryRouter initialEntries={["/groups/volleyball-club--u19-squad"]}>
         <Routes>
-          <Route path="/groups/:id" element={<GroupDetailPage />} />
+          <Route path="/groups/:orgSlugGroupSlug" element={<GroupDetailPage />} />
         </Routes>
       </MemoryRouter>
     </AuthContext.Provider>,

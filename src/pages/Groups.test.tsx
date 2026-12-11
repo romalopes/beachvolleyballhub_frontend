@@ -43,7 +43,7 @@ const squad = (overrides: Partial<GroupRecord> = {}): GroupRecord => ({
   can_edit: true,
   can_archive: true,
   player_count: 2,
-  organisation: { id: 1, name: "Volleyball Club" },
+  organisation: { id: 1, name: "Volleyball Club", slug: "volleyball-club" },
   owner: { id: 2, name: "Coach Ana" },
   created_by: { id: 2, name: "Coach Ana" },
   created_at: "2026-09-01T00:00:00Z",
@@ -346,7 +346,7 @@ describe("Groups lifecycle", () => {
 it("links to group details and hides deletion when the server denies it", async () => {
   mockedApi.groups.mockResolvedValue(page([squad({ can_delete: false })]));
   renderPage();
-  expect(await screen.findByRole("link", { name: "U19 squad" })).toHaveAttribute("href", "/groups/3");
+  expect(await screen.findByRole("link", { name: "U19 squad" })).toHaveAttribute("href", "/groups/volleyball-club--u19-squad");
   expect(screen.queryByRole("button", { name: /delete/i })).not.toBeInTheDocument();
 });
 

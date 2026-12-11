@@ -815,7 +815,7 @@ export default function Groups() {
           {visibleGroups.map((group) => (
             <li key={group.id} className="group-row">
               <div className="group-row-main">
-                <Link className="group-name" to={`/groups/${group.id}`}>{group.name}</Link>
+                <Link className="group-name" to={`/groups/${group.organisation?.slug ? `${group.organisation.slug}--` : `--`}${group.slug}`}>{group.name}</Link>
                 {group.visibility === "private" && (
                   <span className="tag">Private</span>
                 )}

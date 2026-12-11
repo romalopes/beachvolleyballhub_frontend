@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { AlertCircle } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
@@ -81,11 +81,30 @@ const sharesSubjectWith = (
   candidateSubjectKeys(candidate).some((key) => keys.has(key));
 
 export default function GroupDetail() {
-  const { id } = useParams<{ id: string }>();
+  const { orgSlugGroupSlug } = useParams<{ orgSlugGroupSlug: string }>();
   const { user } = useAuth();
   const [group, setGroup] = useState<Group | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
+
+  // Parse the combined slug: orgSlug--groupSlug (double hyphen separator)
+  // If no organisation, format is --groupSlug (leading double hyphen)
+  const [orgSlug, groupSlug] = useMemo(() => {
+    if (!orgSlugGroupSlug) return ["", ""];
+    const separatorIndex = orgSlugGroupSlug.indexOf("--");
+    if (separatorIndex === -1) {
+      // No separator - treat as groupSlug only (no organisation)
+      return ["", orgSlugGroupSlug];
+    }
+    // Check if it starts with separator (no organisation)
+    if (separatorIndex === 0) {
+      return ["", orgSlugGroupSlug.slice(2)];
+    }
+    return [
+      orgSlugGroupSlug.slice(0, separatorIndex),
+      orgSlugGroupSlug.slice(separatorIndex + 2),
+    ];
+  }, [orgSlugGroupSlug]);
 
   // The add-member form: candidate search scoped to the group's organisation,
   // the chosen role for the next add, and inline error/success messaging.
@@ -109,12 +128,26 @@ export default function GroupDetail() {
   );
 
   useEffect(() => {
-    if (id) {
-      api.group(id)
-        .then(({ group: value }) => setGroup(value))
+    if (groupSlug) {
+      api.group(groupSlug)
+        .then(({ group: value }) => {
+          // Verify the organisation slug matches the group's organisation (if any)
+          if (orgSlug && value.organisation?.slug !== orgSlug) {
+            setError("Group not found in this organisation.");
+            setGroup(null);
+            return;
+          }
+          // If no orgSlug expected, verify the group has no organisation
+          if (!orgSlug && value.organisation) {
+            setError("Group not found.");
+            setGroup(null);
+            return;
+          }
+          setGroup(value);
+        })
         .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "Failed to load group."));
     }
-  }, [id]);
+  }, [groupSlug, orgSlug]);
 
   // Candidate pool = the group's organisation roster (§10): the global search
   // endpoint returns anybody, so results are intersected with the

@@ -217,6 +217,7 @@ describe("CoachDetail", () => {
         group: {
           id: 8,
           name: "U19 squad",
+          slug: "u19-squad",
           status: "active",
           organisation: null,
         },

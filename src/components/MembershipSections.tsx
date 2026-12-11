@@ -247,7 +247,7 @@ export default function MembershipSections({
           <ul className="identity-link-list">
             {groupMemberships.map((membership) => (
               <li key={membership.id}>
-                <Link className="identity-link" to={`/groups/${membership.group_id}`}>
+                <Link className="identity-link" to={`/groups/${membership.group.organisation?.slug ? `${membership.group.organisation.slug}--` : `--`}${membership.group.slug}`}>
                   {membership.group.name}
                 </Link>{" "}
                 · {membership.role} · {membership.status}

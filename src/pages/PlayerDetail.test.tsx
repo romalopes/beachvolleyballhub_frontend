@@ -387,8 +387,9 @@ describe("PlayerDetail", () => {
         group: {
           id: 8,
           name: "U19 squad",
+          slug: "u19-squad",
           status: "active",
-          organisation: { id: 4, name: "Sydney Beach Volleyball Club" },
+          organisation: { id: 4, name: "Sydney Beach Volleyball Club", slug: "sydney-beach-volleyball-club" },
         },
       }],
     }));
@@ -431,7 +432,7 @@ describe("PlayerDetail", () => {
         status: "active",
         joined_at: "2026-09-01T00:00:00.000Z",
         left_at: null,
-        group: { id: 8, name: "U19 squad", status: "active", organisation: null },
+        group: { id: 8, name: "U19 squad", slug: "u19-squad", status: "active", organisation: null },
       }],
     }));
     renderDetail();

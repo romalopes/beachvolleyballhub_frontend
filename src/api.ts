@@ -2080,6 +2080,7 @@ export interface UserGroupMembership {
   group: {
     id: number;
     name: string;
+    slug: string;
     status: GroupStatus;
     organisation: { id: number; name: string; slug?: string } | null;
   };

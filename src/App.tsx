@@ -534,7 +534,7 @@ export default function App() {
                   }
                 />
                 <Route
-                  path="/groups/:id"
+                  path="/groups/:orgSlugGroupSlug"
                   element={
                     <AuthenticatedRoute>
                       <GroupDetail />
