@@ -6133,7 +6133,40 @@ export const api = {
   },
 
   fetchProfileMedia: async (path: string): Promise<Blob> => {
-    const response = await fetch(`${API_BASE_URL}${path}`, { headers: authHeaders() });
+    // ActiveStorage URLs (from People search, friendships, follows) are served directly
+    // from Rails at /rails/active_storage/... and don't need API_BASE_URL or auth headers
+    // (they're signed representation URLs). Public profile endpoints (/profiles/:slug/avatar)
+    // need API_BASE_URL and auth headers.
+    // url_for in Rails returns absolute URLs in development (http://127.0.0.1:3001/rails/...)
+    // and relative paths in production. Handle both.
+    const isActiveStorage =
+      path.startsWith("/rails/active_storage/") ||
+      path.includes("/rails/active_storage/");
+
+    let url: string;
+    let headers: HeadersInit;
+    if (isActiveStorage) {
+      // Convert absolute ActiveStorage URLs to relative paths so they go through
+      // the Vite proxy (/rails/* -> http://127.0.0.1:3001). This avoids CORS issues
+      // with 127.0.0.1 vs localhost in development.
+      try {
+        const parsed = new URL(path);
+        if (parsed.pathname.startsWith("/rails/active_storage/")) {
+          url = parsed.pathname + parsed.search;
+        } else {
+          url = path;
+        }
+      } catch {
+        // Not a valid absolute URL, use as-is (relative path)
+        url = path;
+      }
+      headers = {};
+    } else {
+      url = `${API_BASE_URL}${path}`;
+      headers = authHeaders();
+    }
+
+    const response = await fetch(url, { headers });
     if (!response.ok) throw new Error(response.status === 404 ? "Media not found" : `Media error: ${response.status}`);
     return response.blob();
   },

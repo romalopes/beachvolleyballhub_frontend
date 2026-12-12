@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { User, UserCheck, Search, X, ChevronLeft, ChevronRight } from "lucide-react";
 import { api, type BlockSummary } from "../api";
 import { SocialSkeleton } from "../components/social/SocialSkeleton";
+import { AuthorizedImage } from "../components/profile/AuthorizedImage";
 
 export default function BlockedAccounts() {
   const [blocks, setBlocks] = useState<BlockSummary[]>([]);
@@ -89,7 +90,12 @@ export default function BlockedAccounts() {
           {filteredBlocks.map((block) => (
             <li key={block.id} className="blocked-item">
               <Link to={`/profiles/${block.blocked.slug || block.blocked.id}`} className="blocked-link">
-                <img src={block.blocked.avatar_url || ""} alt="" className="blocked-avatar" />
+                <AuthorizedImage
+                  path={block.blocked.avatar_url}
+                  alt=""
+                  className="blocked-avatar"
+                  fallback={<User size={24} aria-hidden="true" />}
+                />
                 <div className="blocked-info">
                   <span className="blocked-name">{block.blocked.display_name}</span>
                   <span className="blocked-since">Blocked {new Date(block.created_at).toLocaleDateString()}</span>

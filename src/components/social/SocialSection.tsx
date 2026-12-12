@@ -64,10 +64,17 @@ export function SocialSection({
   // Show error state
   if (error) {
     return (
-      <section className={`social-section social-section--error ${className}`} aria-live="polite">
+      <section
+        className={`social-section social-section--error ${className}`}
+        aria-live="polite"
+      >
         <header className={`social-section__header ${headerClassName}`}>
           <h2>{title}</h2>
-          {total !== undefined && <p className="social-section__count">{total} {total === 1 ? "result" : "results"}</p>}
+          {total !== undefined && (
+            <p className="social-section__count">
+              {total} {total === 1 ? "result" : "results"}
+            </p>
+          )}
         </header>
         <div className="social-section__error">
           <p className="auth-flash auth-flash-error">{error}</p>
@@ -92,7 +99,11 @@ export function SocialSection({
       <section className={`social-section social-section--empty ${className}`}>
         <header className={`social-section__header ${headerClassName}`}>
           <h2>{title}</h2>
-          {total !== undefined && <p className="social-section__count">{total} {total === 1 ? "result" : "results"}</p>}
+          {total !== undefined && (
+            <p className="social-section__count">
+              {total} {total === 1 ? "result" : "results"}
+            </p>
+          )}
           {seeAllHref && (
             <Link to={seeAllHref} className="social-section__see-all">
               {seeAllLabel} <ArrowRight size={14} aria-hidden="true" />
@@ -111,7 +122,11 @@ export function SocialSection({
     <section className={`social-section ${className}`}>
       <header className={`social-section__header ${headerClassName}`}>
         <h2>{title}</h2>
-        {total !== undefined && <p className="social-section__count">{total} {total === 1 ? "result" : "results"}</p>}
+        {total !== undefined && (
+          <p className="social-section__count">
+            {total} {total === 1 ? "result" : "results"}
+          </p>
+        )}
         {seeAllHref && (
           <Link to={seeAllHref} className="social-section__see-all">
             {seeAllLabel} <ArrowRight size={14} aria-hidden="true" />
@@ -132,7 +147,8 @@ export function SocialSection({
       {hasMore && seeAllHref && (
         <footer className="social-section__footer">
           <Link to={seeAllHref} className="btn btn-ghost btn-sm">
-            {seeAllLabel} ({items!.length - maxItems} more) <ArrowRight size={14} aria-hidden="true" />
+            {seeAllLabel} ({items!.length - maxItems} more){" "}
+            <ArrowRight size={14} aria-hidden="true" />
           </Link>
         </footer>
       )}

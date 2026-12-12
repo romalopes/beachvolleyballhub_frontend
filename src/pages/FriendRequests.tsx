@@ -1,8 +1,9 @@
 import { useEffect, useState, useCallback } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { UserCheck, UserX, Clock, ChevronLeft, ChevronRight } from "lucide-react";
+import { UserCheck, UserX, Clock, ChevronLeft, ChevronRight, User } from "lucide-react";
 import { api, type FriendshipSummary } from "../api";
 import { SocialSkeleton } from "../components/social/SocialSkeleton";
+import { AuthorizedImage } from "../components/profile/AuthorizedImage";
 
 type Tab = "received" | "sent";
 
@@ -132,7 +133,12 @@ export default function FriendRequests() {
             return (
               <li key={request.id} className="request-item">
                 <Link to={`/profiles/${other.slug || other.id}`} className="request-link">
-                  <img src={other.avatar_url || ""} alt="" className="request-avatar" />
+                  <AuthorizedImage
+                    path={other.avatar_url}
+                    alt=""
+                    className="request-avatar"
+                    fallback={<User size={24} aria-hidden="true" />}
+                  />
                   <div className="request-info">
                     <span className="request-name">{other.display_name}</span>
                     <span className="request-meta">

@@ -214,12 +214,18 @@ export default function Home() {
   const [suggestions, setSuggestions] = useState<PeopleAccountSummary[]>([]);
   const [suggestionsLoading, setSuggestionsLoading] = useState(false);
   const [suggestionsError, setSuggestionsError] = useState<string | null>(null);
-  const [pendingRequestsCount, setPendingRequestsCount] = useState<number | null>(null);
+  const [pendingRequestsCount, setPendingRequestsCount] = useState<
+    number | null
+  >(null);
   const [pendingRequestsLoading, setPendingRequestsLoading] = useState(false);
   const [peopleSearchQuery, setPeopleSearchQuery] = useState("");
-  const [peopleSearchResults, setPeopleSearchResults] = useState<PeopleAccountSummary[]>([]);
+  const [peopleSearchResults, setPeopleSearchResults] = useState<
+    PeopleAccountSummary[]
+  >([]);
   const [peopleSearchLoading, setPeopleSearchLoading] = useState(false);
-  const [peopleSearchError, setPeopleSearchError] = useState<string | null>(null);
+  const [peopleSearchError, setPeopleSearchError] = useState<string | null>(
+    null,
+  );
 
   const agendaDays = useMemo(
     () =>
@@ -266,12 +272,15 @@ export default function Home() {
     setFriendsLoading(true);
     setFriendsError(null);
 
-    api.getFriendships({ page: 1, per_page: 8 })
+    api
+      .getFriendships({ page: 1, per_page: 8 })
       .then((response) => {
         if (cancelled) return;
         // Transform FriendshipSummary to PeopleAccountSummary
         const friendAccounts = response.data.map((friendship) => {
-          const other = friendship.viewer_is_requester ? friendship.recipient : friendship.requester;
+          const other = friendship.viewer_is_requester
+            ? friendship.recipient
+            : friendship.requester;
           return {
             ...other,
             roles: [], // We don't have role info from friendships endpoint
@@ -292,7 +301,8 @@ export default function Home() {
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        const message = err instanceof Error ? err.message : "Failed to load friends";
+        const message =
+          err instanceof Error ? err.message : "Failed to load friends";
         setFriendsError(message);
         console.error("Unable to load friends:", err);
       })
@@ -313,14 +323,16 @@ export default function Home() {
     setSuggestionsLoading(true);
     setSuggestionsError(null);
 
-    api.getPeopleSuggestions({ per_page: 5 })
+    api
+      .getPeopleSuggestions({ per_page: 5 })
       .then((response) => {
         if (cancelled) return;
         setSuggestions(response.data);
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        const message = err instanceof Error ? err.message : "Failed to load suggestions";
+        const message =
+          err instanceof Error ? err.message : "Failed to load suggestions";
         setSuggestionsError(message);
         console.error("Unable to load suggestions:", err);
       })
@@ -340,7 +352,8 @@ export default function Home() {
     let cancelled = false;
     setPendingRequestsLoading(true);
 
-    api.getPendingFriendRequestCount()
+    api
+      .getPendingFriendRequestCount()
       .then((response) => {
         if (cancelled) return;
         setPendingRequestsCount(response.count);
@@ -729,7 +742,9 @@ export default function Home() {
 
       {/* People & Connections Social Section */}
       <section className="home-social" aria-labelledby="social-heading">
-        <h2 id="social-heading" className="home-social__title">People & Connections</h2>
+        <h2 id="social-heading" className="home-social__title">
+          People & Connections
+        </h2>
         <div className="home-social__grid">
           {/* My Friends */}
           <SocialSection
@@ -764,7 +779,11 @@ export default function Home() {
             total={suggestions.length}
             loading={suggestionsLoading}
             error={suggestionsError}
-            emptyMessage={friends.length === 0 ? "Add friends to get suggestions" : "No suggestions at this time"}
+            emptyMessage={
+              friends.length === 0
+                ? "Add friends to get suggestions"
+                : "No suggestions at this time"
+            }
             emptyAction={
               friends.length === 0 ? (
                 <Link to="/people" className="btn btn-primary btn-sm">
@@ -791,9 +810,16 @@ export default function Home() {
           {/* Find People Search */}
           <div className="home-social__search-section">
             <h3 className="home-social__search-title">Find People</h3>
-            <form onSubmit={handlePeopleSearchSubmit} className="home-social__search-form">
+            <form
+              onSubmit={handlePeopleSearchSubmit}
+              className="home-social__search-form"
+            >
               <div className="home-social__search-input-wrapper">
-                <Search size={18} aria-hidden="true" className="home-social__search-icon" />
+                <Search
+                  size={18}
+                  aria-hidden="true"
+                  className="home-social__search-icon"
+                />
                 <input
                   type="search"
                   placeholder="Search by name or username…"
@@ -803,7 +829,10 @@ export default function Home() {
                   aria-label="Search people"
                 />
                 {peopleSearchLoading && (
-                  <span className="home-social__search-spinner" aria-hidden="true" />
+                  <span
+                    className="home-social__search-spinner"
+                    aria-hidden="true"
+                  />
                 )}
               </div>
             </form>
@@ -820,7 +849,9 @@ export default function Home() {
               </div>
             )}
             {peopleSearchError && (
-              <p className="home-social__search-error" role="alert">{peopleSearchError}</p>
+              <p className="home-social__search-error" role="alert">
+                {peopleSearchError}
+              </p>
             )}
             <Link to="/people" className="home-social__search-link">
               <UserPlus size={14} aria-hidden="true" />
@@ -835,19 +866,33 @@ export default function Home() {
               <h3 className="home-social__requests-title">
                 Friend Requests
                 {pendingRequestsLoading ? (
-                  <span className="home-social__requests-spinner" aria-hidden="true" />
-                ) : pendingRequestsCount !== null && pendingRequestsCount > 0 ? (
-                  <span className="home-social__requests-badge">{pendingRequestsCount}</span>
+                  <span
+                    className="home-social__requests-spinner"
+                    aria-hidden="true"
+                  />
+                ) : pendingRequestsCount !== null &&
+                  pendingRequestsCount > 0 ? (
+                  <span className="home-social__requests-badge">
+                    {pendingRequestsCount}
+                  </span>
                 ) : null}
               </h3>
               {pendingRequestsCount !== null && pendingRequestsCount > 0 ? (
-                <Link to="/friend-requests" className="btn btn-primary btn-sm home-social__requests-link">
+                <Link
+                  to="/friend-requests"
+                  className="btn btn-primary btn-sm home-social__requests-link"
+                >
                   <UserCheck size={14} aria-hidden="true" />
-                  <span>{pendingRequestsCount} pending request{pendingRequestsCount !== 1 ? "s" : ""}</span>
+                  <span>
+                    {pendingRequestsCount} pending request
+                    {pendingRequestsCount !== 1 ? "s" : ""}
+                  </span>
                   <ArrowRight size={14} aria-hidden="true" />
                 </Link>
               ) : (
-                <p className="home-social__requests-empty">No pending requests</p>
+                <p className="home-social__requests-empty">
+                  No pending requests
+                </p>
               )}
             </div>
           )}

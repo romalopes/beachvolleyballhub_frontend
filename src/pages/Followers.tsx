@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { User, UserCheck, UserX, Search, X, ChevronLeft, ChevronRight } from "lucide-react";
 import { api, type FollowSummary } from "../api";
 import { SocialSkeleton } from "../components/social/SocialSkeleton";
+import { AuthorizedImage } from "../components/profile/AuthorizedImage";
 
 export default function Followers() {
   const [follows, setFollows] = useState<FollowSummary[]>([]);
@@ -105,7 +106,12 @@ export default function Followers() {
           {filteredFollows.map((follow) => (
             <li key={follow.id} className="follower-item">
               <Link to={`/profiles/${follow.follower.slug || follow.follower.id}`} className="follower-link">
-                <img src={follow.follower.avatar_url || ""} alt="" className="follower-avatar" />
+                <AuthorizedImage
+                  path={follow.follower.avatar_url}
+                  alt=""
+                  className="follower-avatar"
+                  fallback={<User size={24} aria-hidden="true" />}
+                />
                 <div className="follower-info">
                   <span className="follower-name">{follow.follower.display_name}</span>
                   <span className="follower-since">Followed {new Date(follow.created_at).toLocaleDateString()}</span>

@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { User, UserCheck, Users, Shield } from "lucide-react";
 import type { PeopleAccountSummary } from "../../api";
+import { AuthorizedImage } from "../profile/AuthorizedImage";
 
 interface AccountCardProps {
   account: PeopleAccountSummary;
@@ -109,21 +110,12 @@ export function AccountCard({
       aria-label={`View ${account.display_name}'s profile`}
     >
       <div className="account-card__avatar-wrapper">
-        {account.avatar_url ? (
-          <img
-            src={account.avatar_url}
-            alt=""
-            className="account-card__avatar"
-            loading="lazy"
-          />
-        ) : (
-          <div
-            className="account-card__avatar account-card__avatar--placeholder"
-            aria-hidden="true"
-          >
-            <User size={24} />
-          </div>
-        )}
+        <AuthorizedImage
+          path={account.avatar_url}
+          alt=""
+          className="account-card__avatar"
+          fallback={<User size={24} aria-hidden="true" />}
+        />
       </div>
       <div className="account-card__info">
         <div className="account-card__name-row">
