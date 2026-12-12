@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import { api, type Location } from "../api";
+import { api, type Location, type WeatherResponse } from "../api";
 import { useAuth } from "../auth/AuthContext";
 import { ArrowLeft, MapPin, ShieldCheck, AlertCircle, Archive } from "lucide-react";
 import LocationMap from "../components/locations/LocationMap";
 import LibraryHero from "../components/LibraryHero";
+import WeatherWidget from "../components/weather/WeatherWidget";
 
 export default function LocationDetail() {
   const { slug } = useParams<{ slug: string }>();
@@ -14,6 +15,9 @@ export default function LocationDetail() {
     location: Location | null;
     error: string | null;
   }>({ slug: null, location: null, error: null });
+  const [weather, setWeather] = useState<WeatherResponse | null>(null);
+  const [weatherLoading, setWeatherLoading] = useState(false);
+  const [weatherError, setWeatherError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!slug) return;
@@ -33,6 +37,40 @@ export default function LocationDetail() {
   const loading = Boolean(slug) && result.slug !== slug;
   const location = result.slug === slug ? result.location : null;
   const error = result.slug === slug ? result.error : null;
+
+  // Fetch weather data when location is loaded
+  useEffect(() => {
+    if (!location || location.latitude === null || location.longitude === null) {
+      setWeather(null);
+      setWeatherError(null);
+      return;
+    }
+    const lat = location.latitude;
+    const lon = location.longitude;
+    if (lat === null || lon === null) {
+      setWeather(null);
+      setWeatherError(null);
+      return;
+    }
+    let cancelled = false;
+    setWeatherLoading(true);
+    setWeatherError(null);
+    api.weather(lat as number, lon as number)
+      .then((weatherData) => {
+        if (!cancelled) {
+          setWeather(weatherData);
+          setWeatherLoading(false);
+        }
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setWeatherLoading(false);
+          setWeatherError(error instanceof Error ? error.message : "Failed to load weather");
+        }
+      });
+    return () => { cancelled = true; };
+  }, [location?.latitude, location?.longitude, location?.slug]);
+
 
   if (loading) return <div className="loading">Loading...</div>;
 
@@ -159,6 +197,18 @@ export default function LocationDetail() {
             latitude={location.latitude}
             longitude={location.longitude}
             externalUrl={location.map_url}
+          />
+        </section>
+      )}
+
+      {weather && (
+        <section className="detail-section">
+          <h3>Weather</h3>
+          <WeatherWidget
+            weather={weather}
+            loading={weatherLoading}
+            error={weatherError}
+            locationName={location.name}
           />
         </section>
       )}
