@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { User, Search, X, UserMinus } from "lucide-react";
 import { api, type FriendshipSummary } from "../api";
 import { SocialSkeleton } from "../components/social/SocialSkeleton";
+import { AuthorizedImage } from "../components/profile/AuthorizedImage";
 
 export default function Friends() {
   const [friends, setFriends] = useState<FriendshipSummary[]>([]);
@@ -19,13 +20,17 @@ export default function Friends() {
     setLoading(true);
     setError(null);
     try {
-      const response = await api.getFriendships({ page: pageNum, per_page: perPage });
+      const response = await api.getFriendships({
+        page: pageNum,
+        per_page: perPage,
+      });
       setFriends(response.data);
       setPage(response.meta.page);
       setTotalPages(response.meta.total_pages);
       setTotal(response.meta.total);
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Failed to load friends";
+      const message =
+        err instanceof Error ? err.message : "Failed to load friends";
       setError(message);
     } finally {
       setLoading(false);
@@ -63,14 +68,20 @@ export default function Friends() {
   }
 
   if (error) {
-    return <main className="page"><p className="auth-flash auth-flash-error">{error}</p></main>;
+    return (
+      <main className="page">
+        <p className="auth-flash auth-flash-error">{error}</p>
+      </main>
+    );
   }
 
   return (
     <main className="page friends-page">
       <header className="page-header">
         <h1>Friends</h1>
-        <p className="page-header__subtitle">{total} friend{total !== 1 ? "s" : ""}</p>
+        <p className="page-header__subtitle">
+          {total} friend{total !== 1 ? "s" : ""}
+        </p>
       </header>
 
       <div className="friends-toolbar">
@@ -81,9 +92,20 @@ export default function Friends() {
             placeholder="Search friends…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Escape") setSearch(""); }}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") setSearch("");
+            }}
           />
-          {search && <button type="button" className="search-clear" onClick={() => setSearch("")} aria-label="Clear search"><X size={16} /></button>}
+          {search && (
+            <button
+              type="button"
+              className="search-clear"
+              onClick={() => setSearch("")}
+              aria-label="Clear search"
+            >
+              <X size={16} />
+            </button>
+          )}
         </div>
       </div>
 
@@ -96,14 +118,29 @@ export default function Friends() {
       ) : (
         <ul className="friends-list" role="list">
           {filteredFriends.map((friendship) => {
-            const other = friendship.viewer_is_requester ? friendship.recipient : friendship.requester;
+            const other = friendship.viewer_is_requester
+              ? friendship.recipient
+              : friendship.requester;
             return (
               <li key={friendship.id} className="friend-item">
-                <Link to={`/profiles/${other.slug || other.id}`} className="friend-link">
-                  <img src={other.avatar_url || ""} alt="" className="friend-avatar" />
+                <Link
+                  to={`/profiles/${other.slug || other.id}`}
+                  className="friend-link"
+                >
+                  <AuthorizedImage
+                    path={other.avatar_url}
+                    alt=""
+                    className="friend-avatar"
+                    fallback={<User size={24} aria-hidden="true" />}
+                  />
                   <div className="friend-info">
                     <span className="friend-name">{other.display_name}</span>
-                    <span className="friend-since">Friends since {new Date(friendship.responded_at || friendship.requested_at).toLocaleDateString()}</span>
+                    <span className="friend-since">
+                      Friends since{" "}
+                      {new Date(
+                        friendship.responded_at || friendship.requested_at,
+                      ).toLocaleDateString()}
+                    </span>
                   </div>
                 </Link>
                 <button
@@ -129,9 +166,23 @@ export default function Friends() {
 
       {totalPages > 1 && (
         <nav className="pagination" aria-label="Friends pagination">
-          <button className="btn btn-ghost btn-sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>Previous</button>
-          <span className="pagination-info">Page {page} of {totalPages}</span>
-          <button className="btn btn-ghost btn-sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page === totalPages}>Next</button>
+          <button
+            className="btn btn-ghost btn-sm"
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            disabled={page === 1}
+          >
+            Previous
+          </button>
+          <span className="pagination-info">
+            Page {page} of {totalPages}
+          </span>
+          <button
+            className="btn btn-ghost btn-sm"
+            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            disabled={page === totalPages}
+          >
+            Next
+          </button>
         </nav>
       )}
     </main>
