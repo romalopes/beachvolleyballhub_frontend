@@ -6,10 +6,22 @@ import { AuthorizedImage } from "./AuthorizedImage";
 import { SocialActions } from "./SocialActions";
 import { api } from "../../api";
 
-const ROLE_LABELS = { origin: "From", base: "Home base", current: "Currently in" } as const;
+const ROLE_LABELS = {
+  origin: "From",
+  base: "Home base",
+  current: "Currently in",
+} as const;
 
-export function PublicProfileHeader({ profile, isOwner }: { profile: PublicProfileData; isOwner: boolean }) {
-  const [relationship, setRelationship] = useState<RelationshipState | null>(profile.viewer_relationship ?? null);
+export function PublicProfileHeader({
+  profile,
+  isOwner,
+}: {
+  profile: PublicProfileData;
+  isOwner: boolean;
+}) {
+  const [relationship, setRelationship] = useState<RelationshipState | null>(
+    profile.viewer_relationship ?? null,
+  );
   const [loading, setLoading] = useState(!profile.viewer_relationship);
   const [loadError, setLoadError] = useState(false);
 
@@ -21,36 +33,60 @@ export function PublicProfileHeader({ profile, isOwner }: { profile: PublicProfi
     let cancelled = false;
     setLoading(true);
     setLoadError(false);
-    api.getRelationship(profile.account_id).then((res) => {
-      if (!cancelled) setRelationship(res.relationship);
-    }).catch(() => {
-      if (!cancelled) setLoadError(true);
-    }).finally(() => {
-      if (!cancelled) setLoading(false);
-    });
-    return () => { cancelled = true; };
+    api
+      .getRelationship(profile.account_id)
+      .then((res) => {
+        if (!cancelled) setRelationship(res.relationship);
+      })
+      .catch(() => {
+        if (!cancelled) setLoadError(true);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [profile.account_id, profile.viewer_relationship]);
 
   useEffect(() => load(), [load]);
 
   return (
     <header className="public-profile-header">
-      {profile.cover_image_url && <AuthorizedImage path={profile.cover_image_url} alt="" className="public-profile-cover" />}
+      {profile.cover_image_url && (
+        <AuthorizedImage
+          path={profile.cover_image_url}
+          alt=""
+          className="public-profile-cover"
+        />
+      )}
       <div className="public-profile-header__main">
-        <AuthorizedImage path={profile.avatar_url} alt={`${profile.display_name} profile photo`}
-          className="public-profile-avatar" fallback={<User size={40} aria-hidden="true" />} />
+        <AuthorizedImage
+          path={profile.avatar_url}
+          alt={`${profile.display_name} profile photo`}
+          className="public-profile-avatar"
+          fallback={<User size={40} aria-hidden="true" />}
+        />
         <div className="public-profile-header__identity">
           <h1>{profile.display_name}</h1>
           <div className="public-profile-badges" aria-label="Sport roles">
-            {!!profile.player_profiles?.length && <span className="profile-role-badge">Player</span>}
-            {!!profile.coach_profiles?.length && <span className="profile-role-badge">Coach</span>}
+            {!!profile.player_profiles?.length && (
+              <span className="profile-role-badge">Player</span>
+            )}
+            {!!profile.coach_profiles?.length && (
+              <span className="profile-role-badge">Coach</span>
+            )}
           </div>
           {profile.nationality && <p>{profile.nationality}</p>}
-          {profile.years_experience != null && <p>{profile.years_experience} years of experience</p>}
+          {profile.years_experience != null && (
+            <p>{profile.years_experience} years of experience</p>
+          )}
         </div>
-        {isOwner && <Link className="btn btn-secondary" to="/identity#public-profile">
-          <Settings size={16} aria-hidden="true" /> Manage public profile
-        </Link>}
+        {isOwner && (
+          <Link className="btn btn-secondary" to="/identity#public-profile">
+            <Settings size={16} aria-hidden="true" /> Manage public profile
+          </Link>
+        )}
         {!isOwner && !loading && relationship && (
           <SocialActions
             profileAccountId={profile.account_id}
@@ -62,7 +98,11 @@ export function PublicProfileHeader({ profile, isOwner }: { profile: PublicProfi
         {!isOwner && loadError && !loading && (
           <p className="relationship-load-error" role="status">
             <span>Couldn't load your connection status.</span>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={load}>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={load}
+            >
               <RotateCcw size={14} aria-hidden="true" /> Retry
             </button>
           </p>
@@ -70,11 +110,19 @@ export function PublicProfileHeader({ profile, isOwner }: { profile: PublicProfi
       </div>
       {!!profile.locations?.length && (
         <ul className="public-profile-locations" aria-label="Public locations">
-          {profile.locations.map((item) => <li key={item.id}>
-            <MapPin size={15} aria-hidden="true" />
-            <span>{ROLE_LABELS[item.role]}: <strong>{item.location.name}</strong></span>
-            <span>{[item.location.locality, item.location.country_code].filter(Boolean).join(", ")}</span>
-          </li>)}
+          {profile.locations.map((item) => (
+            <li key={item.id}>
+              <MapPin size={15} aria-hidden="true" />
+              <span>
+                {ROLE_LABELS[item.role]}: <strong>{item.location.name}</strong>
+              </span>
+              <span>
+                {[item.location.locality, item.location.country_code]
+                  .filter(Boolean)
+                  .join(", ")}
+              </span>
+            </li>
+          ))}
         </ul>
       )}
     </header>

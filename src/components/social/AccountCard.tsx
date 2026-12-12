@@ -35,7 +35,8 @@ export function AccountCard({
   const isFriend = relationship?.is_friend;
   const pendingFriendship = relationship?.pending_friendship;
   const canSendRequest = relationship?.can_send_friend_request;
-  const isBlocked = relationship?.is_blocked || relationship?.has_blocked_viewer;
+  const isBlocked =
+    relationship?.is_blocked || relationship?.has_blocked_viewer;
 
   const getActionButton = () => {
     if (!showAction) return null;
@@ -83,11 +84,18 @@ export function AccountCard({
   };
 
   const getMutualFriends = () => {
-    if (!showMutualFriends || !account.mutual_friends_count || account.mutual_friends_count === 0) {
+    if (
+      !showMutualFriends ||
+      !account.mutual_friends_count ||
+      account.mutual_friends_count === 0
+    ) {
       return null;
     }
     return (
-      <span className="account-card__mutual-friends" title={`${account.mutual_friends_count} mutual friend${account.mutual_friends_count !== 1 ? "s" : ""}`}>
+      <span
+        className="account-card__mutual-friends"
+        title={`${account.mutual_friends_count} mutual friend${account.mutual_friends_count !== 1 ? "s" : ""}`}
+      >
         <Users size={12} aria-hidden="true" />
         <span>{account.mutual_friends_count} mutual</span>
       </span>
@@ -109,7 +117,10 @@ export function AccountCard({
             loading="lazy"
           />
         ) : (
-          <div className="account-card__avatar account-card__avatar--placeholder" aria-hidden="true">
+          <div
+            className="account-card__avatar account-card__avatar--placeholder"
+            aria-hidden="true"
+          >
             <User size={24} />
           </div>
         )}
@@ -120,13 +131,20 @@ export function AccountCard({
         </div>
         {(isPlayer || isCoach) && (
           <div className="account-card__roles" aria-label="Roles">
-            {isPlayer && <span className="role-badge role-badge--player">Player</span>}
-            {isCoach && <span className="role-badge role-badge--coach">Coach</span>}
+            {isPlayer && (
+              <span className="role-badge role-badge--player">Player</span>
+            )}
+            {isCoach && (
+              <span className="role-badge role-badge--coach">Coach</span>
+            )}
           </div>
         )}
         {getMutualFriends()}
         {compact && account.location && (
-          <span className="account-card__location" title={account.location.name}>
+          <span
+            className="account-card__location"
+            title={account.location.name}
+          >
             <Shield size={12} aria-hidden="true" />
             <span>{account.location.locality || account.location.name}</span>
           </span>

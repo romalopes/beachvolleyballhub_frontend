@@ -6122,10 +6122,12 @@ export const api = {
     if (params?.role) qs.set("role", params.role);
     return fetchAPI<PeopleSuggestionResponse>(`/accounts/suggestions?${qs.toString()}`);
   },
-  searchPeople: (params?: { q?: string; role?: string }) => {
+  searchPeople: (params?: { q?: string; role?: string; page?: number; per_page?: number }) => {
     const qs = new URLSearchParams();
     if (params?.q) qs.set("q", params.q);
     if (params?.role) qs.set("role", params.role);
+    if (params?.page) qs.set("page", String(params.page));
+    if (params?.per_page) qs.set("per_page", String(params.per_page));
     const query = qs.toString();
     return fetchAPI<PeopleSearchResponse>(`/accounts/member_search?${query}`);
   },

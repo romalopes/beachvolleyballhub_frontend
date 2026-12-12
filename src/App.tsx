@@ -47,6 +47,7 @@ import Players from "./pages/Players";
 import PlayerDetail from "./pages/PlayerDetail";
 import CalculateSkillLevelPage from "./pages/CalculateSkillLevelPage";
 import Coaches from "./pages/Coaches";
+import People from "./pages/People";
 import CoachDetail from "./pages/CoachDetail";
 import Assessments from "./pages/Assessments";
 import AssessmentDefinitions from "./pages/AssessmentDefinitions";
@@ -858,6 +859,14 @@ export default function App() {
                 <Route path="/accounts/:id" element={<AccountDetail />} />
                 <Route path="/identity" element={<IdentityPage />} />
                 {/* Social routes (IDENTITY-277) */}
+                <Route
+                  path="/people"
+                  element={
+                    <AuthenticatedRoute>
+                      <People />
+                    </AuthenticatedRoute>
+                  }
+                />
                 <Route
                   path="/friends"
                   element={
