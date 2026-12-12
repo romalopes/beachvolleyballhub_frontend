@@ -6113,6 +6113,23 @@ export const api = {
   getRelationship: (accountId: number) =>
     fetchAPI<{ relationship: RelationshipState }>(`/accounts/${accountId}/relationship`),
 
+  // ---------- People Discovery (Phase 2) ----------
+  // Friends-of-Friends Recommendations
+  getPeopleSuggestions: (params?: { page?: number; per_page?: number; role?: string }) => {
+    const qs = new URLSearchParams();
+    if (params?.page) qs.set("page", String(params.page));
+    if (params?.per_page) qs.set("per_page", String(params.per_page));
+    if (params?.role) qs.set("role", params.role);
+    return fetchAPI<PeopleSuggestionResponse>(`/accounts/suggestions?${qs.toString()}`);
+  },
+  searchPeople: (params?: { q?: string; role?: string }) => {
+    const qs = new URLSearchParams();
+    if (params?.q) qs.set("q", params.q);
+    if (params?.role) qs.set("role", params.role);
+    const query = qs.toString();
+    return fetchAPI<PeopleSearchResponse>(`/accounts/member_search?${query}`);
+  },
+
   fetchProfileMedia: async (path: string): Promise<Blob> => {
     const response = await fetch(`${API_BASE_URL}${path}`, { headers: authHeaders() });
     if (!response.ok) throw new Error(response.status === 404 ? "Media not found" : `Media error: ${response.status}`);
@@ -6184,6 +6201,51 @@ export interface AccountSummary {
   avatar_url: string | null;
 }
 
+export interface RelationshipState {
+  is_friend: boolean;
+  friendship_status: string | null;
+  pending_friendship: { id: number; direction: "sent" | "received" } | null;
+  is_following: boolean;
+  is_followed_by: boolean;
+  is_blocked: boolean;
+  has_blocked_viewer: boolean;
+  can_send_friend_request: boolean;
+  friendship_cooldown_until?: string | null;
+}
+
+export interface PeopleAccountSummary extends AccountSummary {
+  roles: ("player" | "coach")[];
+  location: {
+    id: number;
+    name: string;
+    locality: string | null;
+    administrative_area: string | null;
+    country_code: string | null;
+  } | null;
+  mutual_friends_count?: number;
+  relationship_state?: RelationshipState;
+}
+
+export interface PeopleSearchResponse {
+  data: PeopleAccountSummary[];
+  meta: {
+    page: number;
+    per_page: number;
+    total: number;
+    total_pages: number;
+  };
+}
+
+export interface PeopleSuggestionResponse {
+  data: (PeopleAccountSummary & { mutual_friends_count: number; relationship_state: RelationshipState })[];
+  meta: {
+    page: number;
+    per_page: number;
+    total: number;
+    total_pages: number;
+  };
+}
+
 export interface FriendshipRequestResponse {
   friendship: FriendshipSummary;
 }
@@ -6247,19 +6309,12 @@ export interface BlockListResponse {
   };
 }
 
-// ---------- Social: Relationship State ----------
+// ---------- People Discovery (Phase 2) ----------
 
-export interface RelationshipState {
-  is_following: boolean;
-  is_followed_by: boolean;
-  is_friend: boolean;
-  friendship_status: "pending" | "accepted" | "declined" | "cancelled" | "ended" | null;
-  pending_friendship: { id: number; direction: "sent" | "received" } | null;
-  is_blocked: boolean;
-  has_blocked_viewer: boolean;
-  can_send_friend_request: boolean;
-  friendship_cooldown_until: string | null;
-}
+// Re-export the new types defined above (PeopleAccountSummary, PeopleSearchResponse, PeopleSuggestionResponse, RelationshipState)
+// These replace the old PeopleSuggestion types with more comprehensive data
+
+// ---------- Social: Relationship State ----------
 export interface ProfileResponse {
   profile: PublicProfileData;
   tabs: TabMeta[];

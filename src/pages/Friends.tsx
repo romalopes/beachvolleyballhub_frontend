@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { User, Search, X } from "lucide-react";
+import { User, Search, X, UserMinus } from "lucide-react";
 import { api, type FriendshipSummary } from "../api";
 import { SocialSkeleton } from "../components/social/SocialSkeleton";
 
@@ -13,6 +13,7 @@ export default function Friends() {
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
   const perPage = 20;
+  const [unfriendingId, setUnfriendingId] = useState<number | null>(null);
 
   const fetchFriends = async (pageNum: number = 1) => {
     setLoading(true);
@@ -34,6 +35,23 @@ export default function Friends() {
   useEffect(() => {
     fetchFriends(page);
   }, [page]);
+
+  const handleUnfriend = async (friendshipId: number) => {
+    if (!window.confirm("Unfriend? This cannot be undone.")) return;
+
+    setUnfriendingId(friendshipId);
+    try {
+      await api.endFriendship(friendshipId);
+      // Remove from local state
+      setFriends((prev) => prev.filter((f) => f.id !== friendshipId));
+      setTotal((prev) => prev - 1);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Failed to unfriend";
+      alert(message);
+    } finally {
+      setUnfriendingId(null);
+    }
+  };
 
   const filteredFriends = friends.filter((f) => {
     const other = f.viewer_is_requester ? f.recipient : f.requester;
@@ -90,14 +108,18 @@ export default function Friends() {
                 </Link>
                 <button
                   className="btn btn-ghost btn-sm friend-unfriend"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    if (window.confirm("Unfriend? This cannot be undone.")) {
-                      // TODO: implement unfriend
-                    }
-                  }}
+                  onClick={() => handleUnfriend(friendship.id)}
+                  disabled={unfriendingId === friendship.id}
+                  aria-label={`Unfriend ${other.display_name}`}
                 >
-                  Unfriend
+                  {unfriendingId === friendship.id ? (
+                    <span className="btn-spinner" aria-hidden="true" />
+                  ) : (
+                    <>
+                      <UserMinus size={14} aria-hidden="true" />
+                      <span>Unfriend</span>
+                    </>
+                  )}
                 </button>
               </li>
             );

@@ -188,13 +188,20 @@ export default function TournamentDetail() {
               </div>
               <div>
                 <dt>Location</dt>
-                <dd>
-                  {locationParts.length
-                    ? locationParts.join(", ")
-                    : "Location to be confirmed"}
-                  {tournament.court && ` — ${tournament.court.name}`}
-                  {tournament.location_detail &&
-                    ` (${tournament.location_detail})`}
+                <dd className="admin-table-name">
+                  {location && (
+                    <Link
+                      to={`/locations/${tournament.location?.slug ?? tournament.location?.id}`}
+                      className="identity-link"
+                    >
+                      {locationParts.length
+                        ? locationParts.join(", ")
+                        : "Location to be confirmed"}
+                      {tournament.court && ` — ${tournament.court.name}`}
+                      {tournament.location_detail &&
+                        ` (${tournament.location_detail})`}
+                    </Link>
+                  )}
                 </dd>
               </div>
               {tournament.website_url && (

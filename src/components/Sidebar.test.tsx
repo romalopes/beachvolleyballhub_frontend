@@ -156,7 +156,7 @@ describe("Sidebar", () => {
       expect(screen.queryByRole("link", { name: /organisations/i })).not.toBeInTheDocument();
     });
 
-    it("keeps the community catalogues together without a People link", () => {
+    it("keeps the community catalogues together with a People link", () => {
       signInAs(["coach"]);
 
       renderSidebar();
@@ -169,7 +169,7 @@ describe("Sidebar", () => {
       expect(at("Coaches")).toBeGreaterThanOrEqual(0);
       expect(at("Organisations")).toBeGreaterThan(at("Coaches"));
       expect(at("Organisations")).toBeLessThan(at("Groups"));
-      expect(screen.queryByRole("link", { name: /^people$/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: /^people$/i })).toBeInTheDocument();
     });
   });
 

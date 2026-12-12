@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { UserCheck, UserX, Clock, ChevronLeft, ChevronRight } from "lucide-react";
 import { api, type FriendshipSummary } from "../api";
@@ -16,7 +16,8 @@ export default function FriendRequests() {
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
   const perPage = 20;
-  const fetchRequests = async (pageNum: number = 1) => {
+
+  const fetchRequests = useCallback(async (pageNum: number = 1) => {
     setLoading(true);
     setError(null);
     try {
@@ -33,17 +34,21 @@ export default function FriendRequests() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [tab, perPage]);
 
+  // Single effect for tab changes - updates URL and fetches first page
   useEffect(() => {
-    fetchRequests(page);
     setSearchParams({ tab }, { replace: true });
-  }, [tab]);
-
-  useEffect(() => {
-    fetchRequests(1);
     setPage(1);
-  }, [tab]);
+    fetchRequests(1);
+  }, [tab, fetchRequests, setSearchParams]);
+
+  // Effect for page changes only
+  useEffect(() => {
+    if (page > 1) {
+      fetchRequests(page);
+    }
+  }, [page, fetchRequests]);
 
   const handleAccept = async (friendshipId: number) => {
     try {
@@ -89,7 +94,7 @@ export default function FriendRequests() {
           <button
             role="tab"
             aria-selected={tab === "received"}
-            className={tab === "received" ? "active" : ""}
+            className={tab === "received" ? "request-tab request-tab--active" : "request-tab"}
             onClick={() => setTab("received")}
           >
             Received <span className="badge">{total}</span>
@@ -97,7 +102,7 @@ export default function FriendRequests() {
           <button
             role="tab"
             aria-selected={tab === "sent"}
-            className={tab === "sent" ? "active" : ""}
+            className={tab === "sent" ? "request-tab request-tab--active" : "request-tab"}
             onClick={() => setTab("sent")}
           >
             Sent

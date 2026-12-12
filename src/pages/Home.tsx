@@ -8,6 +8,7 @@ import {
   type Tournament,
   type TrainingSession,
   type WeatherResponse,
+  type PeopleAccountSummary,
 } from "../api";
 import {
   Building2,
@@ -19,12 +20,17 @@ import {
   Trophy,
   FileText,
   ArrowRight,
+  Search,
+  UserPlus,
+  UserCheck,
 } from "lucide-react";
 import HomeLocationPanel from "../components/locations/HomeLocationPanel";
 import PlacesToPlay from "../components/home/PlacesToPlay";
 import WeatherWidget from "../components/weather/WeatherWidget";
 import MonthAgendaCalendar from "../components/calendar/MonthAgendaCalendar";
 import AnalysisCard from "../components/home/AnalysisCard";
+import { AccountCard } from "../components/social/AccountCard";
+import { SocialSection } from "../components/social/SocialSection";
 import { adaptTrainingSession, adaptTournament } from "../utils/calendarEvent";
 import type { CalendarEventItem } from "../utils/calendarEvent";
 import {
@@ -35,6 +41,7 @@ import {
 } from "../utils/calendar";
 import { fetchAllTournamentPages, isAbortError } from "../utils/tournaments";
 import { WEATHER_PREFERENCE_CHANGED_EVENT } from "../utils/weatherAdvisorPreferences";
+import { useAuth } from "../auth/AuthContext";
 
 interface IpLocation {
   status: string;
@@ -197,6 +204,23 @@ export default function Home() {
   const [searchCoordsError, setSearchCoordsError] = useState<string | null>(
     null,
   );
+
+  // Social state
+  const { user } = useAuth();
+  const isAuthenticated = !!user;
+  const [friends, setFriends] = useState<PeopleAccountSummary[]>([]);
+  const [friendsLoading, setFriendsLoading] = useState(false);
+  const [friendsError, setFriendsError] = useState<string | null>(null);
+  const [suggestions, setSuggestions] = useState<PeopleAccountSummary[]>([]);
+  const [suggestionsLoading, setSuggestionsLoading] = useState(false);
+  const [suggestionsError, setSuggestionsError] = useState<string | null>(null);
+  const [pendingRequestsCount, setPendingRequestsCount] = useState<number | null>(null);
+  const [pendingRequestsLoading, setPendingRequestsLoading] = useState(false);
+  const [peopleSearchQuery, setPeopleSearchQuery] = useState("");
+  const [peopleSearchResults, setPeopleSearchResults] = useState<PeopleAccountSummary[]>([]);
+  const [peopleSearchLoading, setPeopleSearchLoading] = useState(false);
+  const [peopleSearchError, setPeopleSearchError] = useState<string | null>(null);
+
   const agendaDays = useMemo(
     () =>
       agendaRange === "month"
@@ -233,6 +257,107 @@ export default function Home() {
       .catch(console.error)
       .finally(() => setLoading(false));
   }, []);
+
+  // Fetch friends preview (max 8)
+  useEffect(() => {
+    if (!isAuthenticated) return;
+
+    let cancelled = false;
+    setFriendsLoading(true);
+    setFriendsError(null);
+
+    api.getFriendships({ page: 1, per_page: 8 })
+      .then((response) => {
+        if (cancelled) return;
+        // Transform FriendshipSummary to PeopleAccountSummary
+        const friendAccounts = response.data.map((friendship) => {
+          const other = friendship.viewer_is_requester ? friendship.recipient : friendship.requester;
+          return {
+            ...other,
+            roles: [], // We don't have role info from friendships endpoint
+            location: null,
+            relationship_state: {
+              is_friend: true,
+              friendship_status: "accepted",
+              pending_friendship: null,
+              is_following: false,
+              is_followed_by: false,
+              is_blocked: false,
+              has_blocked_viewer: false,
+              can_send_friend_request: false,
+            },
+          };
+        });
+        setFriends(friendAccounts);
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        const message = err instanceof Error ? err.message : "Failed to load friends";
+        setFriendsError(message);
+        console.error("Unable to load friends:", err);
+      })
+      .finally(() => {
+        if (!cancelled) setFriendsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated]);
+
+  // Fetch friends-of-friends suggestions (max 5)
+  useEffect(() => {
+    if (!isAuthenticated) return;
+
+    let cancelled = false;
+    setSuggestionsLoading(true);
+    setSuggestionsError(null);
+
+    api.getPeopleSuggestions({ per_page: 5 })
+      .then((response) => {
+        if (cancelled) return;
+        setSuggestions(response.data);
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        const message = err instanceof Error ? err.message : "Failed to load suggestions";
+        setSuggestionsError(message);
+        console.error("Unable to load suggestions:", err);
+      })
+      .finally(() => {
+        if (!cancelled) setSuggestionsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated]);
+
+  // Fetch pending friend requests count
+  useEffect(() => {
+    if (!isAuthenticated) return;
+
+    let cancelled = false;
+    setPendingRequestsLoading(true);
+
+    api.getPendingFriendRequestCount()
+      .then((response) => {
+        if (cancelled) return;
+        setPendingRequestsCount(response.count);
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        console.error("Unable to load pending requests count:", err);
+        setPendingRequestsCount(0);
+      })
+      .finally(() => {
+        if (!cancelled) setPendingRequestsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated]);
 
   // The location filter measures from the same point the weather panel uses:
   // the searched location when there is one, otherwise the detected location,
@@ -523,6 +648,39 @@ export default function Home() {
     setSearchCoordsError(null);
   };
 
+  const handlePeopleSearch = async (query: string) => {
+    const trimmed = query.trim();
+    setPeopleSearchQuery(trimmed);
+    if (trimmed.length < 2) {
+      setPeopleSearchResults([]);
+      setPeopleSearchError(null);
+      return;
+    }
+
+    setPeopleSearchLoading(true);
+    setPeopleSearchError(null);
+
+    try {
+      const response = await api.searchPeople({ q: trimmed });
+      setPeopleSearchResults(response.data);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Search failed";
+      setPeopleSearchError(message);
+      setPeopleSearchResults([]);
+    } finally {
+      setPeopleSearchLoading(false);
+    }
+  };
+
+  const handlePeopleSearchSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const query = peopleSearchQuery.trim();
+    if (query.length >= 2) {
+      // Navigate to full people page with search query
+      window.location.href = `/people?q=${encodeURIComponent(query)}`;
+    }
+  };
+
   return (
     <div className="page">
       <section className="home-hero">
@@ -568,6 +726,134 @@ export default function Home() {
           <AnalysisCard />
         </div>
       </section>
+
+      {/* People & Connections Social Section */}
+      <section className="home-social" aria-labelledby="social-heading">
+        <h2 id="social-heading" className="home-social__title">People & Connections</h2>
+        <div className="home-social__grid">
+          {/* My Friends */}
+          <SocialSection
+            title="My Friends"
+            total={friends.length}
+            loading={friendsLoading}
+            error={friendsError}
+            emptyMessage="No friends yet"
+            emptyAction={
+              <Link to="/people" className="btn btn-primary btn-sm">
+                <UserPlus size={14} aria-hidden="true" />
+                <span>Find People</span>
+              </Link>
+            }
+            seeAllHref="/friends"
+            seeAllLabel="See all"
+            maxItems={8}
+            items={friends.map((friend) => (
+              <AccountCard
+                key={friend.id}
+                account={friend}
+                compact
+                showAction={false}
+              />
+            ))}
+            skeletonRows={4}
+          />
+
+          {/* People You May Know */}
+          <SocialSection
+            title="People You May Know"
+            total={suggestions.length}
+            loading={suggestionsLoading}
+            error={suggestionsError}
+            emptyMessage={friends.length === 0 ? "Add friends to get suggestions" : "No suggestions at this time"}
+            emptyAction={
+              friends.length === 0 ? (
+                <Link to="/people" className="btn btn-primary btn-sm">
+                  <UserPlus size={14} aria-hidden="true" />
+                  <span>Find People</span>
+                </Link>
+              ) : null
+            }
+            seeAllHref="/people"
+            seeAllLabel="See all"
+            maxItems={5}
+            items={suggestions.map((suggestion) => (
+              <AccountCard
+                key={suggestion.id}
+                account={suggestion}
+                compact
+                showMutualFriends
+                showAction
+              />
+            ))}
+            skeletonRows={3}
+          />
+
+          {/* Find People Search */}
+          <div className="home-social__search-section">
+            <h3 className="home-social__search-title">Find People</h3>
+            <form onSubmit={handlePeopleSearchSubmit} className="home-social__search-form">
+              <div className="home-social__search-input-wrapper">
+                <Search size={18} aria-hidden="true" className="home-social__search-icon" />
+                <input
+                  type="search"
+                  placeholder="Search by name or username…"
+                  value={peopleSearchQuery}
+                  onChange={(e) => handlePeopleSearch(e.target.value)}
+                  className="home-social__search-input"
+                  aria-label="Search people"
+                />
+                {peopleSearchLoading && (
+                  <span className="home-social__search-spinner" aria-hidden="true" />
+                )}
+              </div>
+            </form>
+            {peopleSearchResults.length > 0 && (
+              <div className="home-social__search-results">
+                {peopleSearchResults.map((person) => (
+                  <AccountCard
+                    key={person.id}
+                    account={person}
+                    compact
+                    showAction
+                  />
+                ))}
+              </div>
+            )}
+            {peopleSearchError && (
+              <p className="home-social__search-error" role="alert">{peopleSearchError}</p>
+            )}
+            <Link to="/people" className="home-social__search-link">
+              <UserPlus size={14} aria-hidden="true" />
+              <span>Browse all people</span>
+              <ArrowRight size={14} aria-hidden="true" />
+            </Link>
+          </div>
+
+          {/* Friend Requests Preview */}
+          {isAuthenticated && (
+            <div className="home-social__requests-section">
+              <h3 className="home-social__requests-title">
+                Friend Requests
+                {pendingRequestsLoading ? (
+                  <span className="home-social__requests-spinner" aria-hidden="true" />
+                ) : pendingRequestsCount !== null && pendingRequestsCount > 0 ? (
+                  <span className="home-social__requests-badge">{pendingRequestsCount}</span>
+                ) : null}
+              </h3>
+              {pendingRequestsCount !== null && pendingRequestsCount > 0 ? (
+                <Link to="/friend-requests" className="btn btn-primary btn-sm home-social__requests-link">
+                  <UserCheck size={14} aria-hidden="true" />
+                  <span>{pendingRequestsCount} pending request{pendingRequestsCount !== 1 ? "s" : ""}</span>
+                  <ArrowRight size={14} aria-hidden="true" />
+                </Link>
+              ) : (
+                <p className="home-social__requests-empty">No pending requests</p>
+              )}
+            </div>
+          )}
+        </div>
+      </section>
+
       <section className="home-sections">
         <MonthAgendaCalendar
           className="month-agenda-calendar--fullwidth"
