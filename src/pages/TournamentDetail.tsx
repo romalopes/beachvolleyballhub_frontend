@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { api, type ParticipationRole, type Tournament } from "../api";
+import { api, type ParticipationRole, type Tournament, type WeatherResponse } from "../api";
 import { useAuth } from "../auth/AuthContext";
 import DivisionChip from "../components/DivisionChip";
 import ErrorState from "../components/ErrorState";
 import LoadingState from "../components/LoadingState";
 import TournamentBadge from "../components/TournamentBadge";
 import LocationMap from "../components/locations/LocationMap";
+import WeatherWidget from "../components/weather/WeatherWidget";
 
 const ROLE_LABELS: Record<ParticipationRole, string> = {
   player: "Player",
@@ -29,6 +30,9 @@ export default function TournamentDetail() {
   const [saving, setSaving] = useState(false);
   const [mutationError, setMutationError] = useState<string | null>(null);
   const [followBusy, setFollowBusy] = useState(false);
+  const [weather, setWeather] = useState<WeatherResponse | null>(null);
+  const [weatherLoading, setWeatherLoading] = useState(false);
+  const [weatherError, setWeatherError] = useState<string | null>(null);
   const loadTournament = useCallback(async () => {
     if (!slug) return;
     setLoading(true);
@@ -70,6 +74,40 @@ export default function TournamentDetail() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadTournament();
   }, [loadTournament]);
+
+  // Fetch weather data when tournament location is loaded
+  useEffect(() => {
+    if (!tournament || !tournament.location || tournament.location.latitude === null || tournament.location.longitude === null) {
+      setWeather(null);
+      setWeatherError(null);
+      return;
+    }
+    const lat = tournament.location.latitude;
+    const lon = tournament.location.longitude;
+    if (lat === null || lon === null) {
+      setWeather(null);
+      setWeatherError(null);
+      return;
+    }
+    let cancelled = false;
+    setWeatherLoading(true);
+    setWeatherError(null);
+    api.weather(lat as number, lon as number)
+      .then((weatherData) => {
+        if (!cancelled) {
+          setWeather(weatherData);
+          setWeatherLoading(false);
+        }
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setWeatherLoading(false);
+          setWeatherError(error instanceof Error ? error.message : "Failed to load weather");
+        }
+      });
+    return () => { cancelled = true; };
+  }, [tournament?.location?.latitude, tournament?.location?.longitude, tournament?.slug]);
+
   if (loading)
     return (
       <div className="page">
@@ -234,6 +272,18 @@ export default function TournamentDetail() {
                 />
               </section>
             )}
+
+          {weather && (
+            <section className="info-section">
+              <h2>Weather</h2>
+              <WeatherWidget
+                weather={weather}
+                loading={weatherLoading}
+                error={weatherError}
+                locationName={tournament.location?.name ?? tournament.name}
+              />
+            </section>
+          )}
           <section className="info-section">
             <h2>Description</h2>
             <p>{tournament.description || "No description provided."}</p>
