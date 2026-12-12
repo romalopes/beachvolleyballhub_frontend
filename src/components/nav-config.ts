@@ -164,6 +164,7 @@ export const navGroups: SidebarGroup[] = [
     label: "Social",
     icon: Users,
     items: [
+      { path: "/people", label: "Discover People", icon: Users },
       { path: "/friends", label: "Friends", icon: UserCheck },
       { path: "/friend-requests", label: "Friend Requests", icon: UserPlus },
       { path: "/followers", label: "Followers", icon: UsersRound },
@@ -210,10 +211,17 @@ export const contactLink: SidebarLink = {
   icon: Mail,
 };
 
+export const peopleLink: SidebarLink = {
+  path: "/people",
+  label: "Discover People",
+  icon: Users,
+};
+
 export const mobileBottomNavLinks: SidebarLink[] = [
   { path: "/", label: "Home", icon: Home },
   { path: "/drills", label: "Drills", icon: Dumbbell },
   { path: "/training", label: "Training", icon: ClipboardList },
   { path: "/tournaments", label: "Tournaments", icon: Trophy },
   { path: "/hire-analysis", label: "Hire Analysis", icon: Sparkles },
+  { path: "/people", label: "Discover People", icon: Users },
 ];

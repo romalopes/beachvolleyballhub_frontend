@@ -16,15 +16,12 @@ import {
   tournamentsLink,
   hireAnalysisLink,
   contactLink,
+  peopleLink,
   type SidebarLink,
 } from "./nav-config";
 import { useTestAccess } from "../auth/TestAccessContext";
 import NotificationBell from "./NotificationBell";
 import FriendRequestBadge from "./FriendRequestBadge";
-
-
-
-
 
 /**
  * Remembers which groups were folded away. Storage can be unavailable (private
@@ -163,6 +160,7 @@ export default function Sidebar({
           menuCollapsed={menuCollapsed}
         /> */}
         <SidebarNavLink link={contactLink} menuCollapsed={menuCollapsed} />
+        <SidebarNavLink link={peopleLink} menuCollapsed={menuCollapsed} />
         {groups.map((group) => {
           const GroupIcon = group.icon;
           const isCollapsed = collapsedGroups[group.id] === true;
@@ -214,7 +212,10 @@ export default function Sidebar({
                   .filter((item) => !item.adminOnly || isAdmin)
                   .filter((item) => !item.platformStaffOnly || isPlatformStaff)
                   .map((item) => {
-                    const badge = item.path === "/friend-requests" ? <FriendRequestBadge /> : undefined;
+                    const badge =
+                      item.path === "/friend-requests" ? (
+                        <FriendRequestBadge />
+                      ) : undefined;
                     return (
                       <SidebarNavLink
                         key={item.path}
