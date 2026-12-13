@@ -175,7 +175,7 @@ export default function Groups() {
 
   const load = useCallback(() => {
     return api
-      .groups({ status: showArchived ? "all" : "active", include_private: true })
+      .groups({ status: showArchived ? "all" : "active", include_private: true, joinable: true })
       .then((res) => {
         setGroups(res.data);
         setError(null);

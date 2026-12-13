@@ -94,7 +94,11 @@ export default function OrganisationDetail() {
         // rules; the public detail page omits the section rather than failing
         // the whole load on a request a visitor may not make.
         user
-          ? api.groups({ organisation_id: detail.id, status: "active" })
+          ? api.groups({
+              organisation_id: detail.id,
+              status: "active",
+              joinable: true,
+            })
           : Promise.resolve({ data: [] as GroupRecord[] }),
       ]);
       setOrganisation(detail);
@@ -507,12 +511,17 @@ export default function OrganisationDetail() {
       <section className="detail-section">
         <div className="organisations-detail-section-head">
           <h2>Tournaments</h2>
-          <Link className="admin-btn" to={`/tournaments?organisation_id=${organisation.id}`}>
+          <Link
+            className="admin-btn"
+            to={`/tournaments?organisation_id=${organisation.id}`}
+          >
             View all tournaments
           </Link>
         </div>
         {tournamentsError && (
-          <p className="form-error" role="alert">{tournamentsError}</p>
+          <p className="form-error" role="alert">
+            {tournamentsError}
+          </p>
         )}
         {!tournamentsError && (
           <MonthAgendaCalendar

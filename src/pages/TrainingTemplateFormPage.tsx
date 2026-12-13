@@ -64,7 +64,7 @@ export default function TrainingTemplateFormPage() {
         "owner,administrator",
       ),
 
-      api.groups({ include_private: true, status: "active" }),
+      api.groups({ include_private: true, status: "active", joinable: true }),
     ]);
 
     references

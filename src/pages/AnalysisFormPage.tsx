@@ -89,7 +89,7 @@ export default function AnalysisFormPage() {
     const references = Promise.all([
       api.coaches({ status: "active", include_private: true, per_page: 100 }),
       api.organisations("active"),
-      api.groups({ status: "active", include_private: true }),
+      api.groups({ status: "active", include_private: true, joinable: true }),
       api.trainingSessions(),
       api.tournaments({ per_page: 100 }),
     ]);

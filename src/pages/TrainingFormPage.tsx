@@ -188,7 +188,7 @@ export default function TrainingFormPage() {
       api.players({ include_private: true, per_page: 100 }),
       // A group is optional and only seeds the roster, so a failure here must
       // not stop the form from opening: it falls back to no group.
-      api.groups({ include_private: true }).catch(() => null),
+      api.groups({ include_private: true, joinable: true }).catch(() => null),
       // Fetch active organisations where the user has a scheduling seat.
       // `api.organisations` uses positional arguments: status, type, tree,
       // mine, and roles. Passing an options object here silently treated it as

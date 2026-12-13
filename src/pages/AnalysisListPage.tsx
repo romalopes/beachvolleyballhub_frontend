@@ -108,7 +108,7 @@ export default function AnalysisListPage() {
     let cancelled = false;
     Promise.all([
       api.organisations("active"),
-      api.groups({ status: "active", include_private: true }),
+      api.groups({ status: "active", include_private: true, joinable: true }),
     ]).then(([organisationPage, groupPage]) => {
       if (cancelled) return;
       setOrganisations(organisationPage.data);

@@ -79,7 +79,7 @@ export default function AssessmentSessions() {
       api.coaches(),
       // A group is optional and only seeds the roster, so a failure here must
       // not stop the wizard from opening: it falls back to no group.
-      api.groups({ include_private: true }).catch(() => null),
+      api.groups({ include_private: true, joinable: true }).catch(() => null),
     ])
       .then(([sessionsRes, definitionsRes, coachesRes, groupsRes]) => {
         if (cancelled) return;
