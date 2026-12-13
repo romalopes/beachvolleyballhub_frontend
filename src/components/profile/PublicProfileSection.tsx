@@ -1,5 +1,6 @@
 // PublicProfileSection - owner view of their public profile, mounted in Identity page.
 import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useLocation } from "react-router-dom";
 import { api, type ProfileResponse } from "../../api";
 import { useAuth } from "../../auth/AuthContext";
@@ -8,11 +9,16 @@ import { PublicProfileEditor } from "./PublicProfileEditor";
 
 export default function PublicProfileSection() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const location = useLocation();
-  const [profile, setProfile] = useState<ProfileResponse["profile"] | null>(null);
+  const [profile, setProfile] = useState<ProfileResponse["profile"] | null>(
+    null,
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [editorOpen, setEditorOpen] = useState(location.hash === "#public-profile");
+  const [editorOpen, setEditorOpen] = useState(
+    location.hash === "#public-profile",
+  );
 
   const load = useCallback(() => {
     api
@@ -21,7 +27,11 @@ export default function PublicProfileSection() {
         setProfile(r.profile);
         setError(null);
       })
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : "Failed to load public profile."))
+      .catch((e: unknown) =>
+        setError(
+          e instanceof Error ? e.message : "Failed to load public profile.",
+        ),
+      )
       .finally(() => setLoading(false));
   }, []);
 
@@ -31,7 +41,8 @@ export default function PublicProfileSection() {
 
   if (!user?.account_id) return null;
 
-  const viewSlug = (profile as unknown as { slug?: string })?.slug || user.account_id;
+  const viewSlug =
+    (profile as unknown as { slug?: string })?.slug || user.account_id;
 
   return (
     <section className="detail-section" id="public-profile">
@@ -42,7 +53,9 @@ export default function PublicProfileSection() {
         <>
           <p>
             Visibility: <strong>{profile.profile_visibility}</strong>
-            {profile.display_name ? ` · Showing as "${profile.display_name}"` : " · No display name yet"}
+            {profile.display_name
+              ? ` · Showing as "${profile.display_name}"`
+              : " · No display name yet"}
           </p>
           <p>View and manage how your profile appears to other users.</p>
           <button
@@ -55,7 +68,7 @@ export default function PublicProfileSection() {
           <button
             type="button"
             className="btn btn-secondary"
-            onClick={() => setEditorOpen(true)}
+            onClick={() => navigate("/public-profile/edit")}
           >
             <Pencil size={16} /> Edit public profile
           </button>

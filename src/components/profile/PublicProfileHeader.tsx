@@ -83,7 +83,7 @@ export function PublicProfileHeader({
           )}
         </div>
         {isOwner && (
-          <Link className="btn btn-secondary" to="/identity#public-profile">
+          <Link className="btn btn-secondary" to="/public-profile/edit">
             <Settings size={16} aria-hidden="true" /> Manage public profile
           </Link>
         )}

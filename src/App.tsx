@@ -104,6 +104,8 @@ import AdminAnalysisRequestsPage from "./pages/AdminAnalysisRequestsPage";
 import AccountPage from "./pages/Account";
 import AccountDetail from "./pages/AccountDetail";
 import IdentityPage from "./pages/Identity";
+import PublicProfileViewPage from "./pages/PublicProfileViewPage";
+import PublicProfileEditPage from "./pages/PublicProfileEditPage";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import ForgotPassword from "./pages/ForgotPassword";
@@ -858,6 +860,14 @@ export default function App() {
                 />
                 <Route path="/accounts/:id" element={<AccountDetail />} />
                 <Route path="/identity" element={<IdentityPage />} />
+                <Route
+                  path="/public-profile/view"
+                  element={<PublicProfileViewPage />}
+                />
+                <Route
+                  path="/public-profile/edit"
+                  element={<PublicProfileEditPage />}
+                />
                 {/* Social routes (IDENTITY-277) */}
                 <Route
                   path="/people"

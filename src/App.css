@@ -20895,3 +20895,50 @@
   font-size: 0.875rem;
   color: var(--text-secondary);
 }
+
+/* Public profile view / edit pages (IDENTITY public profile). */
+
+.profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: 1rem;
+}
+
+/* Visibility radio options (reused by the public profile editor modal). */
+.radio-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.radio-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  font-size: 0.9375rem;
+  color: var(--text-secondary);
+}
+
+.radio-option input {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--amber-600);
+  cursor: pointer;
+}
+
+.radio-option span:first-child {
+  font-weight: 600;
+  color: var(--charcoal);
+}
+
+.radio-description {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-top: 0.15rem;
+  margin-left: 1.5rem;
+}
