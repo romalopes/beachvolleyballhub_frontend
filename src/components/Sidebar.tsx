@@ -76,10 +76,17 @@ function SidebarNavLink({
   menuCollapsed: boolean;
   badge?: React.ReactNode;
 }) {
+  const { user } = useAuth();
   const Icon = link.icon;
+  // Resolve dynamic segments like /profiles/:slug using the logged-in user's
+  // account slug if available, otherwise fall back to account id.
+  const to =
+    link.path === "/profiles/:slug" && user?.account_slug != null
+      ? `/profiles/${user.account_slug}`
+      : link.path;
   return (
     <NavLink
-      to={link.path}
+      to={to}
       end={link.path === "/" || link.path === "/training"}
       className={({ isActive }) => `sidebar-link${isActive ? " active" : ""}`}
       title={menuCollapsed ? link.label : undefined}

@@ -2453,6 +2453,8 @@ export interface User {
   player_profile_id?: number | null;
   /** Complete caller-owned profile and membership context from GET /me. */
   account_id?: number | null;
+  /** Account URL slug, used for public profile links. Returned by GET /me. */
+  account_slug?: string | null;
   player_profile_ids?: number[];
   player_profiles?: PlayerContext[];
   primary_player_profile_id?: number | null;

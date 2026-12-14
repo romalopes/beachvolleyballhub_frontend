@@ -182,8 +182,8 @@ export const userGroup: SidebarGroup = {
   icon: UserCircle,
   items: [
     { path: "/identity", label: "Identity", icon: UsersRound },
-    { path: "/public-profile/view", label: "View public profile", icon: Eye },
     { path: "/public-profile/edit", label: "Edit public profile", icon: Pencil },
+    { path: "/profiles/:slug", label: "View public profile", icon: Eye },
     { path: "/settings", label: "Settings", icon: Settings, adminOnly: true },
     { path: "/account", label: "Account", icon: UserCircle },
     { path: "/subscribe", label: "Plans & pricing", icon: Sparkles },
