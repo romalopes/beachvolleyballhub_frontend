@@ -391,6 +391,7 @@ describe("Groups editor", () => {
         visibility: "shared",
         organisation_id: 1,
         default_location_id: 7,
+        requires_approval: false,
       },
       { accountIds: [10], memberables: [{ type: "PlayerProfile", id: 30 }] },
     ]);

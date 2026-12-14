@@ -39,6 +39,7 @@ vi.mock("../api", async (importOriginal) => {
       rejectOrganisationMembership: vi.fn(),
       groups: vi.fn(),
       createGroup: vi.fn(),
+      tournaments: vi.fn(),
     },
   };
 });
@@ -341,6 +342,53 @@ describe("Organisation detail", () => {
     const organisation16 = organisation({ id: 16, name: "Northern Club" });
     mockedApi.organisation.mockResolvedValue(organisation16);
     mockedApi.organisations.mockResolvedValue(paginated([organisation16]));
+    // Mock organisation locations - return one verified location for the dropdown
+    mockedApi.organisationLocations.mockResolvedValue({
+      locations: [
+        {
+          id: 5,
+          name: "Coogee Beach",
+          location_type: "beach",
+          formatted_address: null,
+          locality: "Sydney",
+          administrative_area: "NSW",
+          country_code: "AU",
+          timezone: "Australia/Sydney",
+          latitude: null,
+          longitude: null,
+          status: "active",
+          verification_status: "verified",
+          geocoding_status: "not_requested",
+          coordinate_source: null,
+          map_url: null,
+          association_id: 10,
+          notes: null,
+          default: true,
+        },
+      ],
+    });
+    // Mock organisation members - return active membership for the test user (account_id: 7)
+    mockedApi.organisationMembers.mockResolvedValue({
+      organisation: { id: 16, name: "Northern Club" },
+      data: [
+        {
+          id: 100,
+          organisation_id: 16,
+          person_id: 7,
+          person_name: "Test Coach",
+          role: "coach",
+          role_label: "Coach",
+          status: "active",
+          status_label: "Active",
+          account_id: 7,
+          joined_at: "2026-01-01T00:00:00Z",
+          left_at: null,
+          manages: true,
+          created_at: "2026-01-01T00:00:00Z",
+          updated_at: "2026-01-01T00:00:00Z",
+        },
+      ],
+    });
     mockedApi.createGroup.mockResolvedValue({
       group: {
         id: 31,
@@ -365,7 +413,7 @@ describe("Organisation detail", () => {
 
     renderWithAuth(
       <OrganisationDetail />,
-      authValue({ user: { id: 7, email: "coach@example.com", roles: ["coach"] } as unknown as AuthContextValue["user"] }),
+      authValue({ user: { id: 7, account_id: 7, email: "coach@example.com", roles: ["coach"] } as unknown as AuthContextValue["user"] }),
       "/organisations/16",
       "/organisations/:id",
     );
@@ -374,6 +422,7 @@ describe("Organisation detail", () => {
     await user.type(screen.getByLabelText(/^name$/i), "Monday squad");
     await user.type(screen.getByLabelText(/^description$/i), "Development roster");
     await user.selectOptions(screen.getByLabelText(/^visibility$/i), "private");
+    await user.selectOptions(screen.getByLabelText(/^location \*$/i), "5");
     await user.click(screen.getByLabelText(/require approval for new members/i));
     await user.click(screen.getByRole("button", { name: /create group/i }));
 
@@ -383,8 +432,9 @@ describe("Organisation detail", () => {
       visibility: "private",
       organisation_id: 16,
       requires_approval: true,
+      default_location_id: 5,
     });
-    expect(await screen.findByRole("link", { name: "Monday squad" })).toHaveAttribute("href", "/groups/31");
+    expect(await screen.findByRole("link", { name: "Monday squad" })).toHaveAttribute("href", "/groups/--monday-squad");
     expect(screen.getByRole("status")).toHaveTextContent("Monday squad created.");
   });
 
@@ -449,8 +499,10 @@ describe("Pending organisation requests", () => {
     vi.clearAllMocks();
     mockedApi.organisation.mockResolvedValue(organisation({ can_approve_members: true }));
     mockedApi.organisations.mockResolvedValue(paginated([organisation()]));
+    mockedApi.organisationLocations.mockResolvedValue({ locations: [] });
     mockedApi.organisationMembers.mockResolvedValue({ organisation: { id: 1, name: "FIVB" }, data: [membership({ id: 42, person_id: 10, status: "pending", status_label: "Pending" })] });
     mockedApi.groups.mockResolvedValue(paginated([]));
+    mockedApi.tournaments.mockResolvedValue(paginated([]));
   });
 
   it("approves by membership ID and moves the request into active members", async () => {

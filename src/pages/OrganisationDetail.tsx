@@ -5,6 +5,8 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   api,
   type Organisation,
+  type OrganisationLocation,
+  type Location,
   type OrganisationMemberCandidate,
   type OrganisationMembership,
   type OrganisationMemberInput,
@@ -74,6 +76,8 @@ export default function OrganisationDetail() {
   const [editing, setEditing] = useState(false);
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [tournamentsError, setTournamentsError] = useState<string | null>(null);
+  const [organisationLocations, setOrganisationLocations] = useState<OrganisationLocation[]>([]);
+  const [isOrgMember, setIsOrgMember] = useState(false);
   const canCreateGroups = Boolean(
     user?.roles?.some(
       (role) =>
@@ -88,7 +92,7 @@ export default function OrganisationDetail() {
     if (!id) return;
     try {
       const detail = await api.organisation(id);
-      const [page, groupsRes] = await Promise.all([
+      const [page, groupsRes, locationsRes, membershipsRes] = await Promise.all([
         api.organisations(undefined, undefined, true),
         // Groups are a training-management catalogue with their own access
         // rules; the public detail page omits the section rather than failing
@@ -102,10 +106,28 @@ export default function OrganisationDetail() {
               status: "active",
             })
           : Promise.resolve({ data: [] as GroupRecord[] }),
+        // Load organisation locations for the group creation dropdown
+        api.organisationLocations(detail.id),
+        // Load memberships to check if user is a member
+        user
+          ? api.organisationMembers(detail.id)
+          : Promise.resolve({ data: [] as OrganisationMembership[] }),
       ]);
       setOrganisation(detail);
       setOrganisations(page.data);
       setGroups(groupsRes.data);
+      setOrganisationLocations(locationsRes.locations ?? []);
+      // Check if current user is an active member of this organisation
+      const memberships = membershipsRes.data;
+      const userAccountId = user?.account_id;
+      const isMember = userAccountId
+        ? memberships.some(
+            (m) =>
+              m.account_id === userAccountId &&
+              (m.status === "active" || m.status === "pending"),
+          )
+        : false;
+      setIsOrgMember(isMember);
       setError(null);
 
       // Load this organisation's active tournaments for the current month.
@@ -443,7 +465,7 @@ export default function OrganisationDetail() {
       </section>
 
       {(groups.length > 0 ||
-        (canCreateGroups && organisation.status === "active")) && (
+        (canCreateGroups && organisation.status === "active" && isOrgMember)) && (
         <section className="detail-section">
           <div className="organisations-detail-section-head">
             <h2>Groups</h2>
@@ -454,9 +476,10 @@ export default function OrganisationDetail() {
               View all groups
             </Link>
           </div>
-          {canCreateGroups && organisation.status === "active" && (
+          {canCreateGroups && organisation.status === "active" && isOrgMember && (
             <GroupCreationCard
               organisation={organisation}
+              organisationLocations={organisationLocations}
               onCreated={(created) => {
                 setGroups((current) => [
                   created,
@@ -541,21 +564,73 @@ export default function OrganisationDetail() {
 
 function GroupCreationCard({
   organisation,
+  organisationLocations,
   onCreated,
 }: {
   organisation: Organisation;
+  organisationLocations: OrganisationLocation[];
   onCreated: (group: GroupRecord) => void;
 }) {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [visibility, setVisibility] = useState<GroupVisibility>("shared");
   const [requiresApproval, setRequiresApproval] = useState(false);
+  const [defaultLocationId, setDefaultLocationId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Location search state (for when org has no locations attached)
+  const [locationQuery, setLocationQuery] = useState("");
+  const [locationResults, setLocationResults] = useState<Location[]>([]);
+  const [loadingLocations, setLoadingLocations] = useState(false);
+  const [selectedLocation, setSelectedLocation] = useState<Location | null>(null);
+
+  // Filter to only active, verified locations (selectable for group creation)
+  const selectableLocations = organisationLocations.filter(
+    (loc) => loc.status === "active" && loc.verification_status === "verified",
+  );
+
+  // Search catalogue locations when user types (for orgs with no attached locations)
+  const locationQueryActive = locationQuery.trim().length >= 2;
+  useEffect(() => {
+    if (!locationQueryActive) {
+      setLocationResults([]);
+      return;
+    }
+    let cancelled = false;
+    setLoadingLocations(true);
+    api
+      .locations({
+        q: locationQuery.trim(),
+        verification_status: "verified",
+        status: "active",
+        per_page: 10,
+      })
+      .then((result) => {
+        if (!cancelled) {
+          setLocationResults(result.data ?? []);
+          setLoadingLocations(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setLocationResults([]);
+          setLoadingLocations(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [locationQuery, locationQueryActive]);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (!name.trim()) return;
+    // Require location if we have org locations OR if a location was selected via search
+    const hasLocation = defaultLocationId != null || selectedLocation != null;
+    if (!hasLocation) {
+      setError("Please select a location.");
+      return;
+    }
 
     setBusy(true);
     setError(null);
@@ -566,12 +641,17 @@ function GroupCreationCard({
         visibility,
         organisation_id: organisation.id,
         requires_approval: requiresApproval,
+        default_location_id: defaultLocationId ?? selectedLocation?.id ?? null,
       });
       onCreated(result.group);
       setName("");
       setDescription("");
       setVisibility("shared");
       setRequiresApproval(false);
+      setDefaultLocationId(null);
+      setSelectedLocation(null);
+      setLocationQuery("");
+      setLocationResults([]);
     } catch (reason) {
       setError(
         reason instanceof Error ? reason.message : "Failed to create group.",
@@ -580,6 +660,41 @@ function GroupCreationCard({
       setBusy(false);
     }
   };
+
+  const locationLabel = (location: OrganisationLocation | Location): string =>
+    [location.name, location.locality].filter(Boolean).join(" — ");
+
+  // Build location options separately to avoid TypeScript narrowing issues
+  // Build location options inline in render to avoid TypeScript narrowing issues
+  // We do this inline because extracting to a function causes TypeScript to narrow locationResults to never
+  const locationResultsForRender: Location[] = locationResults as Location[];
+
+  // Pre-compute the location search results JSX to avoid TypeScript narrowing in ternary
+  const locationSearchResultsJsx = locationResultsForRender.map((loc) => (
+    <label
+      key={loc.id}
+      className={
+        selectedLocation?.id === loc.id
+          ? "consolidation-session-option selected"
+          : "consolidation-session-option"
+      }
+    >
+      <input
+        type="radio"
+        name="organisation-group-location"
+        checked={selectedLocation?.id === loc.id}
+        onChange={() => {
+          setSelectedLocation(loc);
+        }}
+      />
+      <span className="session-option-body">
+        <span className="session-option-name">{loc.name}</span>
+        <span className="session-option-meta">
+          {locationLabel(loc)}
+        </span>
+      </span>
+    </label>
+  ));
 
   return (
     <form className="organisation-group-create-card" onSubmit={submit}>
@@ -640,6 +755,78 @@ function GroupCreationCard({
             disabled={busy}
           />
         </div>
+        {selectableLocations.length > 0 ? (
+          // Organisation has attached locations - show dropdown
+          <div className="form-row">
+            <label htmlFor="organisation-group-location">Location *</label>
+            <select
+              id="organisation-group-location"
+              value={defaultLocationId ?? ""}
+              onChange={(event) =>
+                setDefaultLocationId(event.target.value ? Number(event.target.value) : null)
+              }
+              disabled={busy}
+              required
+            >
+              <option value="">— Select location —</option>
+              {selectableLocations.map((loc) => (
+                <option key={loc.id} value={loc.id}>
+                  {locationLabel(loc)}{loc.default ? " (default)" : ""}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : (
+          // No attached locations - show search input
+          <div className="form-row">
+            <label htmlFor="organisation-group-location-search">Location *</label>
+            <input
+              id="organisation-group-location-search"
+              type="search"
+              placeholder="Search verified locations"
+              value={selectedLocation ? locationLabel(selectedLocation) : locationQuery}
+              onChange={(event) => {
+                const nextQuery = event.target.value;
+                setLocationQuery(nextQuery);
+                if (selectedLocation) setSelectedLocation(null);
+              }}
+              disabled={busy}
+              aria-describedby="organisation-group-location-hint"
+            />
+            {selectedLocation && (
+              <p className="field-hint" role="status">
+                Selected: {locationLabel(selectedLocation)}&nbsp;
+                <button
+                  type="button"
+                  className="admin-btn admin-btn-secondary"
+                  onClick={() => {
+                    setSelectedLocation(null);
+                    setLocationQuery("");
+                  }}
+                  disabled={busy}
+                >
+                  Clear
+                </button>
+              </p>
+            )}
+            {locationQueryActive && !selectedLocation && (
+              <div className="session-picker-list">
+                {loadingLocations ? (
+                  <p className="candidate-empty">Searching locations…</p>
+                ) : locationResults.length === 0 ? (
+                  <p className="candidate-empty">
+                    No verified locations match “{locationQuery.trim()}”.
+                  </p>
+                ) : (
+                  locationSearchResultsJsx
+                )}
+              </div>
+            )}
+            <p className="field-hint" id="organisation-group-location-hint">
+              Search the venue catalogue. Only verified locations can be selected.
+            </p>
+          </div>
+        )}
       </div>
 
       <label
@@ -666,7 +853,12 @@ function GroupCreationCard({
         <button
           type="submit"
           className="btn-primary"
-          disabled={busy || !name.trim()}
+          disabled={
+            busy ||
+            !name.trim() ||
+            (selectableLocations.length > 0 && defaultLocationId == null) ||
+            (selectableLocations.length === 0 && !selectedLocation)
+          }
         >
           <Plus size={16} /> {busy ? "Creating…" : "Create group"}
         </button>

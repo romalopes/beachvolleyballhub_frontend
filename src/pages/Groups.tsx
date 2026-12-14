@@ -127,6 +127,7 @@ export default function Groups() {
     description: "",
     visibility: "shared",
     organisation_id: null,
+    requires_approval: false,
   });
   // A roster subject is polymorphic (Account vs PlayerProfile/CoachProfile), so
   // plain numeric ids collide across tables. A `Type:id` key keeps every
@@ -430,6 +431,7 @@ export default function Groups() {
       visibility: "shared",
       organisation_id: null,
       default_location_id: null,
+      requires_approval: false,
     });
     setSelectedKeys([]);
     setSelectedLocation(null);
@@ -461,6 +463,7 @@ export default function Groups() {
         status: detail.group.status,
         organisation_id: detail.group.organisation?.id ?? null,
         default_location_id: savedLocation?.id ?? null,
+        requires_approval: detail.group.requires_approval ?? false,
       });
       // Pre-tick from the loaded roster using the same subject keys the org
       // rows use, so edit mode reflects the current membership.
@@ -1073,6 +1076,25 @@ export default function Groups() {
             }}
           />
         )}
+      </div>
+
+      <div className="admin-field">
+        <label className="organisations-approval-toggle" htmlFor="group-requires-approval">
+          <input
+            id="group-requires-approval"
+            type="checkbox"
+            checked={form.requires_approval ?? false}
+            onChange={(e) =>
+              setForm((prev) => ({ ...prev, requires_approval: e.target.checked }))
+            }
+          />
+          <span>
+            Require approval for new members
+            <small>
+              Self-service join requests will remain pending until approved.
+            </small>
+          </span>
+        </label>
       </div>
 
       <div className="admin-field">
