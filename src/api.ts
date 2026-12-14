@@ -1351,6 +1351,10 @@ export interface Organisation {
   /** Absolute URL, or null when no logo is attached. */
   logo_url: string | null;
   logo_attached: boolean;
+  /** Number of active members directly belonging to this organisation. */
+  member_count: number;
+  /** Number of active groups directly belonging to this organisation. */
+  group_count: number;
   /**
    * Whether the signed-in user may change this record. Per organisation, not per
    * role: a curator can edit all of them, a club's owner only their own. The server

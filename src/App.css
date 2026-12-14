@@ -8889,7 +8889,14 @@
 }
 
 .organisation-tree-node__row {
-  display: flex;
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1fr)  /* Organisation */
+    auto            /* Type */
+    auto            /* Status */
+    auto            /* Members */
+    auto            /* Groups */
+    auto;           /* Actions */
   align-items: center;
   gap: 0.75rem;
   padding: 0.8rem 0.9rem;
@@ -8932,6 +8939,7 @@
   background: transparent;
   color: var(--text-secondary);
   cursor: pointer;
+  margin-right: 0.5rem;
 }
 
 .organisation-tree-node__expand:hover {
@@ -8946,13 +8954,33 @@
   transform: rotate(90deg);
 }
 
+.organisation-tree-node__org-col {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
 .organisation-tree-node__content {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
   gap: 0.5rem;
   min-width: 0;
-  flex: 1;
+}
+
+.organisation-tree-node__name {
+  font-weight: 700;
+  color: var(--charcoal);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.organisation-tree-node__type,
+.organisation-tree-node__status,
+.organisation-tree-node__count,
+.organisation-tree-node__child-count,
+.organisation-tree-node__actions {
+  white-space: nowrap;
 }
 
 .organisation-tree-node__logo,
@@ -8978,6 +9006,46 @@
   color: var(--teal-600);
   background: var(--teal-50);
   border-color: var(--teal-100);
+}
+
+/* OrganisationIdentity component (used in tree node and elsewhere) */
+.organisation-identity__logo {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-light);
+  background: var(--white);
+  object-fit: contain;
+}
+
+.organisation-identity__acronym {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-light);
+  font-size: 0.625rem;
+  font-weight: 700;
+  color: var(--teal-600);
+  background: var(--teal-50);
+  border-color: var(--teal-100);
+}
+
+.organisation-identity__fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-light);
+  background: var(--bg-tertiary);
+  color: var(--text-muted);
 }
 
 .organisation-tree-node__name {
@@ -9016,6 +9084,195 @@
   background: var(--sand-100);
   color: var(--charcoal);
   font-weight: 700;
+}
+
+/* Directory header */
+.organisations-directory-header {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1fr)  /* Organisation */
+    auto            /* Type */
+    auto            /* Status */
+    auto            /* Members */
+    auto            /* Groups */
+    auto;           /* Actions */
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.9rem;
+  border-bottom: 2px solid var(--border-light);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  background: var(--bg-secondary);
+}
+
+.organisations-directory-col {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.organisations-directory-col--organisation {
+  min-width: 0;
+}
+
+/* Count columns */
+.organisation-tree-node__count {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--charcoal);
+}
+
+.organisation-tree-node__count svg {
+  flex: none;
+  color: var(--text-muted);
+}
+
+/* Status with dot */
+.organisation-tree-node__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  text-transform: capitalize;
+}
+
+.organisation-tree-node__status-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  flex: none;
+  background: currentColor;
+}
+
+.organisation-tree-node__status.active {
+  color: var(--teal-600);
+}
+
+.organisation-tree-node__status.archived {
+  color: var(--text-muted);
+}
+
+/* Type filter */
+.organisations-type-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  align-items: center;
+}
+
+.organisations-type-filter button {
+  padding: 0.3rem 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--white);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.organisations-type-filter button:hover {
+  border-color: var(--teal-300);
+  color: var(--teal-700);
+}
+
+.organisations-type-filter button.active {
+  background: var(--teal-600);
+  border-color: var(--teal-600);
+  color: var(--white);
+}
+
+.organisations-type-filter button:focus-visible {
+  outline: 2px solid var(--teal-400);
+  outline-offset: 2px;
+}
+
+/* Actions menu */
+.organisation-tree-node__actions {
+  position: relative;
+  margin-left: auto;
+}
+
+.organisation-tree-node__actions-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.organisation-tree-node__actions-trigger:hover {
+  background: var(--bg-tertiary);
+  color: var(--charcoal);
+}
+
+.organisation-tree-node__actions-menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 0.25rem;
+  min-width: 10rem;
+  padding: 0.25rem;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  background: var(--white);
+  box-shadow: 0 8px 24px rgba(41, 37, 30, 0.12);
+  z-index: 10;
+  animation: fadeIn 0.1s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.organisation-tree-node__action-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--charcoal);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  text-align: left;
+  transition: background var(--transition);
+}
+
+.organisation-tree-node__action-item:hover {
+  background: var(--bg-tertiary);
+}
+
+.organisation-tree-node__action-item:focus-visible {
+  outline: 2px solid var(--teal-400);
+  outline-offset: -2px;
+}
+
+.organisation-tree-node__action-item--destructive {
+  color: var(--error-600);
+}
+
+.organisation-tree-node__action-item--destructive:hover {
+  background: var(--error-50);
 }
 
 .organisation-tree-node__children {
@@ -9083,14 +9340,81 @@
   .organisations-status-tabs button {
     flex: 1 0 auto;
   }
+  .organisations-type-filter {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding-bottom: 0.25rem;
+  }
+  .organisations-type-filter button {
+    flex: 1 0 auto;
+    white-space: nowrap;
+  }
   .organisations-directory-panel {
     padding: 0.65rem;
+  }
+  .organisations-directory-header {
+    display: none;
   }
   .organisation-tree-node {
     padding-left: 0 !important;
   }
+  .organisation-tree-node__row {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+    padding: 0.75rem;
+  }
+  .organisation-tree-node__org-col {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .organisation-tree-node__expand {
+    position: absolute;
+    top: 0.5rem;
+    left: 0.5rem;
+  }
   .organisation-tree-node__content {
-    align-items: flex-start;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.375rem;
+    width: 100%;
+  }
+  .organisation-tree-node__name {
+    font-size: 1rem;
+    width: 100%;
+  }
+  .organisation-tree-node__type,
+  .organisation-tree-node__status {
+    font-size: 0.8125rem;
+    width: 100%;
+  }
+  .organisation-tree-node__count {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.8125rem;
+    width: 100%;
+  }
+  .organisation-tree-node__actions {
+    position: static;
+    width: 100%;
+    text-align: right;
+  }
+  .organisation-tree-node__actions-menu {
+    position: static;
+    width: 100%;
+    margin-top: 0.5rem;
+    box-shadow: none;
+    border: 1px solid var(--border-light);
+    background: var(--bg-tertiary);
+  }
+  .organisation-tree-node__children {
+    margin-left: 1rem;
+    border-left: 1px dashed var(--border-light);
+    padding-left: 0.75rem;
   }
 }
 

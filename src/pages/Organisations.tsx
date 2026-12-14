@@ -68,6 +68,7 @@ export default function Organisations() {
   const [showArchived, setShowArchived] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [showNew, setShowNew] = useState(false);
+  const [typeFilter, setTypeFilter] = useState<OrganisationType | "all">("all");
   // Which nodes are folded. A set of ids rather than a map: folding is a property
   // of the node, and every node starts unfolded, so an absent id means "open".
   // Persist in localStorage keyed by view state (showArchived + searchTerm).
@@ -94,11 +95,13 @@ export default function Organisations() {
     // effect body — a synchronous one cascades an extra render on every load. Same
     // shape as Groups.
     // showArchived: false = active only; true = all (active + archived)
+    const status = showArchived ? undefined : "active";
+    const type = typeFilter === "all" ? undefined : typeFilter;
     return api
       // `tree`: the whole hierarchy in one response. This page only ever draws a
       // tree, so a page boundary here would strand children under parents that are
       // not in the response.
-      .organisations(showArchived ? undefined : "active", undefined, true)
+      .organisations(status, type, true)
       .then((page) => {
         setOrganisations(page.data);
         setError(null);
@@ -108,7 +111,7 @@ export default function Organisations() {
           err instanceof Error ? err.message : "Failed to load organisations.",
         ),
       );
-  }, [showArchived]);
+  }, [showArchived, typeFilter]);
 
   useEffect(() => {
     void load();
@@ -307,6 +310,28 @@ export default function Organisations() {
           </button>
         </div>
 
+        <div className="organisations-type-filter" role="group" aria-label="Filter organisations by type">
+          {ORGANISATION_TYPES.map((t) => (
+            <button
+              key={t.value}
+              type="button"
+              className={typeFilter === t.value ? "active" : ""}
+              aria-pressed={typeFilter === t.value}
+              onClick={() => setTypeFilter(t.value)}
+            >
+              {t.label}
+            </button>
+          ))}
+          <button
+            type="button"
+            className={typeFilter === "all" ? "active" : ""}
+            aria-pressed={typeFilter === "all"}
+            onClick={() => setTypeFilter("all")}
+          >
+            All types
+          </button>
+        </div>
+
         {tree.length > 0 && (
           <div className="organisations-expand-controls">
             <button
@@ -382,6 +407,14 @@ export default function Organisations() {
         />
       ) : (
         <section className="organisations-directory-panel" aria-label="Organisation hierarchy">
+          <div className="organisations-directory-header" aria-hidden="true">
+            <span className="organisations-directory-col organisations-directory-col--organisation">Organisation</span>
+            <span className="organisations-directory-col organisations-directory-col--type">Type</span>
+            <span className="organisations-directory-col organisations-directory-col--status">Status</span>
+            <span className="organisations-directory-col organisations-directory-col--members">Members</span>
+            <span className="organisations-directory-col organisations-directory-col--groups">Groups</span>
+            <span className="organisations-directory-col organisations-directory-col--actions">Actions</span>
+          </div>
           <ul className="organisations-tree" role="tree">
             {tree.map((node) => (
               <OrganisationTreeNode key={node.organisation.id} {...node} />
