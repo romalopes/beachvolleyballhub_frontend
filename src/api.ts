@@ -1127,6 +1127,8 @@ export interface Group {
   effective_default_location?: Location | null;
   /** Whether the caller may decide a pending join request (owner/curator/admin). */
   can_approve_members: boolean;
+  /** The signed-in account's own non-ended roster row, when present. */
+  my_membership?: { id: number; status: GroupMember["status"]; role: GroupMember["role"] } | null;
   /** Roster size, so a picker can label a squad without loading its members. */
   player_count: number;
   /**
@@ -4725,7 +4727,7 @@ export const api = {
    * Counterpart to `joinGroup` — no group-management authority required.
    */
   leaveGroup: (id: number) =>
-    postJSON<{ removed: boolean; membership_id: number }>(
+    postJSON<{ removed: boolean; membership_id: number; new_owner_membership_id: number | null }>(
       `/groups/${id}/memberships/leave`,
       {},
       "DELETE",

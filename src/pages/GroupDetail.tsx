@@ -86,6 +86,12 @@ export default function GroupDetail() {
   const [group, setGroup] = useState<Group | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [joining, setJoining] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const [joinNotice, setJoinNotice] = useState<string | null>(null);
+  const [joinError, setJoinError] = useState<string | null>(null);
+  const [requestBusyId, setRequestBusyId] = useState<number | null>(null);
+  const [requestError, setRequestError] = useState<string | null>(null);
 
   // Parse the combined slug: orgSlug--groupSlug (double hyphen separator)
   // If no organisation, format is --groupSlug (leading double hyphen)
@@ -361,10 +367,127 @@ export default function GroupDetail() {
     }
   };
 
+  const myMembership = user?.account_id
+    ? group.members.find(
+        (member) =>
+          member.account_id === user.account_id &&
+          member.status !== "ended",
+      )
+    : undefined;
+
+  const joinGroup = async () => {
+    setJoining(true);
+    setJoinError(null);
+    setJoinNotice(null);
+    try {
+      const { membership } = await api.joinGroup(group.id);
+      setGroup((prev) =>
+        prev
+          ? {
+              ...prev,
+              members: [
+                ...prev.members.filter((m) => m.id !== membership.id),
+                membership,
+              ],
+              player_count:
+                membership.status === "active"
+                  ? prev.player_count + 1
+                  : prev.player_count,
+            }
+          : prev,
+      );
+      setJoinNotice(
+        membership.status === "pending"
+          ? "Your request is awaiting approval."
+          : `You joined ${group.name}.`,
+      );
+    } catch (reason) {
+      setJoinError(
+        reason instanceof Error ? reason.message : "Failed to join group.",
+      );
+    } finally {
+      setJoining(false);
+    }
+  };
+
+  const leaveGroup = async () => {
+    if (!confirm(`Leave "${group.name}"?`)) return;
+    setLeaving(true);
+    setJoinError(null);
+    setJoinNotice(null);
+    try {
+      await api.leaveGroup(group.id);
+      setGroup((prev) =>
+        prev
+          ? {
+              ...prev,
+              members: prev.members.filter(
+                (m) => m.account_id !== user?.account_id || m.status !== "active",
+              ),
+              player_count: Math.max(0, prev.player_count - 1),
+            }
+          : prev,
+      );
+      setJoinNotice(`You left ${group.name}.`);
+    } catch (reason) {
+      setJoinError(
+        reason instanceof Error ? reason.message : "Failed to leave group.",
+      );
+    } finally {
+      setLeaving(false);
+    }
+  };
+
+  const decideRequest = async (
+    membershipId: number,
+    decision: "approve" | "reject",
+  ) => {
+    setRequestBusyId(membershipId);
+    setRequestError(null);
+    try {
+      if (decision === "approve") {
+        const { membership } = await api.approveGroupMembership(
+          group.id,
+          membershipId,
+        );
+        setGroup((prev) =>
+          prev
+            ? {
+                ...prev,
+                members: prev.members.map((m) =>
+                  m.id === membership.id ? membership : m,
+                ),
+                player_count: prev.player_count + 1,
+              }
+            : prev,
+        );
+      } else {
+        await api.rejectGroupMembership(group.id, membershipId);
+        setGroup((prev) =>
+          prev
+            ? {
+                ...prev,
+                members: prev.members.filter((m) => m.id !== membershipId),
+              }
+            : prev,
+        );
+      }
+    } catch (reason) {
+      setRequestError(
+        reason instanceof Error
+          ? reason.message
+          : `Failed to ${decision} request.`,
+      );
+    } finally {
+      setRequestBusyId(null);
+    }
+  };
+
   const members = group.members.sort((a, b) => {
     const roleOrder: Record<GroupMember["role"], number> = { owner: 0, coach: 1, member: 2 };
     return (roleOrder[a.role] ?? 3) - (roleOrder[b.role] ?? 3);
   });
+  const pendingRequests = members.filter((member) => member.status === "pending");
 
   return (
     <div className="page">
@@ -391,6 +514,110 @@ export default function GroupDetail() {
       </section>
       <section className="detail-section">
         <h2>Members</h2>
+        {user && !myMembership && group.status !== "archived" && (
+          <div className="group-join">
+            {joinError && (
+              <p className="form-error" role="alert">
+                {joinError}
+              </p>
+            )}
+            {joinNotice && (
+              <p className="admin-success" role="status">
+                {joinNotice}
+              </p>
+            )}
+            <button
+              type="button"
+              className="admin-btn admin-btn-primary"
+              disabled={joining}
+              onClick={() => void joinGroup()}
+            >
+              {joining
+                ? group.requires_approval
+                  ? "Sending request…"
+                  : "Joining…"
+                : group.requires_approval
+                  ? "Request to join"
+                  : "Join group"}
+            </button>
+            {group.organisation && (
+              <p className="field-hint">
+                Only active members of {group.organisation.name} can join this
+                group.
+              </p>
+            )}
+          </div>
+        )}
+        {myMembership?.status === "active" && (
+          <div className="group-join">
+            {joinError && (
+              <p className="form-error" role="alert">
+                {joinError}
+              </p>
+            )}
+            {joinNotice && (
+              <p className="admin-success" role="status">
+                {joinNotice}
+              </p>
+            )}
+            <button
+              type="button"
+              className="admin-btn admin-btn-secondary"
+              disabled={
+                leaving ||
+                (myMembership.role === "owner" && group.player_count <= 1)
+              }
+              title={
+                myMembership.role === "owner" && group.player_count <= 1
+                  ? "You are the only member and cannot leave."
+                  : undefined
+              }
+              onClick={() => void leaveGroup()}
+            >
+              {leaving ? "Leaving…" : "Leave group"}
+            </button>
+          </div>
+        )}
+        {myMembership?.status === "pending" && (
+          <p className="field-hint" role="status">
+            Your request to join this group is awaiting approval.
+          </p>
+        )}
+        {canManage && pendingRequests.length > 0 && (
+          <div className="group-pending-requests">
+            <h3>Pending requests ({pendingRequests.length})</h3>
+            {requestError && (
+              <p className="form-error" role="alert">
+                {requestError}
+              </p>
+            )}
+            <ul className="organisations-add-results">
+              {pendingRequests.map((member) => (
+                <li key={member.id}>
+                  <span>{member.name || `Member #${member.id}`}</span>
+                  <span>
+                    <button
+                      type="button"
+                      className="admin-btn"
+                      disabled={requestBusyId === member.id}
+                      onClick={() => void decideRequest(member.id, "approve")}
+                    >
+                      Approve
+                    </button>{" "}
+                    <button
+                      type="button"
+                      className="admin-btn"
+                      disabled={requestBusyId === member.id}
+                      onClick={() => void decideRequest(member.id, "reject")}
+                    >
+                      Reject
+                    </button>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {canAddMembers && (
           <div className="group-add-member">
             <button

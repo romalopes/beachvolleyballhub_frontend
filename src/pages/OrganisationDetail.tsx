@@ -93,11 +93,13 @@ export default function OrganisationDetail() {
         // Groups are a training-management catalogue with their own access
         // rules; the public detail page omits the section rather than failing
         // the whole load on a request a visitor may not make.
+        // The management catalogue, not the joinable discovery list: joinable
+        // excludes groups the caller already belongs to, which hid freshly
+        // created groups from their own creator on this page.
         user
           ? api.groups({
               organisation_id: detail.id,
               status: "active",
-              joinable: true,
             })
           : Promise.resolve({ data: [] as GroupRecord[] }),
       ]);

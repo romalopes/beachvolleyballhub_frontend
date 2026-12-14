@@ -20,8 +20,12 @@ vi.mock("../api", async (importOriginal) => {
       updateGroup: vi.fn(),
       deleteGroup: vi.fn(),
       addGroupMember: vi.fn(),
+      joinGroup: vi.fn(),
+      leaveGroup: vi.fn(),
       updateGroupMember: vi.fn(),
       organisationMemberCandidates: vi.fn(),
+      locations: vi.fn(),
+      organisationLocations: vi.fn(),
     },
   };
 });
@@ -86,6 +90,30 @@ beforeEach(() => {
       { id: 1, name: "Volleyball Club", slug: "volleyball-club", description: null, status: "active", status_label: "Active", organisation_type: "club", parent_organisation_id: null, child_count: 0, member_count: 2, created_at: "2026-09-01T00:00:00Z", updated_at: "2026-09-01T00:00:00Z" },
     ]) as never,
   );
+  const beachLocation = {
+    id: 7,
+    name: "Bondi Beach",
+    slug: "bondi-beach",
+    location_type: "beach" as const,
+    formatted_address: "1 Campbell Parade",
+    locality: "Bondi",
+    administrative_area: "NSW",
+    country_code: "AU",
+    timezone: "Australia/Sydney",
+    latitude: -33.8915,
+    longitude: 151.2767,
+    status: "active" as const,
+    verification_status: "verified" as const,
+    geocoding_status: "resolved" as const,
+    coordinate_source: null,
+    map_url: null,
+  };
+  mockedApi.organisationLocations.mockResolvedValue({
+    locations: [
+      { ...beachLocation, association_id: 11, notes: null, default: false },
+    ],
+  } as never);
+  mockedApi.locations.mockResolvedValue(page([beachLocation]) as never);
   mockedApi.organisationMembers.mockResolvedValue({
     organisation: { id: 1, name: "Volleyball Club" },
     data: [
@@ -175,6 +203,123 @@ describe("Groups catalogue", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("API Error: 500");
   });
+
+  it("loads the management catalogue, not the joinable discovery list", async () => {
+    renderPage(["admin"]);
+
+    expect(await screen.findByText("U19 squad")).toBeInTheDocument();
+    // `joinable: true` excluded groups the caller already belongs to, so a
+    // freshly created group vanished from its own creator. The catalogue
+    // request must not carry it — admins/curators then see every group from
+    // the server's `visible_to` scope.
+    expect(mockedApi.groups).toHaveBeenCalledWith(
+      expect.not.objectContaining({ joinable: true }),
+    );
+    expect(mockedApi.groups).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "active", include_private: true }),
+    );
+  });
+
+  it("filters by organisation from the query string and can clear it", async () => {
+    const user = userEvent.setup();
+    render(
+      <AuthContext.Provider value={authValue(["admin"])}>
+        <MemoryRouter initialEntries={["/groups?organisation_id=1"]}>
+          <Groups />
+        </MemoryRouter>
+      </AuthContext.Provider>,
+    );
+
+    expect(await screen.findByText("U19 squad")).toBeInTheDocument();
+    expect(mockedApi.groups).toHaveBeenCalledWith(
+      expect.objectContaining({ organisation_id: 1 }),
+    );
+    expect(
+      screen.getByText(/Organisation: Volleyball Club/i),
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: /clear organisation filter/i }),
+    );
+
+    await waitFor(() =>
+      expect(mockedApi.groups).toHaveBeenLastCalledWith(
+        expect.not.objectContaining({ organisation_id: expect.anything() }),
+      ),
+    );
+    expect(
+      screen.queryByText(/Organisation: Volleyball Club/i),
+    ).not.toBeInTheDocument();
+  });
+
+  it("joins an open group from the catalogue row", async () => {
+    const user = userEvent.setup();
+    mockedApi.joinGroup.mockResolvedValue({
+      membership: { id: 99, status: "active" },
+    } as never);
+    renderPage();
+    await screen.findByText("U19 squad");
+
+    await user.click(screen.getByRole("button", { name: /^join group$/i }));
+
+    await waitFor(() => expect(mockedApi.joinGroup).toHaveBeenCalledWith(3));
+    expect(await screen.findByText("Joined")).toBeInTheDocument();
+  });
+
+  it("requests to join an approval-required group from the catalogue row", async () => {
+    const user = userEvent.setup();
+    mockedApi.groups.mockResolvedValue(
+      page([squad({ requires_approval: true, approval_required: true })]) as never,
+    );
+    mockedApi.joinGroup.mockResolvedValue({
+      membership: { id: 99, status: "pending" },
+    } as never);
+    renderPage();
+    await screen.findByText("U19 squad");
+
+    await user.click(screen.getByRole("button", { name: /request to join/i }));
+
+    await waitFor(() => expect(mockedApi.joinGroup).toHaveBeenCalledWith(3));
+    expect(await screen.findByText("Request pending")).toBeInTheDocument();
+  });
+
+  it("shows Joined from the catalogue payload after a refresh", async () => {
+    mockedApi.groups.mockResolvedValue(
+      page([
+        squad({
+          my_membership: { id: 42, status: "active", role: "member" },
+        }),
+      ]) as never,
+    );
+    renderPage();
+
+    expect(await screen.findByText("Joined")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^join group$/i })).not.toBeInTheDocument();
+  });
+
+  it("leaves a joined group from the catalogue row", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    mockedApi.groups.mockResolvedValue(
+      page([
+        squad({
+          my_membership: { id: 42, status: "active", role: "member" },
+        }),
+      ]) as never,
+    );
+    mockedApi.leaveGroup.mockResolvedValue({
+      removed: false,
+      membership_id: 42,
+      new_owner_membership_id: null,
+    } as never);
+    renderPage();
+    await screen.findByText("U19 squad");
+
+    await user.click(screen.getByRole("button", { name: /^leave group$/i }));
+
+    await waitFor(() => expect(mockedApi.leaveGroup).toHaveBeenCalledWith(3));
+    expect(await screen.findByRole("button", { name: /^join group$/i })).toBeInTheDocument();
+  });
 });
 
 
@@ -209,11 +354,17 @@ describe("Groups editor", () => {
 
     await user.click(screen.getByRole("button", { name: /new group/i }));
     await user.type(screen.getByLabelText(/Name \*/i), "Monday squad");
-    // Select organisation first
+    // No organisation yet: the location is a catalogue search, not a select.
+    await user.type(screen.getByLabelText(/Location \*/i), "Bondi");
+    await user.click(
+      (await screen.findByRole("radio", { name: /bondi beach/i })),
+    );
+    // Select organisation first (its attached venues replace the search)
     await user.selectOptions(
       screen.getByLabelText(/Organisation/i),
       "Volleyball Club",
     );
+    await user.selectOptions(screen.getByLabelText(/Location \*/i), "7");
     const roster = await screen.findByRole("group", { name: /Roster \(0\)/i });
     // Ticking one member must not tick the others — each checkbox is keyed on
     // its own subject (Type:id), not a shared blank id.
@@ -234,7 +385,13 @@ describe("Groups editor", () => {
 
     await waitFor(() => expect(mockedApi.createGroup).toHaveBeenCalled());
     expect(mockedApi.createGroup.mock.calls[0]).toEqual([
-      { name: "Monday squad", description: "", visibility: "shared", organisation_id: 1 },
+      {
+        name: "Monday squad",
+        description: "",
+        visibility: "shared",
+        organisation_id: 1,
+        default_location_id: 7,
+      },
       { accountIds: [10], memberables: [{ type: "PlayerProfile", id: 30 }] },
     ]);
   });
@@ -254,6 +411,131 @@ describe("Groups editor", () => {
     expect(mockedApi.createGroup).not.toHaveBeenCalled();
   });
 
+  it("cannot submit a group with no location", async () => {
+    const user = userEvent.setup();
+    mockedApi.createGroup.mockResolvedValue({ group: squad() } as never);
+    renderPage();
+    await screen.findByText("U19 squad");
+
+    await user.click(screen.getByRole("button", { name: /new group/i }));
+    await user.type(screen.getByLabelText(/Name \*/i), "Monday squad");
+
+    // A name alone is no longer enough: the location is required too.
+    expect(
+      screen.getByRole("button", { name: /create group/i }),
+    ).toBeDisabled();
+    expect(mockedApi.createGroup).not.toHaveBeenCalled();
+  });
+
+  it("searches the catalogue for a location when no organisation is chosen", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("U19 squad");
+
+    await user.click(screen.getByRole("button", { name: /new group/i }));
+    await user.type(screen.getByLabelText(/Location \*/i), "Bondi");
+
+    expect(await screen.findByText("Bondi Beach")).toBeInTheDocument();
+    expect(mockedApi.locations).toHaveBeenCalledWith(
+      expect.objectContaining({
+        q: "Bondi",
+        verification_status: "verified",
+        status: "active",
+      }),
+    );
+    // No organisation selected, so the organisation's venue list is never read.
+    expect(mockedApi.organisationLocations).not.toHaveBeenCalled();
+  });
+
+  it("lists only the organisation's verified locations once one is chosen", async () => {
+    const user = userEvent.setup();
+    mockedApi.organisationLocations.mockResolvedValue({
+      locations: [
+        {
+          id: 7,
+          name: "Bondi Beach",
+          slug: "bondi-beach",
+          location_type: "beach",
+          formatted_address: null,
+          locality: "Bondi",
+          administrative_area: "NSW",
+          country_code: "AU",
+          timezone: null,
+          latitude: null,
+          longitude: null,
+          status: "active",
+          verification_status: "verified",
+          geocoding_status: "resolved",
+          coordinate_source: null,
+          map_url: null,
+          association_id: 11,
+          notes: null,
+          default: false,
+        },
+        {
+          id: 8,
+          name: "Unverified Courts",
+          slug: "unverified-courts",
+          location_type: "beach",
+          formatted_address: null,
+          locality: "Coogee",
+          administrative_area: "NSW",
+          country_code: "AU",
+          timezone: null,
+          latitude: null,
+          longitude: null,
+          status: "active",
+          verification_status: "proposed",
+          geocoding_status: "pending",
+          coordinate_source: null,
+          map_url: null,
+          association_id: 12,
+          notes: null,
+          default: false,
+        },
+      ],
+    } as never);
+    renderPage();
+    await screen.findByText("U19 squad");
+
+    await user.click(screen.getByRole("button", { name: /new group/i }));
+    await user.selectOptions(
+      screen.getByLabelText(/Organisation/i),
+      "Volleyball Club",
+    );
+
+    const locationSelect = await screen.findByLabelText(/Location \*/i);
+    expect(
+      within(locationSelect).getByRole("option", { name: /bondi beach/i }),
+    ).toBeInTheDocument();
+    // An unverified proposal attached to the org would be refused as a
+    // default_location, so it must never be offered.
+    expect(
+      within(locationSelect).queryByRole("option", {
+        name: /unverified courts/i,
+      }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("hides the propose-a-location form from non-officers of the organisation", async () => {
+    const user = userEvent.setup();
+    renderPage(["coach"]);
+    await screen.findByText("U19 squad");
+
+    await user.click(screen.getByRole("button", { name: /new group/i }));
+    await user.selectOptions(
+      screen.getByLabelText(/Organisation/i),
+      "Volleyball Club",
+    );
+
+    // Only the organisation's owner/administrator (or site oversight) may
+    // propose a venue for it; a plain coach gets a 403 from the server, so
+    // the affordance is not rendered at all.
+    expect(
+      screen.queryByRole("button", { name: /propose a new venue/i }),
+    ).not.toBeInTheDocument();
+  });
+
   it("edits a group and sends the ticked players as the new roster", async () => {
     const user = userEvent.setup();
     mockedApi.updateGroup.mockResolvedValue({ group: squad() } as never);
@@ -263,6 +545,9 @@ describe("Groups editor", () => {
     await user.click(screen.getByRole("button", { name: /^edit$/i }));
     const nameField = await screen.findByLabelText(/Name \*/i);
     expect(nameField).toHaveValue("U19 squad");
+    // The squad fixture carries no default_location, so the (required)
+    // location must be picked before the edit can be saved.
+    await user.selectOptions(screen.getByLabelText(/Location \*/i), "7");
 
     // The editor opens with the group's existing member ticked, and adding a
     // second one sends both — the payload is the whole roster, not a delta.
@@ -284,6 +569,10 @@ describe("Groups editor", () => {
     await screen.findByText("U19 squad");
 
     await user.click(screen.getByRole("button", { name: /^edit$/i }));
+    await user.selectOptions(
+      await screen.findByLabelText(/Location \*/i),
+      "7",
+    );
     const roster = await screen.findByRole("group", { name: /Roster \(1\)/i });
     await user.click(within(roster).getByText("Ana Silva"));
     await user.click(screen.getByRole("button", { name: /save changes/i }));

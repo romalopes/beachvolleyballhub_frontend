@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import type { FormEvent } from "react";
 import { AlertCircle, Archive, Plus, Search, Trash2, UserPlus, Users, X, Zap } from "lucide-react";
 import {
@@ -9,13 +9,16 @@ import {
   type GroupInput,
   type GroupMember,
   type GroupVisibility,
+  type Location,
   type Organisation,
+  type OrganisationLocation,
   type OrganisationMemberCandidate,
   type OrganisationMembership,
 } from "../api";
 import { useAuth } from "../auth/AuthContext";
 import EmptyState from "../components/EmptyState";
 import LibraryHero from "../components/LibraryHero";
+import LocationForm from "../components/locations/LocationForm";
 
 /** Owner / Coach / Member, as the roster screen spells it. */
 const memberRoleLabel = (role: GroupMember["role"]) =>
@@ -97,6 +100,12 @@ const activeRosterSubjectKeys = (
  */
 export default function Groups() {
   const { user } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const organisationFilterId = Number(searchParams.get("organisation_id"));
+  const organisationFilter =
+    Number.isFinite(organisationFilterId) && organisationFilterId > 0
+      ? organisationFilterId
+      : null;
   const [groups, setGroups] = useState<GroupRecord[]>([]);
   const [error, setError] = useState<string | null>(null);
 
@@ -107,7 +116,7 @@ export default function Groups() {
   // rather than synced by an effect, so flipping the archived toggle does not
   // cost an extra render pass (the AdminUsers.tsx pattern).
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
-  const queryKey = showArchived ? "all" : "active";
+  const queryKey = `${showArchived ? "all" : "active"}:${organisationFilter ?? ""}`;
   const loading = loadedKey !== queryKey;
 
   // The editor holds either a brand new group or an existing one.
@@ -151,15 +160,40 @@ export default function Groups() {
   const [loadingOrgMembers, setLoadingOrgMembers] = useState(false);
   const [saving, setSaving] = useState(false);
   const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
+  // Location (default venue) for the group being edited. Required: the server
+  // validates it is active + verified and, when an organisation is chosen,
+  // attached to that organisation. Two sources, chosen by whether an
+  // organisation is selected (renderEditor):
+  //  - organisation selected -> its attached venues (`organisationLocations`)
+  //  - no organisation -> global catalogue search (`locations` q=...)
+  // `form.default_location_id` carries the choice; `selectedLocation` keeps the
+  // picked row so the no-organisation search can show it without re-fetching.
+  const [organisationLocations, setOrganisationLocations] = useState<
+    OrganisationLocation[]
+  >([]);
+  const [loadingOrganisationLocations, setLoadingOrganisationLocations] =
+    useState(false);
+  const [selectedLocation, setSelectedLocation] = useState<Location | null>(
+    null,
+  );
   const [locationQuery, setLocationQuery] = useState("");
   const [locationResults, setLocationResults] = useState<Location[]>([]);
-  const [loadingLocations, setLoadingLocations] = useState(false);
+  // Which query the displayed results belong to; `loadingLocations` is derived
+  // from it (see the search effect) rather than synced by an effect.
+  const [loadedLocationQuery, setLoadedLocationQuery] = useState<string | null>(
+    null,
+  );
+  const [locationError, setLocationError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
   // The add-member modal: which group it targets, its loaded roster, the
   // candidate search and the chosen role for the next add.
   const [memberTarget, setMemberTarget] = useState<GroupRecord | null>(null);
   const [memberRoster, setMemberRoster] = useState<GroupDetail | null>(null);
+  const [joiningGroupId, setJoiningGroupId] = useState<number | null>(null);
+  const [leavingGroupId, setLeavingGroupId] = useState<number | null>(null);
+  const [joinedGroupIds, setJoinedGroupIds] = useState<Set<number>>(new Set());
+  const [pendingGroupIds, setPendingGroupIds] = useState<Set<number>>(new Set());
   const [memberQuery, setMemberQuery] = useState("");
   const [memberCandidates, setMemberCandidates] = useState<
     OrganisationMemberCandidate[]
@@ -177,8 +211,17 @@ export default function Groups() {
   const [orgSubjectKeys, setOrgSubjectKeys] = useState<Set<string> | null>(null);
 
   const load = useCallback(() => {
+    // The management catalogue, not the joinable discovery list: `joinable`
+    // scopes to groups in organisations the caller belongs to *and* excludes
+    // groups the caller already belongs to, so freshly created groups
+    // disappeared from their own creator. Without it, admins/curators get
+    // every group (`Group.visible_to`), coaches shared + their own private.
     return api
-      .groups({ status: showArchived ? "all" : "active", include_private: true, joinable: true })
+      .groups({
+        status: showArchived ? "all" : "active",
+        include_private: true,
+        ...(organisationFilter ? { organisation_id: organisationFilter } : {}),
+      })
       .then((res) => {
         setGroups(res.data);
         setError(null);
@@ -188,7 +231,7 @@ export default function Groups() {
         setError(err instanceof Error ? err.message : "Failed to load groups.");
         setLoadedKey(queryKey);
       });
-  }, [showArchived, queryKey]);
+  }, [showArchived, queryKey, organisationFilter]);
 
   useEffect(() => {
     void load();
@@ -198,13 +241,24 @@ export default function Groups() {
     const term = search.trim().toLowerCase();
     return groups.filter((g) => {
       if (!showArchived && g.status === "archived") return false;
+      if (organisationFilter && g.organisation?.id !== organisationFilter)
+        return false;
       if (!term) return true;
       return (
         g.name.toLowerCase().includes(term) ||
         (g.description ?? "").toLowerCase().includes(term)
       );
     });
-  }, [groups, search, showArchived]);
+  }, [groups, search, showArchived, organisationFilter]);
+
+  const organisationFilterName = useMemo(
+    () =>
+      organisationFilter
+        ? (groups.find((g) => g.organisation?.id === organisationFilter)
+            ?.organisation?.name ?? `Organisation ${organisationFilter}`)
+        : null,
+    [groups, organisationFilter],
+  );
 
   
 
@@ -249,18 +303,123 @@ export default function Groups() {
     }
   };
 
+  // Only active + verified venues can be a group's default_location (the
+  // server's `selectable?` check), so unverified proposals attached to the
+  // organisation are filtered out rather than offered and then refused.
+  const selectableLocations = (rows: OrganisationLocation[]) =>
+    rows.filter(
+      (row) => row.status === "active" && row.verification_status === "verified",
+    );
+
+  const loadOrganisationLocations = async (organisationId: number) => {
+    setLoadingOrganisationLocations(true);
+    setLocationError(null);
+    try {
+      const res = await api.organisationLocations(organisationId);
+      const selectable = selectableLocations(res.locations ?? []);
+      setOrganisationLocations(selectable);
+      // The previously picked location only survives the org change if it is
+      // one of the new organisation's venues (the server refuses otherwise).
+      setForm((prev) =>
+        prev.default_location_id != null &&
+        !selectable.some((row) => row.id === prev.default_location_id)
+          ? { ...prev, default_location_id: null }
+          : prev,
+      );
+      setSelectedLocation((prev) =>
+        prev && !selectable.some((row) => row.id === prev.id) ? null : prev,
+      );
+    } catch (err) {
+      setOrganisationLocations([]);
+      setLocationError(
+        err instanceof Error
+          ? err.message
+          : "Failed to load organisation locations.",
+      );
+    } finally {
+      setLoadingOrganisationLocations(false);
+    }
+  };
+
+  // Only organisation officers (owner/administrator, mirroring the server's
+  // `organisation_officer?`) — or site oversight — may propose a venue for an
+  // organisation. When no organisation is chosen the proposal is unattached,
+  // so anyone may propose one for the catalogue. Hiding the affordance for
+  // everyone else keeps a 403 from being the first thing they learn.
+  const canProposeLocation = (organisationId: number | null): boolean => {
+    const roles = user?.roles ?? [];
+    if (roles.includes("admin") || roles.includes("curator")) return true;
+    if (!organisationId) return true;
+    return Boolean(
+      user?.organisation_memberships?.some(
+        (membership) =>
+          membership.organisation_id === organisationId &&
+          membership.status === "active" &&
+          (membership.role === "owner" || membership.role === "administrator"),
+      ),
+    );
+  };
+
+  const locationLabel = (location: Location): string =>
+    [location.name, location.locality, location.administrative_area]
+      .filter(Boolean)
+      .join(" — ");
+
   const handleOrganisationChange = async (organisationId: number | null) => {
     setForm((prev) => ({ ...prev, organisation_id: organisationId }));
     setSelectedKeys([]);
     setLocationQuery("");
     setLocationResults([]);
+    setLocationError(null);
     if (organisationId) {
+      // A location picked from the global catalogue only survives if the new
+      // organisation actually has it attached; loadOrganisationLocations
+      // reconciles `default_location_id` once its list lands.
       await loadOrgMembers(organisationId);
       await loadOrganisationLocations(organisationId);
     } else {
       setOrgMembers([]);
+      setOrganisationLocations([]);
     }
   };
+
+  // No-organisation search: verified catalogue venues only, debounced by the
+  // effect below (same >=2-char rule as the member search). `loadingLocations`
+  // is derived from which query the results belong to (loadedLocationQuery),
+  // the AdminUsers.tsx pattern, rather than synced by the effect.
+  useEffect(() => {
+    if (form.organisation_id || locationQuery.trim().length < 2) return;
+    let cancelled = false;
+    api
+      .locations({
+        q: locationQuery.trim(),
+        verification_status: "verified",
+        status: "active",
+        per_page: 10,
+      })
+      .then((result) => {
+        if (cancelled) return;
+        setLocationResults(result.data ?? []);
+        setLoadedLocationQuery(locationQuery.trim());
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        setLocationResults([]);
+        setLoadedLocationQuery(locationQuery.trim());
+        setLocationError(
+          err instanceof Error
+            ? err.message
+            : "Failed to search locations.",
+        );
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [locationQuery, form.organisation_id]);
+  const loadingLocations =
+    !form.organisation_id &&
+    locationQuery.trim().length >= 2 &&
+    loadedLocationQuery !== locationQuery.trim();
 
   const openCreate = async () => {
     setIsCreating(true);
@@ -270,8 +429,14 @@ export default function Groups() {
       description: "",
       visibility: "shared",
       organisation_id: null,
+      default_location_id: null,
     });
     setSelectedKeys([]);
+    setSelectedLocation(null);
+    setLocationQuery("");
+    setLocationResults([]);
+    setOrganisationLocations([]);
+    setLocationError(null);
     setFormError(null);
     await loadAvailableOrganisations();
   };
@@ -284,18 +449,25 @@ export default function Groups() {
       await loadAvailableOrganisations();
       const detail = await api.group(group.id);
       setEditing(detail.group);
+      // The group's own default venue, not `effective_default_location` (which
+      // falls back to the organisation's) — saving that fallback back would
+      // silently turn an inherited venue into an explicit one.
+      const savedLocation = detail.group.default_location ?? null;
+      setSelectedLocation(savedLocation);
       setForm({
         name: detail.group.name,
         description: detail.group.description ?? "",
         visibility: detail.group.visibility,
         status: detail.group.status,
         organisation_id: detail.group.organisation?.id ?? null,
+        default_location_id: savedLocation?.id ?? null,
       });
       // Pre-tick from the loaded roster using the same subject keys the org
       // rows use, so edit mode reflects the current membership.
       setSelectedKeys(detail.group.members.map(groupMemberKey));
       if (detail.group.organisation?.id) {
         await loadOrgMembers(detail.group.organisation.id);
+        await loadOrganisationLocations(detail.group.organisation.id);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load group.");
@@ -335,6 +507,10 @@ export default function Groups() {
     e.preventDefault();
     if (!form.name.trim()) {
       setFormError("A name is required.");
+      return;
+    }
+    if (form.default_location_id == null) {
+      setFormError("A location is required.");
       return;
     }
     setSaving(true);
@@ -423,6 +599,79 @@ export default function Groups() {
       return true;
     }
     return false;
+  };
+
+  const joinGroup = async (group: GroupRecord) => {
+    setJoiningGroupId(group.id);
+    setError(null);
+    try {
+      const { membership } = await api.joinGroup(group.id);
+      if (membership.status === "pending") {
+        setPendingGroupIds((current) => new Set(current).add(group.id));
+        setGroups((current) =>
+          current.map((item) =>
+            item.id === group.id
+              ? { ...item, my_membership: { id: membership.id, status: "pending", role: membership.role } }
+              : item,
+          ),
+        );
+      } else {
+        setJoinedGroupIds((current) => new Set(current).add(group.id));
+        setGroups((current) =>
+          current.map((item) =>
+            item.id === group.id
+              ? {
+                  ...item,
+                  my_membership: { id: membership.id, status: "active", role: membership.role },
+                  player_count: item.player_count + 1,
+                }
+              : item,
+          ),
+        );
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to join group.");
+    } finally {
+      setJoiningGroupId(null);
+    }
+  };
+
+  const leaveGroup = async (group: GroupRecord) => {
+    if (!window.confirm(`Leave "${group.name}"?`)) return;
+    setLeavingGroupId(group.id);
+    setError(null);
+    try {
+      await api.leaveGroup(group.id);
+      setJoinedGroupIds((current) => {
+        const next = new Set(current);
+        next.delete(group.id);
+        return next;
+      });
+      setPendingGroupIds((current) => {
+        const next = new Set(current);
+        next.delete(group.id);
+        return next;
+      });
+      setGroups((current) =>
+        current.map((item) =>
+          item.id === group.id
+            ? {
+                ...item,
+                my_membership: null,
+                player_count: Math.max(0, item.player_count - 1),
+                owner:
+                  item.my_membership?.role === "owner"
+                    ? item.owner
+                    : item.owner,
+              }
+            : item,
+        ),
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to leave group.");
+    } finally {
+      setLeavingGroupId(null);
+    }
   };
 
   const closeMemberModal = () => {
@@ -680,6 +929,153 @@ export default function Groups() {
       </div>
 
       <div className="admin-field">
+        <label htmlFor="group-location">Location *</label>
+        {form.organisation_id ? (
+          <select
+            id="group-location"
+            value={form.default_location_id ?? ""}
+            onChange={(e) => {
+              const id = e.target.value ? Number(e.target.value) : null;
+              setForm((prev) => ({ ...prev, default_location_id: id }));
+              setSelectedLocation(
+                organisationLocations.find((row) => row.id === id) ?? null,
+              );
+            }}
+            disabled={loadingOrganisationLocations}
+          >
+            <option value="">— Select location —</option>
+            {loadingOrganisationLocations ? (
+              <option disabled>Loading…</option>
+            ) : (
+              organisationLocations.map((loc) => (
+                <option key={loc.id} value={loc.id}>
+                  {locationLabel(loc)}
+                </option>
+              ))
+            )}
+          </select>
+        ) : (
+          <>
+            <input
+              id="group-location"
+              type="search"
+              placeholder="Search locations"
+              value={
+                selectedLocation
+                  ? locationLabel(selectedLocation)
+                  : locationQuery
+              }
+              onChange={(e) => {
+                setLocationQuery(e.target.value);
+                if (selectedLocation) setSelectedLocation(null);
+              }}
+              aria-describedby="group-location-hint"
+            />
+            {selectedLocation && (
+              <p className="field-hint" role="status">
+                Selected: {locationLabel(selectedLocation)}{" "}
+                <button
+                  type="button"
+                  className="admin-btn admin-btn-secondary"
+                  onClick={() => {
+                    setSelectedLocation(null);
+                    setLocationQuery("");
+                    setForm((prev) => ({
+                      ...prev,
+                      default_location_id: null,
+                    }));
+                  }}
+                >
+                  Clear
+                </button>
+              </p>
+            )}
+            {locationQuery.trim().length >= 2 && !selectedLocation && (
+              <div className="session-picker-list">
+                {loadingLocations ? (
+                  <p className="candidate-empty">Searching locations…</p>
+                ) : locationResults.length === 0 ? (
+                  <p className="candidate-empty">
+                    No verified locations match “{locationQuery.trim()}”.
+                  </p>
+                ) : (
+                  locationResults.map((loc) => (
+                    <label
+                      key={loc.id}
+                      className={
+                        form.default_location_id === loc.id
+                          ? "consolidation-session-option selected"
+                          : "consolidation-session-option"
+                      }
+                    >
+                      <input
+                        type="radio"
+                        name="group-location"
+                        checked={form.default_location_id === loc.id}
+                        onChange={() => {
+                          setSelectedLocation(loc);
+                          setForm((prev) => ({
+                            ...prev,
+                            default_location_id: loc.id,
+                          }));
+                        }}
+                      />
+                      <span className="session-option-body">
+                        <span className="session-option-name">
+                          {loc.name}
+                        </span>
+                        <span className="session-option-meta">
+                          {locationLabel(loc)}
+                        </span>
+                      </span>
+                    </label>
+                  ))
+                )}
+              </div>
+            )}
+            <p className="field-hint" id="group-location-hint">
+              Search the venue catalogue. Only verified locations can be
+              selected.
+            </p>
+          </>
+        )}
+        {locationError && (
+          <p className="field-hint" role="alert">
+            {locationError}
+          </p>
+        )}
+        {form.organisation_id &&
+          !loadingOrganisationLocations &&
+          organisationLocations.length === 0 &&
+          !locationError && (
+            <p className="field-hint">
+              This organisation has no verified locations yet.
+            </p>
+          )}
+        {canProposeLocation(form.organisation_id ?? null) && (
+          <LocationForm
+            mode="create"
+            idPrefix="group-location-proposal"
+            organisationId={form.organisation_id ?? null}
+            onCreated={async (created) => {
+              // A proposal is unverified, so it can never be this group's
+              // default_location yet — offering it here would only earn a 422.
+              // Tell the coach that, and refresh the lists so already-verified
+              // venues are current.
+              setLocationError(
+                `"${created.name}" proposed and awaiting verification. It will become selectable once a curator verifies it.`,
+              );
+              if (form.organisation_id) {
+                await loadOrganisationLocations(form.organisation_id);
+              } else {
+                setLocationQuery(created.name);
+              }
+            }}
+          />
+        )}
+      </div>
+
+      <div className="admin-field">
         <span className="group-roster-label" id="group-members-label">
           Roster ({selectedKeys.length})
         </span>
@@ -740,7 +1136,7 @@ export default function Groups() {
       <div className="form-actions">
         <button
           type="submit"
-          disabled={saving || !form.name.trim()}
+          disabled={saving || !form.name.trim() || form.default_location_id == null}
         >
           {saving ? "Saving..." : editing ? "Save changes" : "Create group"}
         </button>
@@ -807,6 +1203,18 @@ export default function Groups() {
           />
           Show archived
         </label>
+        {organisationFilter && (
+          <span className="tag groups-org-filter">
+            Organisation: {organisationFilterName}
+            <button
+              type="button"
+              aria-label="Clear organisation filter"
+              onClick={() => setSearchParams({})}
+            >
+              <X size={13} />
+            </button>
+          </span>
+        )}
       </div>
 
       {loading ? (
@@ -843,6 +1251,61 @@ export default function Groups() {
                 <p className="group-description">{group.description}</p>
               )}
               <div className="group-row-actions">
+                {(() => {
+                  const membershipStatus =
+                    group.my_membership?.status ??
+                    (joinedGroupIds.has(group.id)
+                      ? "active"
+                      : pendingGroupIds.has(group.id)
+                        ? "pending"
+                        : null);
+                  const isSoleOwner =
+                    group.my_membership?.role === "owner" &&
+                    group.player_count <= 1;
+                  return (
+                    <>
+                      {user &&
+                        group.status !== "archived" &&
+                        !membershipStatus && (
+                          <button
+                            type="button"
+                            className="admin-btn admin-btn-secondary"
+                            disabled={joiningGroupId === group.id}
+                            onClick={() => void joinGroup(group)}
+                          >
+                            {joiningGroupId === group.id
+                              ? group.requires_approval
+                                ? "Sending request…"
+                                : "Joining…"
+                              : group.requires_approval
+                                ? "Request to join"
+                                : "Join group"}
+                          </button>
+                        )}
+                      {membershipStatus === "active" && (
+                        <button
+                          type="button"
+                          className="admin-btn admin-btn-secondary"
+                          disabled={leavingGroupId === group.id || isSoleOwner}
+                          title={
+                            isSoleOwner
+                              ? "You are the only member and cannot leave."
+                              : undefined
+                          }
+                          onClick={() => void leaveGroup(group)}
+                        >
+                          {leavingGroupId === group.id ? "Leaving…" : "Leave group"}
+                        </button>
+                      )}
+                      {membershipStatus === "active" && (
+                        <span className="tag">Joined</span>
+                      )}
+                      {membershipStatus === "pending" && (
+                        <span className="tag">Request pending</span>
+                      )}
+                    </>
+                  );
+                })()}
                 {canAddMembersTo(group) && <button
                   type="button"
                   className="admin-btn admin-btn-secondary"

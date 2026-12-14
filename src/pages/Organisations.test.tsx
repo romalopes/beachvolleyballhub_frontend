@@ -286,6 +286,28 @@ describe("Organisation detail", () => {
     expect(screen.getByText("fivb")).toBeInTheDocument();
   });
 
+  it("loads the organisation's groups from the management catalogue, not the joinable list", async () => {
+    // The groups fetch is gated on a signed-in user, so the test must log in.
+    renderWithAuth(
+      <OrganisationDetail />,
+      authValue({
+        user: { id: 7, email: "coach@example.com", roles: ["coach"] } as unknown as AuthContextValue["user"],
+      }),
+      "/organisations/fivb",
+      "/organisations/:id",
+    );
+
+    await screen.findByRole("heading", { name: "FIVB" });
+    await waitFor(() =>
+      expect(mockedApi.groups).toHaveBeenCalledWith(
+        expect.objectContaining({ organisation_id: 1, status: "active" }),
+      ),
+    );
+    expect(mockedApi.groups).toHaveBeenCalledWith(
+      expect.not.objectContaining({ joinable: expect.anything() }),
+    );
+  });
+
   it("renders the default location in the reusable Google Maps frame", async () => {
     vi.stubEnv("VITE_GOOGLE_MAPS_EMBED_API_KEY", "maps-key");
     mockedApi.organisation.mockResolvedValue(organisation({
