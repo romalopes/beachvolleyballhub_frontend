@@ -4576,6 +4576,13 @@ export const api = {
   /** Accepts an id or a slug; the API resolves both. */
   group: (id: number | string) =>
     fetchAPI<{ group: GroupDetail }>(`/groups/${id}`),
+  groupMemberCandidates: (id: number, q: string) => {
+    const qs = new URLSearchParams();
+    qs.set("q", q);
+    return fetchAPI<{ data: OrganisationMemberCandidate[] }>(
+      `/groups/${id}/member_candidates?${qs.toString()}`,
+    ).then((response) => response.data);
+  },
   createGroup: (
     data: GroupInput,
     members: { accountIds?: number[]; memberables?: { type: "PlayerProfile" | "CoachProfile"; id: number }[] } = {},

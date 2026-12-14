@@ -19,7 +19,7 @@ vi.mock("../api", async (importOriginal) => {
       approveGroupMembership: vi.fn(),
       rejectGroupMembership: vi.fn(),
       updateGroupMember: vi.fn(),
-      organisationMemberCandidates: vi.fn(),
+      groupMemberCandidates: vi.fn(),
       organisationMembers: vi.fn(),
     },
   };
@@ -162,7 +162,7 @@ describe("GroupDetail members", () => {
       player_profile_id: null,
       role: "member",
     };
-    mockedApi.organisationMemberCandidates.mockResolvedValue([brunoCandidate] as never);
+    mockedApi.groupMemberCandidates.mockResolvedValue([brunoCandidate] as never);
     mockedApi.addGroupMember.mockResolvedValue({
       group: group({ player_count: 2, members: [ana, bruno] }),
       added: 1,
@@ -213,7 +213,7 @@ describe("GroupDetail members", () => {
 
   it("marks a candidate already on the roster", async () => {
     const user = userEvent.setup();
-    mockedApi.organisationMemberCandidates.mockResolvedValue([
+    mockedApi.groupMemberCandidates.mockResolvedValue([
       { ...brunoCandidate, id: "Account:10", memberable_id: 10, account_id: 10, display_name: "Anderson Yahoo" },
     ] as never);
     renderPage();
@@ -229,7 +229,7 @@ describe("GroupDetail members", () => {
 
   it("only offers candidates who belong to the group's organisation", async () => {
     const user = userEvent.setup();
-    mockedApi.organisationMemberCandidates.mockResolvedValue([
+    mockedApi.groupMemberCandidates.mockResolvedValue([
       brunoCandidate,
       {
         ...brunoCandidate,

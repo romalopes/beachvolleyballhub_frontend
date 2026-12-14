@@ -738,7 +738,7 @@ export default function Groups() {
     }
     let cancelled = false;
     api
-      .organisationMemberCandidates(organisationId, memberQuery.trim())
+      .groupMemberCandidates(memberTarget.id, memberQuery.trim())
       .then((result) => {
         if (!cancelled) setMemberCandidates(result);
       })

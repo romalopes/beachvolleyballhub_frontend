@@ -23,7 +23,7 @@ vi.mock("../api", async (importOriginal) => {
       joinGroup: vi.fn(),
       leaveGroup: vi.fn(),
       updateGroupMember: vi.fn(),
-      organisationMemberCandidates: vi.fn(),
+      groupMemberCandidates: vi.fn(),
       locations: vi.fn(),
       organisationLocations: vi.fn(),
     },
@@ -693,7 +693,7 @@ describe("Groups member add", () => {
       role: "member",
     });
     mockedApi.group.mockResolvedValue(groupDetail([rosterMember()]) as never);
-    mockedApi.organisationMemberCandidates.mockResolvedValue([brunoCandidate] as never);
+    mockedApi.groupMemberCandidates.mockResolvedValue([brunoCandidate] as never);
     mockedApi.addGroupMember.mockResolvedValue({
       group: { ...squad(), player_count: 3, members: [rosterMember(), bruno] },
       added: 1,
@@ -730,7 +730,7 @@ describe("Groups member add", () => {
   it("only offers candidates who belong to the group's organisation", async () => {
     const user = userEvent.setup();
     mockedApi.group.mockResolvedValue(groupDetail([rosterMember()]) as never);
-    mockedApi.organisationMemberCandidates.mockResolvedValue([
+    mockedApi.groupMemberCandidates.mockResolvedValue([
       brunoCandidate,
       {
         ...brunoCandidate,
