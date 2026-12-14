@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
-import { KeyRound, MapPin, User } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
+import { Eye, KeyRound, MapPin, Pencil, User } from "lucide-react";
 import { api, type Account } from "../api";
 import { useAuth } from "../auth/AuthContext";
 import LibraryHero from "../components/LibraryHero";
@@ -71,6 +71,9 @@ export default function AccountPage() {
     setError(null);
     setSuccess(null);
   };
+
+  const viewSlug =
+    (account as unknown as { slug?: string })?.slug || user.account_id;
 
   const updateAddress = (
     key: keyof Account["address"],
@@ -403,21 +406,32 @@ export default function AccountPage() {
           <p>View and manage how your profile appears to other users.</p>
           <button
             className="btn btn-primary"
-            onClick={() =>
-              window.open(
-                `/profiles/${account.slug || user.account_id}`,
-                "_blank",
-              )
-            }
+            onClick={() => window.open(`/profiles/${viewSlug}`, "_blank")}
           >
             View public profile
-          </button>{" "}
-          <button
-            className="btn btn-secondary"
-            onClick={() => window.open("/identity#public-profile", "_self")}
-          >
-            Edit public profile
           </button>
+          <Link
+            to={`/profiles/${viewSlug}`}
+            className="btn btn-primary"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "0.5rem",
+            }}
+          >
+            <Eye size={16} /> View public profile
+          </Link>
+          <Link
+            to="/public-profile/edit"
+            className="btn btn-secondary"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "0.5rem",
+            }}
+          >
+            <Pencil size={16} /> Edit public profile
+          </Link>
         </section>
       )}
     </div>

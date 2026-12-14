@@ -151,6 +151,9 @@ export default function Groups() {
   const [loadingOrgMembers, setLoadingOrgMembers] = useState(false);
   const [saving, setSaving] = useState(false);
   const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
+  const [locationQuery, setLocationQuery] = useState("");
+  const [locationResults, setLocationResults] = useState<Location[]>([]);
+  const [loadingLocations, setLoadingLocations] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
   // The add-member modal: which group it targets, its loaded roster, the
@@ -249,8 +252,11 @@ export default function Groups() {
   const handleOrganisationChange = async (organisationId: number | null) => {
     setForm((prev) => ({ ...prev, organisation_id: organisationId }));
     setSelectedKeys([]);
+    setLocationQuery("");
+    setLocationResults([]);
     if (organisationId) {
       await loadOrgMembers(organisationId);
+      await loadOrganisationLocations(organisationId);
     } else {
       setOrgMembers([]);
     }

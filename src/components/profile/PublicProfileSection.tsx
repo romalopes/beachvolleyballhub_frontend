@@ -1,24 +1,17 @@
 // PublicProfileSection - owner view of their public profile, mounted in Identity page.
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { useLocation } from "react-router-dom";
 import { api, type ProfileResponse } from "../../api";
 import { useAuth } from "../../auth/AuthContext";
 import { Eye, Pencil } from "lucide-react";
-import { PublicProfileEditor } from "./PublicProfileEditor";
+import { Link } from "react-router-dom";
 
 export default function PublicProfileSection() {
   const { user } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
   const [profile, setProfile] = useState<ProfileResponse["profile"] | null>(
     null,
   );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [editorOpen, setEditorOpen] = useState(
-    location.hash === "#public-profile",
-  );
 
   const load = useCallback(() => {
     api
@@ -58,29 +51,28 @@ export default function PublicProfileSection() {
               : " · No display name yet"}
           </p>
           <p>View and manage how your profile appears to other users.</p>
-          <button
-            type="button"
+          <Link
+            to={`/profiles/${viewSlug}`}
             className="btn btn-primary"
-            onClick={() => window.open(`/profiles/${viewSlug}`, "_blank")}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "0.5rem",
+            }}
           >
             <Eye size={16} /> View public profile
-          </button>{" "}
-          <button
-            type="button"
+          </Link>
+          <Link
+            to="/public-profile/edit"
             className="btn btn-secondary"
-            onClick={() => navigate("/public-profile/edit")}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "0.5rem",
+            }}
           >
             <Pencil size={16} /> Edit public profile
-          </button>
-          {editorOpen && (
-            <PublicProfileEditor
-              profile={profile}
-              onClose={() => setEditorOpen(false)}
-              onSave={(updated) => {
-                setProfile(updated);
-              }}
-            />
-          )}
+          </Link>
         </>
       )}
     </section>
