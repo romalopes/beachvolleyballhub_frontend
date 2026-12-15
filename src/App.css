@@ -589,7 +589,6 @@
 }
 
 .places-to-play {
-  grid-area: places;
   min-width: 0;
   padding: 1.25rem;
   border: 1px solid var(--border-light);
@@ -716,12 +715,12 @@
 
 /* Nearby Locations (mirrors PlacesToPlay) */
 .nearby-locations {
-  grid-area: places;
   min-width: 0;
   padding: 1.25rem;
   border: 1px solid var(--border-light);
   border-radius: var(--radius-lg);
   background: var(--bg-secondary);
+  margin-top: 1rem;
 }
 
 .nearby-locations-header {

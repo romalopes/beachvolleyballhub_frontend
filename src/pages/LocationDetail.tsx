@@ -127,6 +127,10 @@ export default function LocationDetail() {
       icon: MapPin,
       label: location.status.charAt(0).toUpperCase() + location.status.slice(1),
     },
+    {
+      icon: ShieldCheck,
+      label: location.is_place_to_play ? "Place to play" : "Not a place to play",
+    },
   ];
 
   // Build hero action - admin actions on the right
