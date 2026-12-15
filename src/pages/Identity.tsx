@@ -63,6 +63,9 @@ export default function IdentityPage() {
     string | null
   >(null);
   const [locationBusy, setLocationBusy] = useState<number | null>(null);
+  const [placeToPlayFlags, setPlaceToPlayFlags] = useState<Record<number, boolean>>(
+    {},
+  );
   const [busy, setBusy] = useState(false);
   const [showCreatePlayerModal, setShowCreatePlayerModal] = useState(false);
   const [createPlayerLoading, setCreatePlayerLoading] = useState(false);
@@ -358,13 +361,14 @@ export default function IdentityPage() {
   const moderateLocation = async (
     location: Location,
     action: "verify" | "reject",
+    isPlaceToPlay?: boolean,
   ) => {
     setLocationBusy(location.id);
     setError(null);
     try {
       const updated =
         action === "verify"
-          ? await api.verifyLocation(location.id)
+          ? await api.verifyLocation(location.id, isPlaceToPlay)
           : await api.rejectLocation(location.id);
       setProposedLocations((current) =>
         current.filter((row) => row.id !== location.id),
@@ -1347,23 +1351,40 @@ export default function IdentityPage() {
                       >
                         ID: {loc.id}
                       </div>
-                      <button
-                        className="admin-btn"
-                        disabled={locationBusy === loc.id}
-                        aria-label={`Verify ${name}`}
-                        onClick={() => void moderateLocation(loc, "verify")}
-                      >
-                        Verify
-                      </button>
-                      <button
-                        className="admin-btn admin-btn-remove"
-                        disabled={locationBusy === loc.id}
-                        aria-label={`Reject ${name}`}
-                        style={{ marginLeft: "0.5rem" }}
-                        onClick={() => void moderateLocation(loc, "reject")}
-                      >
-                        Reject
-                      </button>
+                      <div style={{ marginTop: "0.5rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                        <label style={{ fontSize: "0.8rem", color: "#555", display: "flex", alignItems: "center", gap: "0.25rem" }}>
+                          <input
+                            type="checkbox"
+                            checked={placeToPlayFlags[loc.id] ?? false}
+                            onChange={(e) =>
+                              setPlaceToPlayFlags((prev) => ({
+                                ...prev,
+                                [loc.id]: e.target.checked,
+                              }))
+                            }
+                            style={{ width: "1rem", height: "1rem" }}
+                          />
+                          Recognise as a place to play?
+                        </label>
+                      </div>
+                      <div style={{ display: "flex", gap: "0.5rem", marginTop: "0.5rem", flexWrap: "wrap" }}>
+                        <button
+                          className="admin-btn"
+                          disabled={locationBusy === loc.id}
+                          aria-label={`Verify ${name}`}
+                          onClick={() => void moderateLocation(loc, "verify", placeToPlayFlags[loc.id])}
+                        >
+                          Verify
+                        </button>
+                        <button
+                          className="admin-btn admin-btn-remove"
+                          disabled={locationBusy === loc.id}
+                          aria-label={`Reject ${name}`}
+                          onClick={() => void moderateLocation(loc, "reject")}
+                        >
+                          Reject
+                        </button>
+                      </div>
                     </li>
                   );
                 })

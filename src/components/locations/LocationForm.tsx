@@ -40,6 +40,8 @@ interface LocationFormProps {
    * surfaces keep the mode wording by omitting it.
    */
   heading?: string;
+  /** If true, show the is_place_to_play checkbox (Curator/Admin only). */
+  canOverseeLocations?: boolean;
 }
 
 const LOCATION_TYPES: Array<{ value: LocationType; label: string }> = [
@@ -68,6 +70,7 @@ const blankInput = (): LocationInput => ({
   timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
   latitude: null,
   longitude: null,
+  is_place_to_play: false,
 });
 
 const editInput = (location: Location): LocationInput => ({
@@ -80,6 +83,7 @@ const editInput = (location: Location): LocationInput => ({
   timezone: location.timezone ?? "",
   latitude: toCoordinate(location.latitude),
   longitude: toCoordinate(location.longitude),
+  is_place_to_play: location.is_place_to_play ?? false,
 });
 
 export default function LocationForm({
@@ -93,6 +97,7 @@ export default function LocationForm({
   organisationId = null,
   navigate,
   heading,
+  canOverseeLocations = false,
 }: LocationFormProps) {
   const isCreate = mode === "create";
   // Edit mode is always expanded; create mode honours defaultExpanded.
@@ -285,6 +290,21 @@ export default function LocationForm({
           />
         </div>
       </div>
+      {canOverseeLocations && (
+        <div className="admin-field">
+          <label style={{ display: "flex", alignItems: "center", gap: "0.5rem", cursor: "pointer" }}>
+            <input
+              type="checkbox"
+              checked={input.is_place_to_play ?? false}
+              onChange={(event) => set("is_place_to_play", event.target.checked)}
+            />
+            <span>Recognise as a place to play</span>
+          </label>
+          <p className="field-hint" style={{ marginTop: "0.25rem", color: "#666" }}>
+            Enable this only when the location is suitable for people to play beach volleyball. Its use for an event or tournament alone does not qualify it.
+          </p>
+        </div>
+      )}
       {errors.length > 0 && (
         <div className="auth-flash auth-flash-error" role="alert">
           {errors.join(". ")}

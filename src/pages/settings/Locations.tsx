@@ -21,6 +21,9 @@ export default function Locations() {
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [locationBusy, setLocationBusy] = useState<number | null>(null);
+  const [placeToPlayFlags, setPlaceToPlayFlags] = useState<Record<number, boolean>>(
+    {},
+  );
   const canOverseeLocations = user?.roles?.some(
     (role) => role === "admin" || role === "curator",
   );
@@ -30,13 +33,16 @@ export default function Locations() {
   // (admin/curator) additionally gets the moderation queues: every proposed
   // row awaiting verification, every rejected row, and the inactive
   // (archived) venues.
+  // Additional curated view filters for is_place_to_play.
   type LocationView =
     | "public"
     | "mine"
     | "all"
     | "proposed"
     | "rejected"
-    | "archived";
+    | "archived"
+    | "places_to_play"
+    | "not_places_to_play";
   const [view, setView] = useState<LocationView>(
     canOverseeLocations ? "all" : "public",
   );
@@ -54,6 +60,7 @@ export default function Locations() {
         // Oversight views: the whole catalogue, or one moderation queue.
         // The API's index supports a `verification_status` filter for
         // oversight accounts, so Proposed/Rejected are server-filtered.
+        // Places to play views filter on is_place_to_play.
         const res = await api.locations({
           q: query || undefined,
           page,
@@ -66,6 +73,12 @@ export default function Locations() {
               ? "proposed"
               : view === "rejected"
                 ? "rejected"
+                : undefined,
+          is_place_to_play:
+            view === "places_to_play"
+              ? true
+              : view === "not_places_to_play"
+                ? false
                 : undefined,
         });
         setLocations(res.data);
@@ -103,16 +116,21 @@ export default function Locations() {
   const moderateLocation = async (
     location: Location,
     action: "verify" | "reject" | "archive" | "activate",
+    isPlaceToPlay?: boolean,
   ) => {
     setLocationBusy(location.id);
     setError(null);
     try {
-      const updated = await {
-        verify: api.verifyLocation,
-        reject: api.rejectLocation,
-        archive: api.archiveLocation,
-        activate: api.activateLocation,
-      }[action](location.id);
+      let updated: Location;
+      if (action === "verify") {
+        updated = await api.verifyLocation(location.id, isPlaceToPlay);
+      } else {
+        updated = await {
+          reject: api.rejectLocation,
+          archive: api.archiveLocation,
+          activate: api.activateLocation,
+        }[action](location.id);
+      }
       setLocations((current) =>
         current.map((row) => (row.id === updated.id ? updated : row)),
       );
@@ -230,6 +248,24 @@ export default function Locations() {
           >
             Inactive
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={view === "places_to_play"}
+            className={`admin-btn${view === "places_to_play" ? " admin-btn-add" : ""}`}
+            onClick={() => switchView("places_to_play")}
+          >
+            Places to play
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={view === "not_places_to_play"}
+            className={`admin-btn${view === "not_places_to_play" ? " admin-btn-add" : ""}`}
+            onClick={() => switchView("not_places_to_play")}
+          >
+            Not places to play
+          </button>
         </div>
         <div className="admin-toolbar">
           <input
@@ -253,6 +289,7 @@ export default function Locations() {
                   <th>Coordinates</th>
                   <th>Status</th>
                   <th>Verification</th>
+                  <th>Places to play</th>
                   <th>Actions</th>
                 </tr>
               </thead>
@@ -288,18 +325,41 @@ export default function Locations() {
                         {loc.verification_status}
                       </span>
                     </td>
+                    <td className="admin-table-is-place-to-play">
+                      {loc.is_place_to_play ? (
+                        <span className="status-badge status-verified">Yes</span>
+                      ) : (
+                        <span className="status-badge status-proposed">No</span>
+                      )}
+                    </td>
                     <td className="admin-table-actions-col">
                       <div className="admin-table-actions">
                         {loc.verification_status !== "verified" && (
-                          <button
-                            type="button"
-                            className="admin-btn admin-btn-add"
-                            disabled={locationBusy === loc.id}
-                            aria-label={`Verify ${loc.name}`}
-                            onClick={() => void moderateLocation(loc, "verify")}
-                          >
-                            Verify
-                          </button>
+                          <div style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}>
+                            <label style={{ fontSize: "0.75rem", color: "#555", display: "flex", alignItems: "center", gap: "0.25rem" }}>
+                              <input
+                                type="checkbox"
+                                checked={placeToPlayFlags[loc.id] ?? false}
+                                onChange={(e) =>
+                                  setPlaceToPlayFlags((prev) => ({
+                                    ...prev,
+                                    [loc.id]: e.target.checked,
+                                  }))
+                                }
+                                style={{ width: "0.875rem", height: "0.875rem" }}
+                              />
+                              Recognise as a place to play?
+                            </label>
+                            <button
+                              type="button"
+                              className="admin-btn admin-btn-add"
+                              disabled={locationBusy === loc.id}
+                              aria-label={`Verify ${loc.name}`}
+                              onClick={() => void moderateLocation(loc, "verify", placeToPlayFlags[loc.id])}
+                            >
+                              Verify
+                            </button>
+                          </div>
                         )}
                         {loc.verification_status === "proposed" && (
                           <button

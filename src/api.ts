@@ -811,6 +811,8 @@ export interface Location {
   name: string;
   slug?: string | null;
   location_type: "beach" | "sports_venue" | "park" | "indoor" | "club" | "other";
+  /** Curator/Admin classification: recognised as a place to play. */
+  is_place_to_play?: boolean;
   formatted_address: string | null;
   locality: string | null;
   administrative_area: string | null;
@@ -887,6 +889,10 @@ export interface LocationInput {
    * officers (owner/administrator) of the organisation may propose for it.
    */
   organisation_id?: number | null;
+  /**
+   * Oversight-only classification. Ignored by the server for ordinary users.
+   */
+  is_place_to_play?: boolean;
 }
 
 /**
@@ -1436,6 +1442,29 @@ export interface NearbyOrganisation {
 
 export interface NearbyOrganisationsResponse {
   organisations: NearbyOrganisation[];
+}
+
+/** Curated playing location returned by the nearby discovery endpoint. */
+export interface NearbyLocation {
+  id: number;
+  name: string;
+  slug: string | null;
+  location_type: LocationType;
+  formatted_address: string | null;
+  locality: string | null;
+  administrative_area: string | null;
+  country_code: string | null;
+  latitude: number | string;
+  longitude: number | string;
+  distance_km: number;
+  /** Distinct active organisations using this venue as their default. */
+  organisations_count: number;
+  /** Distinct active independent (organisation-less, shared) groups. */
+  independent_groups_count: number;
+}
+
+export interface NearbyLocationsResponse {
+  locations: NearbyLocation[];
 }
 
 export interface OrganisationInput {
@@ -3478,6 +3507,8 @@ export const api = {
     status?: string;
     /** Return every location submitted by the signed-in account, including rejected/archived rows. */
     created_by_me?: boolean;
+    /** Filter by curated "place to play" classification. */
+    is_place_to_play?: boolean;
   }) => {
     const qs = new URLSearchParams();
     if (params?.q) qs.set("q", params.q);
@@ -3487,6 +3518,8 @@ export const api = {
       qs.set("verification_status", params.verification_status);
     if (params?.status) qs.set("status", params.status);
     if (params?.created_by_me) qs.set("created_by_me", "1");
+    if (params?.is_place_to_play !== undefined)
+      qs.set("is_place_to_play", params.is_place_to_play ? "1" : "0");
     const query = qs.toString();
     return fetchAPI<PaginatedResponse<Location>>(`/locations${query ? `?${query}` : ""}`);
   },
@@ -3498,10 +3531,10 @@ export const api = {
     postJSON<{ location: Location }>("/locations", { location: data }).then(
       (response) => response.location,
     ),
-  verifyLocation: (id: number) =>
+  verifyLocation: (id: number, isPlaceToPlay?: boolean) =>
     postJSON<{ location: Location }>(
       `/locations/${encodeURIComponent(String(id))}/verify`,
-      {},
+      { is_place_to_play: isPlaceToPlay },
     ).then((response) => response.location),
   rejectLocation: (id: number) =>
     postJSON<{ location: Location }>(
@@ -3518,6 +3551,26 @@ export const api = {
       `/locations/${encodeURIComponent(String(id))}/activate`,
       {},
     ).then((response) => response.location),
+  nearbyLocations: (
+    params?: {
+      latitude: number;
+      longitude: number;
+      radius_km?: number;
+      limit?: number;
+    },
+    signal?: AbortSignal,
+  ) => {
+    const qs = new URLSearchParams();
+    if (params?.latitude !== undefined) qs.set("latitude", String(params.latitude));
+    if (params?.longitude !== undefined) qs.set("longitude", String(params.longitude));
+    if (params?.radius_km !== undefined) qs.set("radius_km", String(params.radius_km));
+    if (params?.limit !== undefined) qs.set("limit", String(params.limit));
+    const query = qs.toString();
+    return fetchAPI<NearbyLocationsResponse>(
+      `/locations/nearby${query ? `?${query}` : ""}`,
+      { signal },
+    );
+  },
   updateLocation: (id: number, data: Partial<LocationInput>) =>
     postJSON<{ location: Location }>(
       `/locations/${encodeURIComponent(String(id))}`,

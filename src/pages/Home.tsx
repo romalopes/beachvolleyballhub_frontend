@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import HomeLocationPanel from "../components/locations/HomeLocationPanel";
 import PlacesToPlay from "../components/home/PlacesToPlay";
+import NearbyLocations from "../components/home/NearbyLocations";
 import WeatherWidget from "../components/weather/WeatherWidget";
 import MonthAgendaCalendar from "../components/calendar/MonthAgendaCalendar";
 import AnalysisCard from "../components/home/AnalysisCard";
@@ -731,10 +732,16 @@ export default function Home() {
             locationName={weatherLocationName}
           />
           {effectiveCoordinates && (
-            <PlacesToPlay
-              latitude={effectiveCoordinates.lat}
-              longitude={effectiveCoordinates.lon}
-            />
+            <>
+              <PlacesToPlay
+                latitude={effectiveCoordinates.lat}
+                longitude={effectiveCoordinates.lon}
+              />
+              <NearbyLocations
+                latitude={effectiveCoordinates.lat}
+                longitude={effectiveCoordinates.lon}
+              />
+            </>
           )}
           <AnalysisCard />
         </div>

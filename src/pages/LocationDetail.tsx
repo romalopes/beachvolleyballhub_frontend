@@ -2,7 +2,13 @@ import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { api, type Location, type WeatherResponse } from "../api";
 import { useAuth } from "../auth/AuthContext";
-import { ArrowLeft, MapPin, ShieldCheck, AlertCircle, Archive } from "lucide-react";
+import {
+  ArrowLeft,
+  MapPin,
+  ShieldCheck,
+  AlertCircle,
+  Archive,
+} from "lucide-react";
 import LocationMap from "../components/locations/LocationMap";
 import LibraryHero from "../components/LibraryHero";
 import WeatherWidget from "../components/weather/WeatherWidget";
@@ -22,7 +28,8 @@ export default function LocationDetail() {
   useEffect(() => {
     if (!slug) return;
     let cancelled = false;
-    api.location(slug)
+    api
+      .location(slug)
       .then((loaded) => {
         if (!cancelled) setResult({ slug, location: loaded, error: null });
       })
@@ -31,7 +38,9 @@ export default function LocationDetail() {
           setResult({ slug, location: null, error: requestError.message });
         }
       });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [slug]);
 
   const loading = Boolean(slug) && result.slug !== slug;
@@ -40,7 +49,11 @@ export default function LocationDetail() {
 
   // Fetch weather data when location is loaded
   useEffect(() => {
-    if (!location || location.latitude === null || location.longitude === null) {
+    if (
+      !location ||
+      location.latitude === null ||
+      location.longitude === null
+    ) {
       setWeather(null);
       setWeatherError(null);
       return;
@@ -55,7 +68,8 @@ export default function LocationDetail() {
     let cancelled = false;
     setWeatherLoading(true);
     setWeatherError(null);
-    api.weather(lat as number, lon as number)
+    api
+      .weather(lat as number, lon as number)
       .then((weatherData) => {
         if (!cancelled) {
           setWeather(weatherData);
@@ -65,12 +79,15 @@ export default function LocationDetail() {
       .catch((error: unknown) => {
         if (!cancelled) {
           setWeatherLoading(false);
-          setWeatherError(error instanceof Error ? error.message : "Failed to load weather");
+          setWeatherError(
+            error instanceof Error ? error.message : "Failed to load weather",
+          );
         }
       });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [location?.latitude, location?.longitude, location?.slug]);
-
 
   if (loading) return <div className="loading">Loading...</div>;
 
@@ -86,44 +103,62 @@ export default function LocationDetail() {
     );
   }
 
-  const isAdminOrCurator = user?.roles?.includes("admin") || user?.roles?.includes("curator");
+  const isAdminOrCurator =
+    user?.roles?.includes("admin") || user?.roles?.includes("curator");
   const isOwner = location.proposed_by_account_id === user?.account_id;
-  const canEdit = isAdminOrCurator || (isOwner && location.verification_status !== "verified");
+  const canEdit =
+    isAdminOrCurator ||
+    (isOwner && location.verification_status !== "verified");
 
   // Build highlights for the hero
   const highlights = [
     {
-      icon: location.verification_status === "verified" ? ShieldCheck : 
-            location.verification_status === "rejected" ? AlertCircle : Archive,
-      label: location.verification_status.charAt(0).toUpperCase() + location.verification_status.slice(1)
+      icon:
+        location.verification_status === "verified"
+          ? ShieldCheck
+          : location.verification_status === "rejected"
+            ? AlertCircle
+            : Archive,
+      label:
+        location.verification_status.charAt(0).toUpperCase() +
+        location.verification_status.slice(1),
     },
     {
       icon: MapPin,
-      label: location.status.charAt(0).toUpperCase() + location.status.slice(1)
+      label: location.status.charAt(0).toUpperCase() + location.status.slice(1),
     },
   ];
 
   // Build hero action - admin actions on the right
-  const heroAction = (isAdminOrCurator || canEdit) ? (
-    <div style={{ display: "flex", gap: "0.75rem" }}>
-      {canEdit && (
+  const heroAction =
+    isAdminOrCurator || canEdit ? (
+      <div style={{ display: "flex", gap: "0.75rem" }}>
+        {canEdit && (
+          <Link
+            to={`/locations/${location.slug ?? location.id}/edit`}
+            className="btn-primary"
+            style={{ padding: "0.625rem 1.25rem" }}
+          >
+            Edit
+          </Link>
+        )}
         <Link
-          to={`/locations/${location.slug ?? location.id}/edit`}
-          className="btn-primary"
+          to="/locations"
+          className="admin-btn"
           style={{ padding: "0.625rem 1.25rem" }}
         >
-          Edit
+          Back to locations
         </Link>
-      )}
-      <Link to="/locations" className="admin-btn" style={{ padding: "0.625rem 1.25rem" }}>
+      </div>
+    ) : (
+      <Link
+        to="/locations"
+        className="admin-btn"
+        style={{ padding: "0.625rem 1.25rem" }}
+      >
         Back to locations
       </Link>
-    </div>
-  ) : (
-    <Link to="/locations" className="admin-btn" style={{ padding: "0.625rem 1.25rem" }}>
-      Back to locations
-    </Link>
-  );
+    );
 
   // Address parts for description
   const addressParts = [
@@ -131,11 +166,14 @@ export default function LocationDetail() {
     location.locality,
     location.administrative_area,
     location.country_code,
-  ].filter(Boolean).join(", ");
+  ]
+    .filter(Boolean)
+    .join(", ");
 
-  const coordinateInfo = location.latitude !== null && location.longitude !== null
-    ? `Coordinates: ${location.latitude}, ${location.longitude}`
-    : null;
+  const coordinateInfo =
+    location.latitude !== null && location.longitude !== null
+      ? `Coordinates: ${location.latitude}, ${location.longitude}`
+      : null;
 
   return (
     <div className="page">
@@ -163,7 +201,8 @@ export default function LocationDetail() {
           )}
           {location.administrative_area && (
             <div className="detail-item">
-              <strong>Administrative area:</strong> {location.administrative_area}
+              <strong>Administrative area:</strong>{" "}
+              {location.administrative_area}
             </div>
           )}
           {location.country_code && (
@@ -183,13 +222,21 @@ export default function LocationDetail() {
           )}
           {location.map_url && (
             <div className="detail-item">
-              <strong>Map URL:</strong> <a href={location.map_url} target="_blank" rel="noopener noreferrer">{location.map_url}</a>
+              <strong>Map URL:</strong>{" "}
+              <a
+                href={location.map_url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {location.map_url}
+              </a>
             </div>
           )}
         </div>
       </section>
 
-      {(location.map_url || (location.latitude !== null && location.longitude !== null)) && (
+      {(location.map_url ||
+        (location.latitude !== null && location.longitude !== null)) && (
         <section className="detail-section">
           <h3>Map</h3>
           <LocationMap

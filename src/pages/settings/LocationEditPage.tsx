@@ -182,6 +182,7 @@ export default function LocationEditPage() {
                   });
                 }}
                 onCancel={() => navigate("/locations")}
+                canOverseeLocations={canOverseeLocations}
               />
             </div>
           ) : (
@@ -330,6 +331,16 @@ export default function LocationEditPage() {
                   {hasCoordinates
                     ? `${location.latitude}, ${location.longitude}`
                     : "Not set"}
+                </dd>
+              </div>
+              <div>
+                <dt>Places to play</dt>
+                <dd>
+                  {location.is_place_to_play ? (
+                    <span className="status-badge status-verified">Yes</span>
+                  ) : (
+                    <span className="status-badge status-proposed">No</span>
+                  )}
                 </dd>
               </div>
             </dl>
