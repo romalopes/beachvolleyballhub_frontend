@@ -9,6 +9,7 @@ import { ProfileHistoryManager } from "../components/profile/ProfileHistoryManag
 import { ProfileImageFields } from "../components/profile/ProfileImageFields";
 import { ProfilePhotoManager } from "../components/profile/ProfilePhotoManager";
 import { ProfileVideoManager } from "../components/profile/ProfileVideoManager";
+import "./PublicProfileEditPage.css";
 
 type Visibility = "public" | "private";
 
