@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import {
   sortEventsWithinDay,
-  eventToCalendarDate,
+  eventToGridDates,
 } from "../../utils/calendarEvent";
 import type { CalendarEventItem } from "../../utils/calendarEvent";
 
@@ -38,10 +38,13 @@ export default function EventAgendaList({
 
   const dayGroups = new Map<string, CalendarEventItem[]>();
   for (const ev of filteredEvents) {
-    const dateKey = eventToCalendarDate(ev);
-    const existing = dayGroups.get(dateKey) ?? [];
-    existing.push(ev);
-    dayGroups.set(dateKey, existing);
+    // Use eventToGridDates to get all dates the event spans (multi-day tournaments)
+    const gridDates = eventToGridDates(ev);
+    for (const dateKey of gridDates) {
+      const existing = dayGroups.get(dateKey) ?? [];
+      existing.push(ev);
+      dayGroups.set(dateKey, existing);
+    }
   }
 
   const sortedDates = Array.from(dayGroups.keys()).sort();
