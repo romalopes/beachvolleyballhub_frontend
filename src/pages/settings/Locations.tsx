@@ -24,6 +24,12 @@ export default function Locations() {
   const [placeToPlayFlags, setPlaceToPlayFlags] = useState<Record<number, boolean>>(
     {},
   );
+  const [editingLocation, setEditingLocation] = useState<{
+    id: number;
+    status: "active" | "archived" | "merged";
+    verification_status: "proposed" | "verified" | "rejected";
+    is_place_to_play: boolean;
+  } | null>(null);
   const canOverseeLocations = user?.roles?.some(
     (role) => role === "admin" || role === "curator",
   );
@@ -141,6 +147,50 @@ export default function Locations() {
     } finally {
       setLocationBusy(null);
     }
+  };
+
+  const startEditLocation = (location: Location) => {
+    setEditingLocation({
+      id: location.id,
+      status: location.status,
+      verification_status: location.verification_status,
+      is_place_to_play: location.is_place_to_play ?? false,
+    });
+  };
+
+  const cancelEditLocation = () => {
+    setEditingLocation(null);
+  };
+
+  const saveEditLocation = async () => {
+    if (!editingLocation) return;
+    setLocationBusy(editingLocation.id);
+    setError(null);
+    try {
+      const updated = await api.updateLocation(editingLocation.id, {
+        status: editingLocation.status,
+        verification_status: editingLocation.verification_status,
+        is_place_to_play: editingLocation.is_place_to_play,
+      });
+      setLocations((current) =>
+        current.map((row) => (row.id === updated.id ? updated : row)),
+      );
+      setEditingLocation(null);
+    } catch (e: unknown) {
+      setError(
+        e instanceof Error ? e.message : "Failed to update location.",
+      );
+    } finally {
+      setLocationBusy(null);
+    }
+  };
+
+  const handleEditFieldChange = (
+    field: "status" | "verification_status" | "is_place_to_play",
+    value: "active" | "archived" | "merged" | "proposed" | "verified" | "rejected" | boolean,
+  ) => {
+    if (!editingLocation) return;
+    setEditingLocation((prev) => (prev ? { ...prev, [field]: value } : null));
   };
 
   const handleDelete = async () => {
@@ -314,96 +364,169 @@ export default function Locations() {
                         : "—"}
                     </td>
                     <td>
-                      <span className={`status-badge status-${loc.status}`}>
-                        {loc.status}
-                      </span>
+                      {editingLocation?.id === loc.id ? (
+                        <select
+                          value={editingLocation.status}
+                          onChange={(e) =>
+                            handleEditFieldChange("status", e.target.value as "active" | "archived" | "merged")
+                          }
+                          className="admin-select"
+                          disabled={locationBusy === loc.id}
+                        >
+                          <option value="active">Active</option>
+                          <option value="archived">Archived</option>
+                          <option value="merged">Merged</option>
+                        </select>
+                      ) : (
+                        <span className={`status-badge status-${loc.status}`}>
+                          {loc.status}
+                        </span>
+                      )}
                     </td>
                     <td>
-                      <span
-                        className={`status-badge status-${loc.verification_status}`}
-                      >
-                        {loc.verification_status}
-                      </span>
+                      {editingLocation?.id === loc.id ? (
+                        <select
+                          value={editingLocation.verification_status}
+                          onChange={(e) =>
+                            handleEditFieldChange(
+                              "verification_status",
+                              e.target.value as "proposed" | "verified" | "rejected",
+                            )
+                          }
+                          className="admin-select"
+                          disabled={locationBusy === loc.id}
+                        >
+                          <option value="proposed">Proposed</option>
+                          <option value="verified">Verified</option>
+                          <option value="rejected">Rejected</option>
+                        </select>
+                      ) : (
+                        <span
+                          className={`status-badge status-${loc.verification_status}`}
+                        >
+                          {loc.verification_status}
+                        </span>
+                      )}
                     </td>
                     <td className="admin-table-is-place-to-play">
-                      {loc.is_place_to_play ? (
-                        <span className="status-badge status-verified">Yes</span>
+                      {editingLocation?.id === loc.id ? (
+                        <select
+                          value={editingLocation.is_place_to_play ? "true" : "false"}
+                          onChange={(e) =>
+                            handleEditFieldChange(
+                              "is_place_to_play",
+                              e.target.value === "true",
+                            )
+                          }
+                          className="admin-select"
+                          disabled={locationBusy === loc.id}
+                        >
+                          <option value="true">Yes</option>
+                          <option value="false">No</option>
+                        </select>
                       ) : (
-                        <span className="status-badge status-proposed">No</span>
+                        loc.is_place_to_play ? (
+                          <span className="status-badge status-verified">Yes</span>
+                        ) : (
+                          <span className="status-badge status-proposed">No</span>
+                        )
                       )}
                     </td>
                     <td className="admin-table-actions-col">
                       <div className="admin-table-actions">
-                        {loc.verification_status !== "verified" && (
-                          <div style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}>
-                            <label style={{ fontSize: "0.75rem", color: "#555", display: "flex", alignItems: "center", gap: "0.25rem" }}>
-                              <input
-                                type="checkbox"
-                                checked={placeToPlayFlags[loc.id] ?? false}
-                                onChange={(e) =>
-                                  setPlaceToPlayFlags((prev) => ({
-                                    ...prev,
-                                    [loc.id]: e.target.checked,
-                                  }))
-                                }
-                                style={{ width: "0.875rem", height: "0.875rem" }}
-                              />
-                              Recognise as a place to play?
-                            </label>
+                        {editingLocation?.id === loc.id ? (
+                          <div style={{ display: "flex", gap: "0.25rem", flexWrap: "wrap" }}>
                             <button
                               type="button"
                               className="admin-btn admin-btn-add"
                               disabled={locationBusy === loc.id}
-                              aria-label={`Verify ${loc.name}`}
-                              onClick={() => void moderateLocation(loc, "verify", placeToPlayFlags[loc.id])}
+                              onClick={saveEditLocation}
                             >
-                              Verify
+                              Save
+                            </button>
+                            <button
+                              type="button"
+                              className="admin-btn"
+                              disabled={locationBusy === loc.id}
+                              onClick={cancelEditLocation}
+                            >
+                              Cancel
                             </button>
                           </div>
+                        ) : (
+                          <>
+                            {loc.verification_status !== "verified" && (
+                              <div style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}>
+                                <label style={{ fontSize: "0.75rem", color: "#555", display: "flex", alignItems: "center", gap: "0.25rem" }}>
+                                  <input
+                                    type="checkbox"
+                                    checked={placeToPlayFlags[loc.id] ?? false}
+                                    onChange={(e) =>
+                                      setPlaceToPlayFlags((prev) => ({
+                                        ...prev,
+                                        [loc.id]: e.target.checked,
+                                      }))
+                                    }
+                                    style={{ width: "0.875rem", height: "0.875rem" }}
+                                  />
+                                  Recognise as a place to play?
+                                </label>
+                                <button
+                                  type="button"
+                                  className="admin-btn admin-btn-add"
+                                  disabled={locationBusy === loc.id}
+                                  aria-label={`Verify ${loc.name}`}
+                                  onClick={() => void moderateLocation(loc, "verify", placeToPlayFlags[loc.id])}
+                                >
+                                  Verify
+                                </button>
+                              </div>
+                            )}
+                            {loc.verification_status === "proposed" && (
+                              <button
+                                type="button"
+                                className="admin-btn admin-btn-remove"
+                                disabled={locationBusy === loc.id}
+                                aria-label={`Reject ${loc.name}`}
+                                onClick={() => void moderateLocation(loc, "reject")}
+                              >
+                                Reject
+                              </button>
+                            )}
+                            {loc.status === "archived" && (
+                              <button
+                                type="button"
+                                className="admin-btn admin-btn-add"
+                                disabled={locationBusy === loc.id}
+                                aria-label={`Activate ${loc.name}`}
+                                onClick={() =>
+                                  void moderateLocation(loc, "activate")
+                                }
+                              >
+                                Activate
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              className="admin-btn admin-btn-add"
+                              onClick={() => startEditLocation(loc)}
+                              disabled={locationBusy === loc.id}
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              className="admin-btn admin-btn-remove"
+                              onClick={() => {
+                                setPendingDelete(loc);
+                                setDeleteError(null);
+                              }}
+                              disabled={locationBusy === loc.id}
+                            >
+                              Delete
+                            </button>
+                          </>
                         )}
-                        {loc.verification_status === "proposed" && (
-                          <button
-                            type="button"
-                            className="admin-btn admin-btn-remove"
-                            disabled={locationBusy === loc.id}
-                            aria-label={`Reject ${loc.name}`}
-                            onClick={() => void moderateLocation(loc, "reject")}
-                          >
-                            Reject
-                          </button>
-                        )}
-                        {loc.status === "archived" && (
-                          <button
-                            type="button"
-                            className="admin-btn admin-btn-add"
-                            disabled={locationBusy === loc.id}
-                            aria-label={`Activate ${loc.name}`}
-                            onClick={() =>
-                              void moderateLocation(loc, "activate")
-                            }
-                          >
-                            Activate
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          className="admin-btn admin-btn-add"
-                          onClick={() =>
-                            navigate(`/locations/${loc.slug ?? loc.id}/edit`)
-                          }
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          className="admin-btn admin-btn-remove"
-                          onClick={() => {
-                            setPendingDelete(loc);
-                            setDeleteError(null);
-                          }}
-                        >
-                          Delete
-                        </button>
                       </div>
                     </td>
                   </tr>

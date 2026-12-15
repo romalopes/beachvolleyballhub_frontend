@@ -883,16 +883,20 @@ export interface LocationInput {
   timezone?: string | null;
   latitude?: number | null;
   longitude?: number | null;
+  /** Oversight-only lifecycle status. Ignored by the server for ordinary users. */
+  status?: "active" | "archived" | "merged";
+  /** Oversight-only verification status. Ignored by the server for ordinary users. */
+  verification_status?: "proposed" | "verified" | "rejected";
+  /**
+   * Oversight-only classification. Ignored by the server for ordinary users.
+   */
+  is_place_to_play?: boolean;
   /**
    * When set, the new venue is linked to this organisation at creation — its
    * members can see and schedule it while it awaits verification. Only
    * officers (owner/administrator) of the organisation may propose for it.
    */
   organisation_id?: number | null;
-  /**
-   * Oversight-only classification. Ignored by the server for ordinary users.
-   */
-  is_place_to_play?: boolean;
 }
 
 /**

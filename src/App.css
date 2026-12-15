@@ -850,6 +850,26 @@
   margin: 0 0 0.75rem;
 }
 
+/* Admin table select dropdowns */
+.admin-select {
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-primary);
+  color: var(--charcoal);
+  font-size: 0.75rem;
+  min-width: 100px;
+}
+.admin-select:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.admin-select:focus {
+  outline: none;
+  border-color: var(--amber-600);
+  box-shadow: 0 0 0 2px var(--amber-100);
+}
+
 .home-agenda-header {
   display: flex;
   align-items: flex-start;
