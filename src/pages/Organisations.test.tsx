@@ -983,3 +983,69 @@ describe("Organisation directory list view and actions (issue #288)", () => {
     await waitFor(() => expect(tree).toHaveAttribute("aria-activedescendant", "org-row-2"));
   });
 });
+describe("Organisation detail navigation (issue #288 regression)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    mockedApi.organisations.mockResolvedValue(paginated([]));
+    mockedApi.organisationLocations.mockResolvedValue({ locations: [] });
+    mockedApi.groups.mockResolvedValue(paginated([]));
+    mockedApi.tournaments.mockResolvedValue(paginated([]));
+  });
+
+  it("keeps the parent organisation page instead of bouncing back to the child", async () => {
+    // The reported bug: navigating child → parent flickered forever because the
+    // slug-reconciliation effect compared the NEW route param against the STALE
+    // organisation still in state and redirected back, which re-triggered the
+    // effect, which redirected again — alternating between the two slugs.
+    const parent = organisation({
+      id: 2,
+      name: "Volleyball NSW",
+      slug: "volleyball-nsw",
+      parent_organisation_id: null,
+      parent_organisation: null,
+    });
+    const child = organisation({
+      id: 1,
+      name: "Blacktown City Beach Volleyball",
+      slug: "blacktown-city-beach-volleyball",
+      parent_organisation_id: 2,
+      parent_organisation: { id: 2, name: "Volleyball NSW", slug: "volleyball-nsw" },
+    });
+    mockedApi.organisation.mockImplementation(async (identifier) =>
+      identifier === "volleyball-nsw" ? parent : child,
+    );
+
+    renderWithAuth(
+      <OrganisationDetail />,
+      authValue(),
+      "/organisations/blacktown-city-beach-volleyball",
+      "/organisations/:id",
+    );
+
+    // The child renders first, with its parent link in the Details list.
+    expect(
+      await screen.findByRole("heading", { name: "Blacktown City Beach Volleyball" }),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("link", { name: "Volleyball NSW" }));
+
+    // The parent loads and stays on screen.
+    expect(
+      await screen.findByRole("heading", { name: "Volleyball NSW" }),
+    ).toBeInTheDocument();
+    expect(mockedApi.organisation).toHaveBeenCalledWith("volleyball-nsw");
+
+    // Let any stray effect settle: the flicker re-fetched the child repeatedly,
+    // so a regression shows up as the child heading returning (or the parent's
+    // request count spiralling). One beat is enough; mocked fetches resolve
+    // immediately, so a loop would run away inside it.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(
+      screen.queryByRole("heading", { name: "Blacktown City Beach Volleyball" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Volleyball NSW" }),
+    ).toBeInTheDocument();
+  });
+});
+

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { AlertCircle, ImageUp, Plus, Trash2, UsersRound } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -67,6 +67,14 @@ export default function OrganisationDetail() {
   const { user } = useAuth();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  // The route param and the loaded record drift apart during navigation: the
+  // previous organisation stays in state until the next fetch lands. These refs
+  // remember which route param the record in state actually belongs to, so the
+  // slug-reconciliation effect below never compares a stale record against the
+  // new route — which used to redirect the URL back and flicker endlessly
+  // between a child organisation and its parent.
+  const requestedIdRef = useRef<string | null>(null);
+  const loadedForIdRef = useRef<string | null>(null);
   const [organisation, setOrganisation] = useState<Organisation | null>(null);
   const [organisations, setOrganisations] = useState<Organisation[]>([]);
   const [groups, setGroups] = useState<GroupRecord[]>([]);
@@ -92,8 +100,13 @@ export default function OrganisationDetail() {
 
   const load = useCallback(async () => {
     if (!id) return;
+    // Remember the route this request belongs to. A newer navigation bumps the
+    // ref, and this (now stale) request then bails instead of overwriting the
+    // newer organisation with an older one.
+    requestedIdRef.current = id;
     try {
       const detail = await api.organisation(id);
+      if (requestedIdRef.current !== id) return;
       const [page, groupsRes, locationsRes, membershipsRes] = await Promise.all(
         [
           api.organisations(undefined, undefined, true),
@@ -118,6 +131,9 @@ export default function OrganisationDetail() {
         ],
       );
       setOrganisation(detail);
+      // The record now in state belongs to this route param, so the slug
+      // reconciliation below is safe to run against it.
+      loadedForIdRef.current = id;
       setOrganisations(page.data);
       setGroups(groupsRes.data);
       setOrganisationLocations(locationsRes.locations ?? []);
@@ -174,7 +190,13 @@ export default function OrganisationDetail() {
   }, [load]);
 
   useEffect(() => {
-    if (organisation && id !== organisation.slug) {
+    if (!organisation || !id) return;
+    // While navigating between organisations the state still holds the previous
+    // record; reconciling then would rewrite the URL back to it before the new
+    // fetch lands, producing the child↔parent flicker loop. Only reconcile once
+    // the record in state has been loaded for the current route.
+    if (loadedForIdRef.current !== id) return;
+    if (id !== organisation.slug) {
       navigate(`/organisations/${organisation.slug}`, { replace: true });
     }
   }, [id, navigate, organisation]);

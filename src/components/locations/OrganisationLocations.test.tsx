@@ -31,6 +31,7 @@ const mockedApi = vi.mocked(api, true);
 const venue = (overrides: Partial<Location> = {}): Location => ({
   id: 5,
   name: "Coogee Beach",
+  slug: "coogee-beach",
   location_type: "beach",
   formatted_address: "Coogee Beach, Sydney NSW",
   locality: "Sydney",
@@ -81,7 +82,7 @@ it("lists the venues attached to the organisation", async () => {
     mockedApi.organisationLocations.mockResolvedValue({
       locations: [
         attached(),
-        attached({ id: 6, name: "Bondi Beach", association_id: 91 }),
+        attached({ id: 6, name: "Bondi Beach", slug: "bondi-beach", association_id: 91 }),
       ],
     });
 
@@ -96,6 +97,16 @@ it("lists the venues attached to the organisation", async () => {
 
     expect(await screen.findByText("Coogee Beach")).toBeInTheDocument();
     expect(screen.getByText("Bondi Beach")).toBeInTheDocument();
+
+    // Each venue name links to its own location detail page.
+    expect(screen.getByRole("link", { name: "Coogee Beach" })).toHaveAttribute(
+      "href",
+      "/locations/coogee-beach",
+    );
+    expect(screen.getByRole("link", { name: "Bondi Beach" })).toHaveAttribute(
+      "href",
+      "/locations/bondi-beach",
+    );
   });
 
   it("marks the default venue", async () => {
