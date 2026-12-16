@@ -4,6 +4,7 @@ import {
   eventToGridDates,
 } from "../../utils/calendarEvent";
 import type { CalendarEventItem } from "../../utils/calendarEvent";
+import { toISODate } from "../../utils/calendar";
 
 interface EventAgendaListProps {
   events: CalendarEventItem[];
@@ -64,9 +65,10 @@ export default function EventAgendaList({
     });
   }
 
-  const displayGroups = selectedDateKey
-    ? groups.filter((g) => g.dateKey === selectedDateKey)
-    : groups;
+  const displayGroups =
+    selectedDateKey && selectedDateKey !== "all"
+      ? groups.filter((g) => g.dateKey === selectedDateKey)
+      : groups;
 
   // Scroll to selected group when selectedDateKey changes
   useEffect(() => {
@@ -105,7 +107,20 @@ export default function EventAgendaList({
         )}
       </div>
 
-      {selectedDateKey === "all" ? (
+      {selectedDateKey && selectedDateKey !== "all" ? (
+        displayGroups.length > 0 ? null : (
+          <p className="agenda-empty-state">
+            No events for{" "}
+            {selectedDateKey === toISODate(new Date())
+              ? "today"
+              : new Date(`${selectedDateKey}T00:00:00`).toLocaleDateString(
+                  "en-US",
+                  { weekday: "long", month: "long", day: "numeric" },
+                )}
+            .
+          </p>
+        )
+      ) : events.length > 0 ? (
         <p className="agenda-empty-state">
           Showing all events for{" "}
           {cursor.toLocaleDateString("en-US", {
@@ -114,28 +129,13 @@ export default function EventAgendaList({
           })}{" "}
           · {events.length} events
         </p>
-      ) : selectedDateKey ? (
-        groups.length > 0 ? null : (
-          <p className="agenda-empty-state">
-            No events for{" "}
-            {cursor.toLocaleDateString("en-US", {
-              month: "long",
-              year: "numeric",
-            })}
-            .
-          </p>
-        )
       ) : (
         <p className="agenda-empty-state">
           No events scheduled for this month.
         </p>
       )}
 
-      {displayGroups.length === 0 ? (
-        <p className="agenda-empty-state">
-          No events scheduled for this month.
-        </p>
-      ) : (
+      {displayGroups.length === 0 ? null : (
         <div className="agenda-day-groups">
           {groups.map((group) => (
             <div

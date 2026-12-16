@@ -743,14 +743,17 @@ export default function Home() {
           {/* <AnalysisCard /> */}
         </div>
       </section>
-      {/* <section>
+      <section>
+        <AnalysisCard />
+      </section>
+      <section>
         {effectiveCoordinates && (
           <PlacesToPlay
             latitude={effectiveCoordinates.lat}
             longitude={effectiveCoordinates.lon}
           />
         )}
-      </section> */}
+      </section>
       <section>
         {effectiveCoordinates && (
           <NearbyLocations
@@ -759,9 +762,7 @@ export default function Home() {
           />
         )}
       </section>
-      <section>
-        <AnalysisCard />
-      </section>
+
       {/* People & Connections Social Section */}
       <section className="home-social" aria-labelledby="social-heading">
         <h2 id="social-heading" className="home-social__title">

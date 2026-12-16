@@ -201,16 +201,19 @@ export default function MonthAgendaCalendar({
   const prevMonth = () => {
     const next = addMonths(cursor, -1);
     setCursor(next);
+    setSelectedDateKey(undefined);
     onCursorChange?.(next);
   };
   const nextMonth = () => {
     const next = addMonths(cursor, 1);
     setCursor(next);
+    setSelectedDateKey(undefined);
     onCursorChange?.(next);
   };
   const todayBtn = () => {
     const next = new Date();
     setCursor(next);
+    setSelectedDateKey(undefined);
     onCursorChange?.(next);
   };
 
