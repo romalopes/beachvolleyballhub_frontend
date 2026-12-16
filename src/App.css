@@ -9078,6 +9078,55 @@
   background: var(--teal-50);
 }
 
+.organisation-tree-node.focused > .organisation-tree-node__row {
+  border-color: var(--teal-600);
+  background: var(--teal-50);
+  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.2);
+  transform: translateY(-1px);
+  z-index: 1;
+  position: relative;
+}
+
+.organisation-tree-node.focused > .organisation-tree-node__row .organisation-tree-node__name {
+  text-decoration: underline;
+}
+
+.rotate-180 {
+  transform: rotate(180deg);
+}
+
+.organisations-search-results {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  margin-left: 0.75rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
+}
+
+.organisations-search-results button {
+  padding: 0.125rem 0.375rem;
+  font-size: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--white);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.organisations-search-results button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.organisations-search-results button:not(:disabled):hover {
+  border-color: var(--teal-400);
+}
+
 .organisation-tree-node.archived > .organisation-tree-node__row {
   opacity: 0.72;
 }

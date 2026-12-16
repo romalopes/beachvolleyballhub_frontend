@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import type { FormEvent } from "react";
 import {
   AlertCircle,
@@ -22,7 +23,8 @@ import {
 import { useAuth } from "../auth/AuthContext";
 import EmptyState from "../components/EmptyState";
 import LocationForm from "../components/locations/LocationForm";
-import OrganisationTreeNode, { type OrganisationTreeNodeProps } from "../components/OrganisationTreeNode";
+import OrganisationTreeRow from "../components/OrganisationTreeRow";
+import { useDebounce } from "../lib/debounce";
 
 const ORGANISATION_TYPES: Array<{ value: OrganisationType; label: string }> = [
   { value: "international_federation", label: "International federation" },
@@ -56,6 +58,7 @@ const LOGO_ACCEPT = "image/png,image/jpeg,image/gif,image/webp,image/svg+xml";
  */
 export default function Organisations() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   // Creating a node asserts its place in the federation tree to every other club,
   // so this one really is admin-only. Everything else is per record.
   const isAdmin =
@@ -66,13 +69,15 @@ export default function Organisations() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [showArchived, setShowArchived] = useState(false);
-  const [searchTerm, setSearchTerm] = useState("");
+  const [searchTerm, setSearchTermRaw] = useState("");
   const [showNew, setShowNew] = useState(false);
   const [typeFilter, setTypeFilter] = useState<OrganisationType | "all">("all");
-  // Which nodes are folded. A set of ids rather than a map: folding is a property
-  // of the node, and every node starts unfolded, so an absent id means "open".
-  // Persist in localStorage keyed by view state (showArchived + searchTerm).
-  const [collapsed, setCollapsed] = useState<Set<number>>(() => {
+
+  // Debounced search term: used for matching so we don't recompute on every keystroke.
+  const debouncedSearchTerm = useDebounce(searchTerm, 220);
+
+  // User's persistent expansion preferences (collapsed = folded). Absent id = open.
+  const [userCollapsedIds, setUserCollapsedIds] = useState<Set<number>>(() => {
     try {
       const saved = localStorage.getItem("organisations-collapsed");
       return saved ? new Set(JSON.parse(saved)) : new Set();
@@ -81,14 +86,28 @@ export default function Organisations() {
     }
   });
 
-  // Persist collapsed state to localStorage
+  // Persist user's collapsed state to localStorage
   useEffect(() => {
     try {
-      localStorage.setItem("organisations-collapsed", JSON.stringify(Array.from(collapsed)));
+      localStorage.setItem(
+        "organisations-collapsed",
+        JSON.stringify(Array.from(userCollapsedIds)),
+      );
     } catch {
       // Ignore storage errors
     }
-  }, [collapsed]);
+  }, [userCollapsedIds]);
+
+  // Temporary expansions forced by search, so a match hidden under a collapsed
+  // branch can be revealed without touching the user's saved preferences.
+  const [searchExpandedIds, setSearchExpandedIds] = useState<Set<number>>(
+    new Set(),
+  );
+
+  // Index into `matches` for the currently focused result.
+  const [focusedIndex, setFocusedIndex] = useState(0);
+
+  const treeRef = useRef<HTMLUListElement>(null);
 
   const load = useCallback(() => {
     // Every setState here is inside a promise callback, never synchronously in the
@@ -123,54 +142,20 @@ export default function Organisations() {
       ...current.filter((o) => o.id !== saved.id),
     ]);
   };
-  //
-  // Built from the flat list rather than fetched recursively: each row carries its
-  // parent, so the whole hierarchy arrives in one request and no endpoint has to
-  // return a nested structure by default.
-  const toggleCollapsed = (id: number) =>
-    setCollapsed((current) => {
-      const next = new Set(current);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
-  const highlightedIds = useMemo(() => {
-    if (!searchTerm.trim()) return new Set<number>();
 
-    const term = searchTerm.toLowerCase().trim();
-    const matchingIds = new Set<number>();
+  // Effective collapsed state: a node is collapsed if the user folded it AND
+  // search hasn't temporarily reopened it.
+  const effectiveCollapsed = useMemo(() => {
+    return new Set(
+      [...userCollapsedIds].filter((id) => !searchExpandedIds.has(id)),
+    );
+  }, [userCollapsedIds, searchExpandedIds]);
 
-    // Find all organisations matching the search term
-    organisations.forEach((org) => {
-      if (org.name.toLowerCase().includes(term) ||
-          org.acronym?.toLowerCase().includes(term) ||
-          org.organisation_type.toLowerCase().includes(term)) {
-        matchingIds.add(org.id);
-      }
-    });
+  // Matches for the current (debounced) search term, in hierarchy order.
+  const matches = useMemo(() => {
+    const term = debouncedSearchTerm.toLowerCase().trim();
+    if (!term) return [];
 
-    // Add ancestor IDs for each matching organisation
-    const byId = new Map(organisations.map((org) => [org.id, org]));
-    matchingIds.forEach((id) => {
-      let current = byId.get(id);
-      while (current?.parent_organisation_id) {
-        matchingIds.add(current.parent_organisation_id);
-        current = byId.get(current.parent_organisation_id);
-      }
-    });
-
-    return matchingIds;
-  }, [organisations, searchTerm]);
-  const matchingOrganisationCount = useMemo(() => {
-    const term = searchTerm.toLowerCase().trim();
-    if (!term) return organisations.length;
-
-    return organisations.filter((organisation) =>
-      organisation.name.toLowerCase().includes(term) ||
-      organisation.acronym?.toLowerCase().includes(term) ||
-      organisation.organisation_type.toLowerCase().includes(term)
-    ).length;
-  }, [organisations, searchTerm]);
-  const tree = useMemo(() => {
     const byParent = new Map<number | null, Organisation[]>();
     organisations.forEach((organisation) => {
       const siblings = byParent.get(organisation.parent_organisation_id) ?? [];
@@ -178,72 +163,172 @@ export default function Organisations() {
       byParent.set(organisation.parent_organisation_id, siblings);
     });
 
-    // Build nested tree structure for OrganisationTreeNode
-    const buildTreeNode = (organisation: Organisation, depth: number): OrganisationTreeNodeProps => {
-      const children = byParent.get(organisation.id) ?? [];
-      return {
-        organisation,
-        depth,
-        childCount: children.length,
-        collapsedIds: collapsed,
-        onToggle: toggleCollapsed,
-        searchTerm,
-        highlightedIds: highlightedIds,
-        children: children.map((child) => buildTreeNode(child, depth + 1)),
-      };
+    const result: number[] = [];
+    const walk = (parentId: number | null) => {
+      const children = byParent.get(parentId) ?? [];
+      for (const org of children) {
+        if (
+          org.name.toLowerCase().includes(term) ||
+          org.acronym?.toLowerCase().includes(term) ||
+          org.organisation_type.toLowerCase().includes(term) ||
+          org.locality?.toLowerCase().includes(term)
+        ) {
+          result.push(org.id);
+        }
+        walk(org.id);
+      }
     };
+    walk(null);
+    return result;
+  }, [organisations, debouncedSearchTerm]);
 
-    const roots = byParent.get(null) ?? [];
-    const treeNodes = roots.map((root) => buildTreeNode(root, 0));
-
-    // Handle detached nodes (parent not in response due to filter)
-    const present = new Set(organisations.map((organisation) => organisation.id));
-    const detached = organisations.filter(
-      (organisation) =>
-        organisation.parent_organisation_id !== null &&
-        !present.has(organisation.parent_organisation_id),
-    );
-
-    // Add detached nodes as top-level with depth 0
-    detached.forEach((org) => {
-      treeNodes.push(buildTreeNode(org, 0));
+  // Flattened visible rows: every organisation whose ancestors are all expanded,
+  // in hierarchy order (parents before children). Does not set state during
+  // render — matches and focus are derived from props.
+  const visibleRows = useMemo(() => {
+    const byParent = new Map<number | null, Organisation[]>();
+    organisations.forEach((organisation) => {
+      const siblings = byParent.get(organisation.parent_organisation_id) ?? [];
+      siblings.push(organisation);
+      byParent.set(organisation.parent_organisation_id, siblings);
     });
 
-    return treeNodes;
-  }, [organisations, collapsed, searchTerm, highlightedIds]);
+    const rows: Array<{
+      id: number;
+      depth: number;
+      organisation: Organisation;
+      isCollapsed: boolean;
+      isMatch: boolean;
+      isVisible: boolean;
+    }> = [];
 
-  // Compute highlighted IDs for search (matching organisations + their ancestors)
+    const matchSet = new Set(matches);
 
-  // Expand All / Collapse All for currently visible (filtered) organisations
-  const expandAll = useCallback(() => {
-    if (!searchTerm.trim()) {
-      setCollapsed(new Set());
-    } else {
-      // When searching, expand all highlighted (matching + ancestors)
-      setCollapsed((current) => {
-        const next = new Set(current);
-        highlightedIds.forEach((id) => next.delete(id));
-        return next;
+    // Precompute ancestor paths for visibility checks.
+    const byId = new Map(organisations.map((org) => [org.id, org]));
+    const ancestorCollapsed = new Map<number, boolean>();
+    const isAncestorVisible = (id: number): boolean => {
+      const cached = ancestorCollapsed.get(id);
+      if (cached !== undefined) return cached;
+      const org = byId.get(id);
+      if (!org || !org.parent_organisation_id) {
+        ancestorCollapsed.set(id, false);
+        return false;
+      }
+      const parentCollapsed = effectiveCollapsed.has(org.parent_organisation_id);
+      const result = parentCollapsed || isAncestorVisible(org.parent_organisation_id);
+      ancestorCollapsed.set(id, result);
+      return result;
+    };
+
+    const term = debouncedSearchTerm.toLowerCase().trim();
+    const isMatch = (org: Organisation) =>
+      term &&
+      (org.name.toLowerCase().includes(term) ||
+        org.acronym?.toLowerCase().includes(term) ||
+        org.organisation_type.toLowerCase().includes(term) ||
+        org.locality?.toLowerCase().includes(term));
+
+    const walk = (parentId: number | null, depth: number) => {
+      const children = byParent.get(parentId) ?? [];
+      for (const org of children) {
+        const hidden = isAncestorVisible(org.id);
+        const row = {
+          id: org.id,
+          depth,
+          organisation: org,
+          isCollapsed: effectiveCollapsed.has(org.id),
+          isMatch: matchSet.has(org.id),
+          isVisible: !hidden,
+        };
+        rows.push(row);
+        if (!hidden) {
+          walk(org.id, depth + 1);
+        }
+      }
+    };
+
+    walk(null, 0);
+
+    return rows;
+  }, [organisations, debouncedSearchTerm, effectiveCollapsed, matches]);
+
+  // When the search term (debounced) changes, reset focus and expand ancestors of first match.
+  useEffect(() => {
+    const term = debouncedSearchTerm.trim();
+    if (!term || matches.length === 0) {
+      setSearchExpandedIds(new Set());
+      setFocusedIndex(0);
+      return;
+    }
+
+    // Build ancestor set for the first match.
+    const firstMatchId = matches[0];
+    const byId = new Map(organisations.map((org) => [org.id, org]));
+    const ancestors = new Set<number>();
+    let current = byId.get(firstMatchId);
+    while (current?.parent_organisation_id) {
+      ancestors.add(current.parent_organisation_id);
+      current = byId.get(current.parent_organisation_id);
+    }
+
+    setSearchExpandedIds(ancestors);
+    setFocusedIndex(0);
+  }, [debouncedSearchTerm, matches, organisations]);
+
+  // Scroll the focused match into view when it changes.
+  useEffect(() => {
+    if (matches.length === 0) return;
+    const focusedId = matches[focusedIndex];
+    const el = treeRef.current?.querySelector(
+      `[data-organisation-id="${focusedId}"]`,
+    );
+    if (el && typeof (el as HTMLElement).scrollIntoView === "function") {
+      (el as HTMLElement).scrollIntoView({
+        block: "nearest",
+        behavior: "smooth",
       });
     }
-  }, [searchTerm, highlightedIds]);
+  }, [matches, focusedIndex]);
+
+  const toggleCollapsed = (id: number) =>
+    setUserCollapsedIds((current) => {
+      const next = new Set(current);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+
+  const matchingOrganisationCount = matches.length;
+
+  // Expand All / Collapse All
+  const expandAll = useCallback(() => {
+    setUserCollapsedIds(new Set());
+    setSearchExpandedIds(new Set());
+  }, []);
 
   const collapseAll = useCallback(() => {
-    if (!searchTerm.trim()) {
-      // Collapse all organisations that have children
-      const allWithChildren = new Set(
-        organisations.filter((org) => org.child_count > 0).map((org) => org.id)
-      );
-      setCollapsed(allWithChildren);
-    } else {
-      // When searching, collapse all highlighted
-      setCollapsed((current) => {
-        const next = new Set(current);
-        highlightedIds.forEach((id) => next.add(id));
-        return next;
-      });
-    }
-  }, [searchTerm, organisations, highlightedIds]);
+    const allWithChildren = new Set(
+      organisations.filter((org) => org.child_count > 0).map((org) => org.id)
+    );
+    setUserCollapsedIds(allWithChildren);
+    setSearchExpandedIds(new Set());
+  }, [organisations]);
+
+  const goToNextMatch = useCallback(() => {
+    if (matches.length === 0) return;
+    setFocusedIndex((i) => (i + 1) % matches.length);
+  }, [matches]);
+
+  const goToPreviousMatch = useCallback(() => {
+    if (matches.length === 0) return;
+    setFocusedIndex((i) => (i - 1 + matches.length) % matches.length);
+  }, [matches]);
+
+  const clearSearch = () => {
+    setSearchTermRaw("");
+    setSearchExpandedIds(new Set());
+    setFocusedIndex(0);
+  };
 
   return (
     <div className="page organisations-page organisations-library-page">
@@ -281,13 +366,34 @@ export default function Organisations() {
             type="search"
             placeholder="Search organisations…"
             value={searchTerm}
-            onChange={(event) => setSearchTerm(event.target.value)}
+            onChange={(event) => setSearchTermRaw(event.target.value)}
             aria-label="Search organisations"
           />
           {searchTerm && (
-            <button type="button" aria-label="Clear search" onClick={() => setSearchTerm("")}>
+            <button type="button" aria-label="Clear search" onClick={clearSearch}>
               <X size={15} />
             </button>
+          )}
+          {matches.length > 0 && (
+            <div className="organisations-search-results" aria-live="polite">
+              <span>{matches.length} result{matches.length === 1 ? "" : "s"}</span>
+              <button
+                type="button"
+                aria-label="Previous result"
+                onClick={goToPreviousMatch}
+                disabled={matches.length <= 1}
+              >
+                <ChevronRight size={12} className="rotate-180" />
+              </button>
+              <button
+                type="button"
+                aria-label="Next result"
+                onClick={goToNextMatch}
+                disabled={matches.length <= 1}
+              >
+                <ChevronRight size={12} />
+              </button>
+            </div>
           )}
         </form>
 
@@ -332,7 +438,7 @@ export default function Organisations() {
           </button>
         </div>
 
-        {tree.length > 0 && (
+        {visibleRows.length > 0 && (
           <div className="organisations-expand-controls">
             <button
               type="button"
@@ -359,7 +465,7 @@ export default function Organisations() {
           <h2>Organisation directory</h2>
           <p>
             {searchTerm
-              ? `${matchingOrganisationCount} matching organisation${matchingOrganisationCount === 1 ? "" : "s"} highlighted in the hierarchy.`
+              ? `${matchingOrganisationCount} matching organisation${matchingOrganisationCount === 1 ? "" : "s"}.`
               : `${organisations.length} organisation${organisations.length === 1 ? "" : "s"} across the network.`}
           </p>
         </div>
@@ -400,7 +506,7 @@ export default function Organisations() {
           />
         </div>
       )}
-      {tree.length === 0 ? (
+      {visibleRows.length === 0 ? (
         <EmptyState
           title="No organisations yet"
           description="An organisation is a club, academy or federation. Create the top of the tree first, then add what sits under it."
@@ -415,10 +521,28 @@ export default function Organisations() {
             <span className="organisations-directory-col organisations-directory-col--groups">Groups</span>
             <span className="organisations-directory-col organisations-directory-col--actions">Actions</span>
           </div>
-          <ul className="organisations-tree" role="tree">
-            {tree.map((node) => (
-              <OrganisationTreeNode key={node.organisation.id} {...node} />
-            ))}
+          <ul
+            ref={treeRef}
+            className="organisations-tree"
+            role="tree"
+            aria-label="Organisation hierarchy"
+          >
+            {visibleRows
+              .filter((row) => row.isVisible)
+              .map((row) => (
+                <OrganisationTreeRow
+                  key={row.id}
+                  row={{
+                    ...row.organisation,
+                    isCollapsed: row.isCollapsed,
+                    isMatch: row.isMatch,
+                    isFocused:
+                      matches.length > 0 && row.id === matches[focusedIndex],
+                  }}
+                  onToggle={toggleCollapsed}
+                  onSelect={(slug) => navigate(`/organisations/${slug}`)}
+                />
+              ))}
           </ul>
         </section>
       )}

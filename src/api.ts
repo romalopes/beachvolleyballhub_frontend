@@ -1366,6 +1366,12 @@ export interface Organisation {
   /** Number of active groups directly belonging to this organisation. */
   group_count: number;
   /**
+   * Locality of the organisation's default location (e.g. "Sydney"). Only
+   * populated by the lightweight tree endpoint (`?tree=1`); the full
+   * `default_location` object is returned by the detail endpoint.
+   */
+  locality: string | null;
+  /**
    * Whether the signed-in user may change this record. Per organisation, not per
    * role: a curator can edit all of them, a club's owner only their own. The server
    * is the authority — this only decides which controls to render, and a stale

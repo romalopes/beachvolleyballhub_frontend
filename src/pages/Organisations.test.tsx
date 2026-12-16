@@ -73,6 +73,7 @@ const organisation = (overrides: Partial<Organisation> = {}): Organisation => ({
   updated_at: "2026-01-01T00:00:00Z",
   member_count: 0,
   group_count: 0,
+  locality: null,
   ...overrides,
 });
 
@@ -175,6 +176,268 @@ describe("Organisations tree", () => {
     expect(await screen.findByRole("link", { name: "Volleyball Australia" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /collapse fivb/i }));
     expect(screen.queryByRole("link", { name: "Volleyball Australia" })).not.toBeInTheDocument();
+  });
+
+  it("shows result counter when searching", async () => {
+    mockedApi.organisations.mockResolvedValue(
+      paginated([
+        organisation({ id: 1, name: "Sydney Club A", child_count: 0 }),
+        organisation({ id: 2, name: "Sydney Club B", child_count: 0 }),
+        organisation({ id: 3, name: "Melbourne Club", child_count: 0 }),
+      ]),
+    );
+    renderWithAuth(<Organisations />);
+
+    const search = screen.getByLabelText("Search organisations");
+    await userEvent.type(search, "Sydney");
+
+    await waitFor(() =>
+      expect(screen.getByText(/2 result/)).toBeInTheDocument(),
+    );
+    expect(screen.getByText("2 results")).toBeInTheDocument();
+  });
+
+  it("does not make extra API calls on expand, collapse, search, or navigation", async () => {
+    mockedApi.organisations.mockResolvedValue(
+      paginated([
+        organisation({ id: 1, name: "FIVB", child_count: 1 }),
+        organisation({ id: 2, name: "Volleyball Australia", parent_organisation_id: 1 }),
+      ]),
+    );
+    renderWithAuth(<Organisations />);
+    await screen.findByRole("link", { name: "FIVB" });
+
+    const initialCallCount = mockedApi.organisations.mock.calls.length;
+
+    await userEvent.click(screen.getByRole("button", { name: /collapse fivb/i }));
+    await userEvent.click(screen.getByRole("button", { name: /expand fivb/i }));
+
+    const search = screen.getByLabelText("Search organisations");
+    await userEvent.type(search, "Volleyball");
+    await waitFor(() =>
+      expect(screen.getByText(/result/)).toBeInTheDocument(),
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: /next result/i }));
+    await userEvent.click(screen.getByRole("button", { name: /previous result/i }));
+
+    expect(mockedApi.organisations).toHaveBeenCalledTimes(initialCallCount);
+  });
+
+  it("restores user expansion state when search is cleared", async () => {
+    mockedApi.organisations.mockResolvedValue(
+      paginated([
+        organisation({
+          id: 1,
+          name: "FIVB",
+          child_count: 1,
+          depth: 0,
+        }),
+        organisation({
+          id: 2,
+          name: "Volleyball Australia",
+          parent_organisation_id: 1,
+          child_count: 1,
+          depth: 1,
+        }),
+        organisation({
+          id: 3,
+          name: "Sydney Volleyball Association",
+          parent_organisation_id: 2,
+          child_count: 0,
+          depth: 2,
+        }),
+      ]),
+    );
+    renderWithAuth(<Organisations />);
+    await screen.findByRole("link", { name: "FIVB" });
+
+    await userEvent.click(screen.getByRole("button", { name: /collapse fivb/i }));
+    expect(screen.queryByRole("link", { name: "Volleyball Australia" })).not.toBeInTheDocument();
+
+    const search = screen.getByLabelText("Search organisations");
+    await userEvent.type(search, "Sydney");
+    await waitFor(() =>
+      expect(screen.getByRole("link", { name: "Sydney Volleyball Association" })).toBeInTheDocument(),
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: /clear search/i }));
+    await waitFor(() =>
+      expect(screen.queryByRole("link", { name: "Sydney Volleyball Association" })).not
+        .toBeInTheDocument(),
+    );
+    expect(screen.queryByRole("link", { name: "Volleyball Australia" })).not.toBeInTheDocument();
+  });
+
+  it("navigates between multiple matches with next/previous and wraps around", async () => {
+    mockedApi.organisations.mockResolvedValue(
+      paginated([
+        organisation({
+          id: 1,
+          name: "Sydney Club A",
+          child_count: 0,
+        }),
+        organisation({
+          id: 2,
+          name: "Sydney Club B",
+          child_count: 0,
+        }),
+        organisation({
+          id: 3,
+          name: "Melbourne Club",
+          child_count: 0,
+        }),
+      ]),
+    );
+    renderWithAuth(<Organisations />);
+
+    const search = screen.getByLabelText("Search organisations");
+    await userEvent.type(search, "Sydney");
+
+    await waitFor(() =>
+      expect(screen.getByText(/2 result/)).toBeInTheDocument(),
+    );
+
+    await waitFor(() =>
+      expect(screen.getByRole("link", { name: "Sydney Club A" })).toHaveAttribute(
+        "aria-current",
+        "true",
+      ),
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: /next result/i }));
+    await waitFor(() =>
+      expect(screen.getByRole("link", { name: "Sydney Club B" })).toHaveAttribute(
+        "aria-current",
+        "true",
+      ),
+    );
+    expect(screen.getByRole("link", { name: "Sydney Club A" })).not.toHaveAttribute(
+      "aria-current",
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: /next result/i }));
+    await waitFor(() =>
+      expect(screen.getByRole("link", { name: "Sydney Club A" })).toHaveAttribute(
+        "aria-current",
+        "true",
+      ),
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: /previous result/i }));
+    await waitFor(() =>
+      expect(screen.getByRole("link", { name: "Sydney Club B" })).toHaveAttribute(
+        "aria-current",
+        "true",
+      ),
+    );
+  });
+
+  it("search matches by locality", async () => {
+    mockedApi.organisations.mockResolvedValue(
+      paginated([
+        organisation({
+          id: 1,
+          name: "Sydney Volleyball Association",
+          locality: "Sydney",
+          child_count: 0,
+        }),
+        organisation({
+          id: 2,
+          name: "Melbourne Volleyball Club",
+          locality: "Melbourne",
+          child_count: 0,
+        }),
+      ]),
+    );
+    renderWithAuth(<Organisations />);
+    await screen.findByRole("link", { name: "Sydney Volleyball Association" });
+
+    const search = screen.getByLabelText("Search organisations");
+    await userEvent.type(search, "Sydney");
+
+    // Wait for debounce; Sydney should be highlighted, Melbourne remains visible (search highlights, doesn't filter)
+    const sydneyLink = screen.getByRole("link", { name: "Sydney Volleyball Association" });
+    await waitFor(() =>
+      expect(sydneyLink.closest("li")).toHaveClass("highlighted"),
+    );
+    expect(screen.getByRole("link", { name: "Melbourne Volleyball Club" })).toBeInTheDocument();
+  });
+
+  it("search matches by acronym", async () => {
+    mockedApi.organisations.mockResolvedValue(
+      paginated([
+        organisation({
+          id: 1,
+          name: "FIVB",
+          acronym: "FIVB",
+          child_count: 0,
+        }),
+        organisation({
+          id: 2,
+          name: "Volleyball Australia",
+          acronym: "VA",
+          child_count: 0,
+        }),
+      ]),
+    );
+    renderWithAuth(<Organisations />);
+    await screen.findByRole("link", { name: "FIVB" });
+
+    const search = screen.getByLabelText("Search organisations");
+    await userEvent.type(search, "VA");
+
+    const vaLink = screen.getByRole("link", { name: "Volleyball Australia" });
+    await waitFor(() =>
+      expect(vaLink.closest("li")).toHaveClass("highlighted"),
+    );
+  });
+
+  it("search matches by organisation name and auto-expands ancestors", async () => {
+    mockedApi.organisations.mockResolvedValue(
+      paginated([
+        organisation({
+          id: 1,
+          name: "FIVB",
+          child_count: 1,
+          depth: 0,
+        }),
+        organisation({
+          id: 2,
+          name: "Volleyball Australia",
+          parent_organisation_id: 1,
+          child_count: 1,
+          depth: 1,
+        }),
+        organisation({
+          id: 3,
+          name: "Sydney Volleyball Association",
+          parent_organisation_id: 2,
+          child_count: 0,
+          depth: 2,
+        }),
+      ]),
+    );
+    renderWithAuth(<Organisations />);
+    await screen.findByRole("link", { name: "FIVB" });
+    await screen.findByRole("link", { name: "Volleyball Australia" });
+
+    // Collapse Volleyball Australia to hide its child
+    await userEvent.click(screen.getByRole("button", { name: /collapse volleyball australia/i }));
+    expect(screen.queryByRole("link", { name: "Sydney Volleyball Association" })).not.toBeInTheDocument();
+
+    const search = screen.getByLabelText("Search organisations");
+    await userEvent.type(search, "Sydney");
+
+    await waitFor(() =>
+      expect(screen.getByRole("link", { name: "Sydney Volleyball Association" })).toBeInTheDocument(),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("link", { name: "Sydney Volleyball Association" })).toHaveAttribute(
+        "aria-current",
+        "true",
+      ),
+    );
   });
 
   it("passes search and archived filters to the list request", async () => {
