@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -802,5 +802,184 @@ describe("Pending organisation requests", () => {
     await screen.findByText("Pending requests (1)");
     expect(screen.queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Reject" })).not.toBeInTheDocument();
+  });
+});
+
+describe("Organisation directory sections (issue #288)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    mockedApi.organisationLocations.mockResolvedValue({ locations: [] });
+    mockedApi.locations.mockResolvedValue(paginated([]));
+  });
+
+  it("groups independent organisations under a virtual country node", async () => {
+    mockedApi.organisations.mockResolvedValue(
+      paginated([
+        organisation({ id: 1, name: "FIVB", classification: "official" }),
+        organisation({ id: 2, name: "Beach Volleyball in Bondi", classification: "independent", country_code: "AU" }),
+        organisation({ id: 3, name: "Beach Volleyball in Clovelly", classification: "independent", country_code: "AU" }),
+      ]),
+    );
+    renderWithAuth(<Organisations />);
+
+    expect(await screen.findByText("Australia")).toBeInTheDocument();
+    expect(screen.getByText(/2 organisations/)).toBeInTheDocument();
+    // The official root renders in the hierarchy itself, not under a country.
+    expect(screen.getByRole("link", { name: "FIVB" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Beach Volleyball in Bondi" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Beach Volleyball in Clovelly" })).toBeInTheDocument();
+  });
+
+  it("keeps independent organisations without a country visible under Unspecified", async () => {
+    mockedApi.organisations.mockResolvedValue(
+      paginated([
+        organisation({
+          id: 2,
+          name: "Beach Volleyball in Nowhere",
+          classification: "independent",
+          country_code: null,
+        }),
+      ]),
+    );
+    renderWithAuth(<Organisations />);
+
+    expect(await screen.findByText("Unspecified country")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Beach Volleyball in Nowhere" })).toBeInTheDocument();
+  });
+
+  it("renders unclassified organisations under Other instead of hiding them", async () => {
+    mockedApi.organisations.mockResolvedValue(
+      paginated([organisation({ id: 3, name: "Mystery Club" })]),
+    );
+    renderWithAuth(<Organisations />);
+
+    expect(await screen.findByText("Other organisations")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Mystery Club" })).toBeInTheDocument();
+  });
+
+  it("collapses and reopens a country group", async () => {
+    mockedApi.organisations.mockResolvedValue(
+      paginated([
+        organisation({ id: 2, name: "Beach Volleyball in Bondi", classification: "independent", country_code: "AU" }),
+      ]),
+    );
+    renderWithAuth(<Organisations />);
+    expect(await screen.findByRole("link", { name: "Beach Volleyball in Bondi" })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: /collapse australia/i }));
+    expect(screen.queryByRole("link", { name: "Beach Volleyball in Bondi" })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: /expand australia/i }));
+    expect(screen.getByRole("link", { name: "Beach Volleyball in Bondi" })).toBeInTheDocument();
+  });
+});
+
+describe("Organisation directory list view and actions (issue #288)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    mockedApi.organisationLocations.mockResolvedValue({ locations: [] });
+    mockedApi.locations.mockResolvedValue(paginated([]));
+  });
+
+  it("switches to the list view without refetching and sorts by name", async () => {
+    mockedApi.organisations.mockResolvedValue(
+      paginated([
+        organisation({ id: 1, name: "Zulu Club", classification: "official" }),
+        organisation({ id: 2, name: "Alpha Club", classification: "official" }),
+      ]),
+    );
+    renderWithAuth(<Organisations />);
+    await screen.findByRole("link", { name: "Zulu Club" });
+
+    const initialCallCount = mockedApi.organisations.mock.calls.length;
+    await userEvent.click(screen.getByRole("button", { name: "List" }));
+
+    const table = screen.getByRole("table");
+    const rows = within(table).getAllByRole("row");
+    // Header row plus both organisations, alphabetical before any sort click.
+    expect(rows).toHaveLength(3);
+    expect(within(rows[1]).getByRole("link", { name: "Alpha Club" })).toBeInTheDocument();
+
+    // Clicking the Organisation header flips the sort to descending.
+    await userEvent.click(screen.getByRole("button", { name: "Organisation" }));
+    expect(within(table).getAllByRole("row")[1]).toHaveTextContent("Zulu Club");
+
+    // Switching views and sorting never hit the API again.
+    expect(mockedApi.organisations).toHaveBeenCalledTimes(initialCallCount);
+  });
+
+  it("archives an organisation from the row actions menu", async () => {
+    mockedApi.organisations.mockResolvedValue(
+      paginated([organisation({ id: 1, name: "FIVB", can_edit: true, classification: "official" })]),
+    );
+    mockedApi.archiveOrganisation.mockResolvedValue(organisation());
+    renderWithAuth(<Organisations />);
+    await screen.findByRole("link", { name: "FIVB" });
+
+    await userEvent.click(screen.getByRole("button", { name: "Actions for FIVB" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Archive" }));
+
+    await waitFor(() => expect(mockedApi.archiveOrganisation).toHaveBeenCalledWith(1));
+    expect(await screen.findByText("FIVB archived.")).toBeInTheDocument();
+  });
+
+  it("does not offer archive without edit permission", async () => {
+    mockedApi.organisations.mockResolvedValue(
+      paginated([organisation({ id: 1, name: "FIVB", can_edit: false, classification: "official" })]),
+    );
+    renderWithAuth(<Organisations />);
+    await screen.findByRole("link", { name: "FIVB" });
+
+    await userEvent.click(screen.getByRole("button", { name: "Actions for FIVB" }));
+    expect(screen.queryByRole("menuitem", { name: "Archive" })).not.toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "View" })).toBeInTheDocument();
+  });
+
+  it("deletes only after confirmation", async () => {
+    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(false);
+    mockedApi.organisations.mockResolvedValue(
+      paginated([organisation({ id: 1, name: "Empty Club", can_delete: true, classification: "official" })]),
+    );
+    renderWithAuth(<Organisations />);
+    await screen.findByRole("link", { name: "Empty Club" });
+
+    await userEvent.click(screen.getByRole("button", { name: "Actions for Empty Club" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
+
+    expect(confirmSpy).toHaveBeenCalled();
+    expect(mockedApi.deleteOrganisation).not.toHaveBeenCalled();
+    confirmSpy.mockRestore();
+  });
+
+  it("shows a distinct message when a search has no results", async () => {
+    mockedApi.organisations.mockResolvedValue(paginated([organisation()]));
+    renderWithAuth(<Organisations />);
+    await screen.findByRole("link", { name: "FIVB" });
+
+    await userEvent.type(screen.getByLabelText("Search organisations"), "zzzz");
+    expect(await screen.findByText("No organisations match your search.")).toBeInTheDocument();
+    expect(screen.queryByText("No organisations yet")).not.toBeInTheDocument();
+  });
+
+  it("moves the keyboard cursor through the tree with arrow keys", async () => {
+    mockedApi.organisations.mockResolvedValue(
+      paginated([
+        organisation({ id: 1, name: "FIVB", classification: "official" }),
+        organisation({
+          id: 2,
+          name: "Volleyball Australia",
+          parent_organisation_id: 1,
+          classification: "official",
+        }),
+      ]),
+    );
+    renderWithAuth(<Organisations />);
+    await screen.findByRole("link", { name: "Volleyball Australia" });
+
+    const tree = screen.getByRole("tree");
+    fireEvent.keyDown(tree, { key: "ArrowDown" });
+    await waitFor(() => expect(tree).toHaveAttribute("aria-activedescendant", "org-row-2"));
   });
 });

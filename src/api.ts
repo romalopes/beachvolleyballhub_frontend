@@ -1336,6 +1336,9 @@ export interface OrganisationMembershipEnded {
   message?: string;
 }
 
+/** The directory bucket an organisation renders in (issue #288). */
+export type OrganisationClassification = "official" | "independent" | "other";
+
 export interface Organisation {
   id: number;
   name: string;
@@ -1366,11 +1369,27 @@ export interface Organisation {
   /** Number of active groups directly belonging to this organisation. */
   group_count: number;
   /**
-   * Locality of the organisation's default location (e.g. "Sydney"). Only
-   * populated by the lightweight tree endpoint (`?tree=1`); the full
-   * `default_location` object is returned by the detail endpoint.
+   * Locality of the organisation's default location (e.g. "Sydney"), returned
+   * top-level by the lightweight tree endpoint (`?tree=1`) so search can match it
+   * directly; the full `default_location` object is returned by the detail
+   * endpoint.
    */
   locality: string | null;
+  /**
+   * Directory bucket (issue #288): "official" renders in the genuine parent-child
+   * tree, "independent" groups under virtual country nodes, "other" lands in the
+   * Other section. Always present on tree rows — the server resolves an
+   * unclassified record to "other" for presentation without writing it back.
+   */
+  classification?: OrganisationClassification;
+  /**
+   * The country the directory groups and displays by, resolved server-side so the
+   * client never re-derives it: explicit represented country first, then the
+   * default location's country for independent organisations. Null when neither
+   * applies — such records stay visible under the unspecified country group
+   * rather than disappearing.
+   */
+  country_code?: string | null;
   /**
    * Whether the signed-in user may change this record. Per organisation, not per
    * role: a curator can edit all of them, a club's owner only their own. The server

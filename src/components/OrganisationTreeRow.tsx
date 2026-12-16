@@ -1,104 +1,30 @@
-import { ChevronRight, MoreHorizontal, Users, Group } from "lucide-react";
+import { ChevronRight, Users, Group } from "lucide-react";
 import { Link } from "react-router-dom";
-import { useState } from "react";
 import type { Organisation } from "../api";
+import OrganisationActionsMenu, { type OrganisationRowAction } from "./OrganisationActionsMenu";
 import OrganisationIdentity from "./OrganisationIdentity";
 
 export interface OrganisationTreeRowProps {
   row: Organisation & {
+    /** Render depth, which shifts by one inside a country group. */
+    depth: number;
     isCollapsed: boolean;
     isMatch: boolean;
     isFocused: boolean;
+    /** DOM id for the tree container's aria-activedescendant. */
+    rowId?: string;
   };
   onToggle: (id: number) => void;
   onSelect: (slug: string) => void;
-}
-
-function ActionsMenu({
-  organisation,
-  onClose,
-}: {
-  organisation: Organisation;
-  onClose: () => void;
-}) {
-  const [isOpen, setIsOpen] = useState(false);
-
-  const handleAction = (action: () => void) => {
-    action();
-    setIsOpen(false);
-    onClose();
-  };
-
-  return (
-    <div className="organisation-tree-node__actions" role="menu">
-      <button
-        type="button"
-        className="organisation-tree-node__actions-trigger"
-        aria-label={`Actions for ${organisation.name}`}
-        aria-expanded={isOpen}
-        aria-haspopup="menu"
-        onClick={() => setIsOpen(!isOpen)}
-      >
-        <MoreHorizontal size={16} aria-hidden="true" />
-      </button>
-
-      {isOpen && (
-        <div className="organisation-tree-node__actions-menu" role="menu">
-          <button
-            role="menuitem"
-            className="organisation-tree-node__action-item"
-            onClick={() => handleAction(() => (window.location.href = `/organisations/${organisation.slug}`))}
-          >
-            View
-          </button>
-          {organisation.can_edit && (
-            <>
-              <button
-                role="menuitem"
-                className="organisation-tree-node__action-item"
-                onClick={() => handleAction(() => (window.location.href = `/organisations/${organisation.slug}?edit=1`))}
-              >
-                Edit
-              </button>
-              {organisation.status === "active" && (
-                <button
-                  role="menuitem"
-                  className="organisation-tree-node__action-item organisation-tree-node__action-item--destructive"
-                  onClick={() => handleAction(() => { /* archive action */ })}
-                >
-                  Archive
-                </button>
-              )}
-              {organisation.status === "archived" && (
-                <button
-                  role="menuitem"
-                  className="organisation-tree-node__action-item"
-                  onClick={() => handleAction(() => { /* restore action */ })}
-                >
-                  Restore
-                </button>
-              )}
-            </>
-          )}
-          {organisation.can_delete && (
-            <button
-              role="menuitem"
-              className="organisation-tree-node__action-item organisation-tree-node__action-item--destructive"
-              onClick={() => handleAction(() => { /* delete action */ })}
-            >
-              Delete
-            </button>
-          )}
-        </div>
-      )}
-    </div>
-  );
+  /** The page owns what each action does; the menu only decides what is offered. */
+  onAction: (organisation: Organisation, action: OrganisationRowAction) => void;
 }
 
 export default function OrganisationTreeRow({
   row,
   onToggle,
   onSelect,
+  onAction,
 }: OrganisationTreeRowProps) {
   const organisation = row;
   const isCollapsed = row.isCollapsed;
@@ -106,7 +32,7 @@ export default function OrganisationTreeRow({
   const isFocused = row.isFocused;
   const hasChildren = organisation.child_count > 0;
 
-  const indent = organisation.depth * 24; // 24px per level
+  const indent = row.depth * 24; // 24px per level
 
   const handleToggle = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -129,9 +55,16 @@ export default function OrganisationTreeRow({
 
   return (
     <li
+      id={row.rowId}
+      role="treeitem"
+      aria-level={row.depth + 1}
+      aria-expanded={hasChildren ? !isCollapsed : undefined}
       className={`organisation-tree-node ${isFocused ? "focused" : ""} ${isHighlighted ? "highlighted" : ""} ${organisation.status === "archived" ? "archived" : ""}`}
       style={{ paddingLeft: `${indent}px` }}
       data-organisation-id={organisation.id}
+      data-org-id={organisation.id}
+      data-slug={organisation.slug}
+      data-depth={row.depth}
       onClick={handleRowClick}
     >
       <div className="organisation-tree-node__row">
@@ -196,7 +129,10 @@ export default function OrganisationTreeRow({
           </span>
         )}
 
-        <ActionsMenu organisation={organisation} onClose={() => {}} />
+        <OrganisationActionsMenu
+          organisation={organisation}
+          onAction={(action) => onAction(organisation, action)}
+        />
       </div>
     </li>
   );
