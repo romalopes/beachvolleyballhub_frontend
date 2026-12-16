@@ -265,6 +265,7 @@ export default function TournamentsPage() {
           ) : (
             <MonthAgendaCalendar
               cursor={cursor}
+              onCursorChange={(next) => updateUrl(filters, view, next, range)}
               events={calendarEvents}
               onDaySelect={(dateKey) => updateUrl(filters, view, new Date(dateKey))}
               onViewAll={() => updateUrl(filters, "list")}

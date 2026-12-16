@@ -14,6 +14,8 @@ interface MonthAgendaCalendarProps {
   events: CalendarEventItem[];
   onDaySelect?: (dateKey: string) => void;
   onViewAll?: () => void;
+  /** Fired when the user navigates months via the calendar's own toolbar. */
+  onCursorChange?: (date: Date) => void;
   onRangeChange?: (range: "month" | "week") => void;
   showMyTournaments?: boolean;
   showMyTraining?: boolean;
@@ -32,6 +34,7 @@ export default function MonthAgendaCalendar({
   events: initialEvents,
   onDaySelect,
   onViewAll,
+  onCursorChange,
   onRangeChange: _onRangeChange,
   showMyTournaments = false,
   showMyTraining = false,
@@ -50,6 +53,16 @@ export default function MonthAgendaCalendar({
   const [events, setEvents] = useState<CalendarEventItem[]>(
     initialEvents || [],
   );
+
+  // Keep the internal cursor in sync when the parent supplies a new cursor
+  // prop (e.g. URL-driven navigation). Compared by time value so a parent
+  // re-render with an equivalent date never triggers a state update loop.
+  useEffect(() => {
+    if (initialCursor && initialCursor.getTime() !== cursor.getTime()) {
+      setCursor(initialCursor);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialCursor]);
 
   // Filter events by eventTypeFilter if provided
   const filteredEvents = useMemo(() => {
@@ -185,9 +198,21 @@ export default function MonthAgendaCalendar({
   };
 
   // Navigation handlers
-  const prevMonth = () => setCursor(addMonths(cursor, -1));
-  const nextMonth = () => setCursor(addMonths(cursor, 1));
-  const todayBtn = () => setCursor(new Date());
+  const prevMonth = () => {
+    const next = addMonths(cursor, -1);
+    setCursor(next);
+    onCursorChange?.(next);
+  };
+  const nextMonth = () => {
+    const next = addMonths(cursor, 1);
+    setCursor(next);
+    onCursorChange?.(next);
+  };
+  const todayBtn = () => {
+    const next = new Date();
+    setCursor(next);
+    onCursorChange?.(next);
+  };
 
   return (
     <div className={`month-agenda-calendar ${className}`} aria-label="Month agenda calendar">

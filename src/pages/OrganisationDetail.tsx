@@ -84,6 +84,7 @@ export default function OrganisationDetail() {
   const [editing, setEditing] = useState(false);
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [tournamentsError, setTournamentsError] = useState<string | null>(null);
+  const [cursor, setCursor] = useState<Date>(new Date());
   const [organisationLocations, setOrganisationLocations] = useState<
     OrganisationLocation[]
   >([]);
@@ -149,33 +150,6 @@ export default function OrganisationDetail() {
         : false;
       setIsOrgMember(isMember);
       setError(null);
-
-      // Load this organisation's active tournaments for the current month.
-      try {
-        const now = new Date();
-        const days = monthGridDays(now);
-        const starts_at = toISODate(days[0]);
-        const ends_at = toISODate(addDays(days[days.length - 1], 1));
-        const loaded = await fetchAllTournamentPages(
-          {
-            organisation_id: String(detail.id),
-            publication_state: "active",
-            starts_at,
-            ends_at,
-          },
-          undefined,
-          api.tournaments,
-        );
-        setTournaments(loaded);
-        setTournamentsError(null);
-      } catch (reason) {
-        setTournamentsError(
-          reason instanceof Error
-            ? reason.message
-            : "Failed to load tournaments.",
-        );
-        setTournaments([]);
-      }
     } catch (reason) {
       setError(
         reason instanceof Error
@@ -188,6 +162,42 @@ export default function OrganisationDetail() {
   useEffect(() => {
     Promise.resolve().then(load);
   }, [load]);
+
+  // Fetch this organisation's active tournaments for the displayed month.
+  // Re-runs when the organisation loads/changes or the calendar month changes.
+  const organisationId = organisation?.id;
+  useEffect(() => {
+    if (!organisationId) return;
+    let cancelled = false;
+    const loadTournamentsForMonth = async () => {
+      try {
+        const days = monthGridDays(cursor);
+        const starts_at = toISODate(days[0]);
+        const ends_at = toISODate(addDays(days[days.length - 1], 1));
+        const loaded = await fetchAllTournamentPages(
+          {
+            organisation_id: String(organisationId),
+            publication_state: "active",
+            starts_at,
+            ends_at,
+          },
+          undefined,
+          api.tournaments,
+        );
+        if (!cancelled) setTournaments(loaded);
+        setTournamentsError(null);
+      } catch (reason) {
+        setTournamentsError(
+          reason instanceof Error ? reason.message : "Failed to load tournaments.",
+        );
+        setTournaments([]);
+      }
+    };
+    void loadTournamentsForMonth();
+    return () => {
+      cancelled = true;
+    };
+  }, [cursor, organisationId]);
 
   useEffect(() => {
     if (!organisation || !id) return;
@@ -581,6 +591,8 @@ export default function OrganisationDetail() {
         {!tournamentsError && (
           <MonthAgendaCalendar
             className="month-agenda-calendar--fullwidth"
+            cursor={cursor}
+            onCursorChange={setCursor}
             events={tournamentEvents}
             eventTypeFilter="tournament"
           />
