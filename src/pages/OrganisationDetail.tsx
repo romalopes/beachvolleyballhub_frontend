@@ -76,7 +76,9 @@ export default function OrganisationDetail() {
   const [editing, setEditing] = useState(false);
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [tournamentsError, setTournamentsError] = useState<string | null>(null);
-  const [organisationLocations, setOrganisationLocations] = useState<OrganisationLocation[]>([]);
+  const [organisationLocations, setOrganisationLocations] = useState<
+    OrganisationLocation[]
+  >([]);
   const [isOrgMember, setIsOrgMember] = useState(false);
   const canCreateGroups = Boolean(
     user?.roles?.some(
@@ -92,27 +94,29 @@ export default function OrganisationDetail() {
     if (!id) return;
     try {
       const detail = await api.organisation(id);
-      const [page, groupsRes, locationsRes, membershipsRes] = await Promise.all([
-        api.organisations(undefined, undefined, true),
-        // Groups are a training-management catalogue with their own access
-        // rules; the public detail page omits the section rather than failing
-        // the whole load on a request a visitor may not make.
-        // The management catalogue, not the joinable discovery list: joinable
-        // excludes groups the caller already belongs to, which hid freshly
-        // created groups from their own creator on this page.
-        user
-          ? api.groups({
-              organisation_id: detail.id,
-              status: "active",
-            })
-          : Promise.resolve({ data: [] as GroupRecord[] }),
-        // Load organisation locations for the group creation dropdown
-        api.organisationLocations(detail.id),
-        // Load memberships to check if user is a member
-        user
-          ? api.organisationMembers(detail.id)
-          : Promise.resolve({ data: [] as OrganisationMembership[] }),
-      ]);
+      const [page, groupsRes, locationsRes, membershipsRes] = await Promise.all(
+        [
+          api.organisations(undefined, undefined, true),
+          // Groups are a training-management catalogue with their own access
+          // rules; the public detail page omits the section rather than failing
+          // the whole load on a request a visitor may not make.
+          // The management catalogue, not the joinable discovery list: joinable
+          // excludes groups the caller already belongs to, which hid freshly
+          // created groups from their own creator on this page.
+          user
+            ? api.groups({
+                organisation_id: detail.id,
+                status: "active",
+              })
+            : Promise.resolve({ data: [] as GroupRecord[] }),
+          // Load organisation locations for the group creation dropdown
+          api.organisationLocations(detail.id),
+          // Load memberships to check if user is a member
+          user
+            ? api.organisationMembers(detail.id)
+            : Promise.resolve({ data: [] as OrganisationMembership[] }),
+        ],
+      );
       setOrganisation(detail);
       setOrganisations(page.data);
       setGroups(groupsRes.data);
@@ -465,7 +469,9 @@ export default function OrganisationDetail() {
       </section>
 
       {(groups.length > 0 ||
-        (canCreateGroups && organisation.status === "active" && isOrgMember)) && (
+        (canCreateGroups &&
+          organisation.status === "active" &&
+          isOrgMember)) && (
         <section className="detail-section">
           <div className="organisations-detail-section-head">
             <h2>Groups</h2>
@@ -476,20 +482,22 @@ export default function OrganisationDetail() {
               View all groups
             </Link>
           </div>
-          {canCreateGroups && organisation.status === "active" && isOrgMember && (
-            <GroupCreationCard
-              organisation={organisation}
-              organisationLocations={organisationLocations}
-              onCreated={(created) => {
-                setGroups((current) => [
-                  created,
-                  ...current.filter((group) => group.id !== created.id),
-                ]);
-                setError(null);
-                setNotice(`${created.name} created.`);
-              }}
-            />
-          )}
+          {canCreateGroups &&
+            organisation.status === "active" &&
+            isOrgMember && (
+              <GroupCreationCard
+                organisation={organisation}
+                organisationLocations={organisationLocations}
+                onCreated={(created) => {
+                  setGroups((current) => [
+                    created,
+                    ...current.filter((group) => group.id !== created.id),
+                  ]);
+                  setError(null);
+                  setNotice(`${created.name} created.`);
+                }}
+              />
+            )}
           {groups.length > 0 ? (
             <ul className="organisations-roster-list organisation-groups-list">
               {groups.map((group) => (
@@ -575,14 +583,18 @@ function GroupCreationCard({
   const [description, setDescription] = useState("");
   const [visibility, setVisibility] = useState<GroupVisibility>("shared");
   const [requiresApproval, setRequiresApproval] = useState(false);
-  const [defaultLocationId, setDefaultLocationId] = useState<number | null>(null);
+  const [defaultLocationId, setDefaultLocationId] = useState<number | null>(
+    null,
+  );
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // Location search state (for when org has no locations attached)
   const [locationQuery, setLocationQuery] = useState("");
   const [locationResults, setLocationResults] = useState<Location[]>([]);
   const [loadingLocations, setLoadingLocations] = useState(false);
-  const [selectedLocation, setSelectedLocation] = useState<Location | null>(null);
+  const [selectedLocation, setSelectedLocation] = useState<Location | null>(
+    null,
+  );
 
   // Filter to only active, verified locations (selectable for group creation)
   const selectableLocations = organisationLocations.filter(
@@ -689,9 +701,7 @@ function GroupCreationCard({
       />
       <span className="session-option-body">
         <span className="session-option-name">{loc.name}</span>
-        <span className="session-option-meta">
-          {locationLabel(loc)}
-        </span>
+        <span className="session-option-meta">{locationLabel(loc)}</span>
       </span>
     </label>
   ));
@@ -763,7 +773,9 @@ function GroupCreationCard({
               id="organisation-group-location"
               value={defaultLocationId ?? ""}
               onChange={(event) =>
-                setDefaultLocationId(event.target.value ? Number(event.target.value) : null)
+                setDefaultLocationId(
+                  event.target.value ? Number(event.target.value) : null,
+                )
               }
               disabled={busy}
               required
@@ -771,7 +783,8 @@ function GroupCreationCard({
               <option value="">— Select location —</option>
               {selectableLocations.map((loc) => (
                 <option key={loc.id} value={loc.id}>
-                  {locationLabel(loc)}{loc.default ? " (default)" : ""}
+                  {locationLabel(loc)}
+                  {loc.default ? " (default)" : ""}
                 </option>
               ))}
             </select>
@@ -779,12 +792,18 @@ function GroupCreationCard({
         ) : (
           // No attached locations - show search input
           <div className="form-row">
-            <label htmlFor="organisation-group-location-search">Location *</label>
+            <label htmlFor="organisation-group-location-search">
+              Location *
+            </label>
             <input
               id="organisation-group-location-search"
               type="search"
               placeholder="Search verified locations"
-              value={selectedLocation ? locationLabel(selectedLocation) : locationQuery}
+              value={
+                selectedLocation
+                  ? locationLabel(selectedLocation)
+                  : locationQuery
+              }
               onChange={(event) => {
                 const nextQuery = event.target.value;
                 setLocationQuery(nextQuery);
@@ -823,7 +842,8 @@ function GroupCreationCard({
               </div>
             )}
             <p className="field-hint" id="organisation-group-location-hint">
-              Search the venue catalogue. Only verified locations can be selected.
+              Search the venue catalogue. Only verified locations can be
+              selected.
             </p>
           </div>
         )}

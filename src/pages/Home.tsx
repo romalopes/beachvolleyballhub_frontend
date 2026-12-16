@@ -699,9 +699,6 @@ export default function Home() {
     <div className="page">
       <section className="home-hero">
         <h1>BEACH VOLLEYBALL HUB</h1>
-        <p className="home-hero-tagline">
-          Organise the skills. Understand the game. Train with purpose.
-        </p>
       </section>
       <section className="home-location">
         <div className="home-location-content">
@@ -731,7 +728,7 @@ export default function Home() {
             }
             locationName={weatherLocationName}
           />
-          {effectiveCoordinates && (
+          {/* {effectiveCoordinates && (
             <>
               <PlacesToPlay
                 latitude={effectiveCoordinates.lat}
@@ -742,11 +739,29 @@ export default function Home() {
                 longitude={effectiveCoordinates.lon}
               />
             </>
-          )}
-          <AnalysisCard />
+          )} */}
+          {/* <AnalysisCard /> */}
         </div>
       </section>
-
+      {/* <section>
+        {effectiveCoordinates && (
+          <PlacesToPlay
+            latitude={effectiveCoordinates.lat}
+            longitude={effectiveCoordinates.lon}
+          />
+        )}
+      </section> */}
+      <section>
+        {effectiveCoordinates && (
+          <NearbyLocations
+            latitude={effectiveCoordinates.lat}
+            longitude={effectiveCoordinates.lon}
+          />
+        )}
+      </section>
+      <section>
+        <AnalysisCard />
+      </section>
       {/* People & Connections Social Section */}
       <section className="home-social" aria-labelledby="social-heading">
         <h2 id="social-heading" className="home-social__title">

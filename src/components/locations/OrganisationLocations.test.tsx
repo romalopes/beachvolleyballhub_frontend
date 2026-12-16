@@ -104,10 +104,12 @@ it("lists the venues attached to the organisation", async () => {
     });
 
     render(
-      <OrganisationLocations
+      <MemoryRouter>
+        <OrganisationLocations
         organisation={organisation()}
         onOrganisationUpdated={vi.fn()}
-      />,
+        />
+      </MemoryRouter>
     );
 
     expect(await screen.findByText("Default venue")).toBeInTheDocument();
@@ -117,10 +119,12 @@ it("lists the venues attached to the organisation", async () => {
     mockedApi.locations.mockResolvedValue(paginated([venue()]));
 
     render(
-      <OrganisationLocations
+      <MemoryRouter>
+        <OrganisationLocations
         organisation={organisation()}
         onOrganisationUpdated={vi.fn()}
-      />,
+        />
+      </MemoryRouter>
     );
 
     // Type in the search box to trigger the search
@@ -138,10 +142,12 @@ it("lists the venues attached to the organisation", async () => {
 
   it("offers only verified, active venues as candidates", async () => {
     render(
-      <OrganisationLocations
+      <MemoryRouter>
+        <OrganisationLocations
         organisation={organisation()}
         onOrganisationUpdated={vi.fn()}
-      />,
+        />
+      </MemoryRouter>
     );
 
     // Type in the search box to trigger the search
@@ -167,10 +173,12 @@ it("lists the venues attached to the organisation", async () => {
     const onOrganisationUpdated = vi.fn();
 
     render(
-      <OrganisationLocations
+      <MemoryRouter>
+        <OrganisationLocations
         organisation={organisation()}
         onOrganisationUpdated={onOrganisationUpdated}
-      />,
+        />
+      </MemoryRouter>
     );
 
     await userEvent.click(
@@ -191,10 +199,12 @@ it("lists the venues attached to the organisation", async () => {
     });
 
     render(
-      <OrganisationLocations
+      <MemoryRouter>
+        <OrganisationLocations
         organisation={organisation()}
         onOrganisationUpdated={vi.fn()}
-      />,
+        />
+      </MemoryRouter>
     );
 
     await userEvent.click(await screen.findByRole("button", { name: "Remove" }));
@@ -210,10 +220,12 @@ it("lists the venues attached to the organisation", async () => {
     });
 
     render(
-      <OrganisationLocations
+      <MemoryRouter>
+        <OrganisationLocations
         organisation={organisation()}
         onOrganisationUpdated={vi.fn()}
-      />,
+        />
+      </MemoryRouter>
     );
 
     const remove = await screen.findByRole("button", { name: "Remove" });
@@ -226,10 +238,12 @@ it("lists the venues attached to the organisation", async () => {
     });
 
     render(
-      <OrganisationLocations
+      <MemoryRouter>
+        <OrganisationLocations
         organisation={organisation({ can_edit: false })}
         onOrganisationUpdated={vi.fn()}
-      />,
+        />
+      </MemoryRouter>
     );
 
     expect(await screen.findByText("Coogee Beach")).toBeInTheDocument();
@@ -246,10 +260,12 @@ it("lists the venues attached to the organisation", async () => {
     );
 
     render(
-      <OrganisationLocations
+      <MemoryRouter>
+        <OrganisationLocations
         organisation={organisation()}
         onOrganisationUpdated={vi.fn()}
-      />,
+        />
+      </MemoryRouter>
     );
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
