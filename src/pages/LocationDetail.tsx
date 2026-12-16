@@ -8,6 +8,7 @@ import {
   ShieldCheck,
   AlertCircle,
   Archive,
+  Building2,
 } from "lucide-react";
 import LocationMap from "../components/locations/LocationMap";
 import LibraryHero from "../components/LibraryHero";
@@ -238,6 +239,42 @@ export default function LocationDetail() {
           )}
         </div>
       </section>
+
+      {(location.organisations?.length ?? 0) > 0 && (
+        <section className="detail-section">
+          <h3>Organisations</h3>
+          <ul className="location-organisations" aria-label="Organisations at this location">
+            {location.organisations!.map((org) => (
+              <li key={org.id} className="location-organisation-row">
+                <span className="location-organisation-identity" aria-hidden="true">
+                  {org.acronym || <Building2 size={14} />}
+                </span>
+                <Link
+                  to={`/organisations/${org.slug}`}
+                  className="location-organisation-name"
+                >
+                  {org.name}
+                </Link>
+                <span className="location-organisation-type">
+                  {org.organisation_type.replace(/_/g, " ")}
+                </span>
+                {org.status === "archived" && (
+                  <span className="location-organisation-status">Archived</span>
+                )}
+              </li>
+            ))}
+          </ul>
+          {(location.default_organisations?.length ?? 0) > 0 && (
+            <p className="location-organisation-note">
+              {location.default_organisations!.length === 1
+                ? `${location.default_organisations![0].name} uses this as its default venue.`
+                : location.default_organisations!
+                    .map((org) => org.name)
+                    .join(", ") + " use this as their default venue."}
+            </p>
+          )}
+        </section>
+      )}
 
       {(location.map_url ||
         (location.latitude !== null && location.longitude !== null)) && (

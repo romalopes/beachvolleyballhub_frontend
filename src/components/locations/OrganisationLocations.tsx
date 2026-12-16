@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { MapPin, Star } from "lucide-react";
+import { Link } from "react-router-dom";
 import {
   api,
   type Location,
@@ -189,7 +190,9 @@ return (
             <li key={row.association_id} className="organisations-roster-row">
               <span className="organisations-roster-name">
                 <MapPin size={14} aria-hidden="true" />
-                {row.name}
+                <Link to={`/locations/${row.slug}`} className="organisations-roster-name-link">
+                  {row.name}
+                </Link>
                 {row.default && (
                   <span className="organisations-roster-tag">Default venue</span>
                 )}

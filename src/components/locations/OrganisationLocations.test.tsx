@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   api,
@@ -85,10 +86,12 @@ it("lists the venues attached to the organisation", async () => {
     });
 
     render(
-      <OrganisationLocations
-        organisation={organisation()}
-        onOrganisationUpdated={vi.fn()}
-      />,
+      <MemoryRouter>
+        <OrganisationLocations
+          organisation={organisation()}
+          onOrganisationUpdated={vi.fn()}
+        />
+      </MemoryRouter>
     );
 
     expect(await screen.findByText("Coogee Beach")).toBeInTheDocument();

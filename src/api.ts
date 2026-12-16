@@ -826,6 +826,10 @@ export interface Location {
   coordinate_source: string | null;
   map_url: string | null;
   courts?: Court[];
+  /** Organisations linked to this location via organisation_locations. */
+  organisations?: OrganisationSummary[];
+  /** Organisations that have this location as their default. */
+  default_organisations?: OrganisationSummary[];
   proposed_by_account_id?: number | null;
   verified_by_account_id?: number | null;
   verified_at?: string | null;
@@ -1256,6 +1260,16 @@ export type OrganisationType =
   | "school"
   | "association"
   | "other";
+
+/** Lightweight organisation summary for embedding in other payloads. */
+export interface OrganisationSummary {
+  id: number;
+  name: string;
+  slug: string;
+  acronym: string | null;
+  organisation_type: OrganisationType;
+  status: 'active' | 'archived';
+}
 
 /**
  * One person's membership of one organisation.
