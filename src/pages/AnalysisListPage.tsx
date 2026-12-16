@@ -51,12 +51,13 @@ function AnalysisSearch({ query, onSearch }: { query: string; onSearch: (value: 
 
 export default function AnalysisListPage() {
   const { user } = useAuth();
+  const isAuthenticated = !!user;
   const [searchParams, setSearchParams] = useSearchParams();
   const [analyses, setAnalyses] = useState<AnalysisSummary[]>([]);
   const [organisations, setOrganisations] = useState<Organisation[]>([]);
   const [groups, setGroups] = useState<GroupRecord[]>([]);
   const [meta, setMeta] = useState<{ page: number; per_page: number; total_count: number } | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const statusFilter = useMemo(() => {
@@ -87,6 +88,7 @@ export default function AnalysisListPage() {
   }, [searchParams, setSearchParams]);
 
   const load = useCallback(() => {
+    if (!isAuthenticated) return;
     setLoading(true);
     setError(null);
     api.analyses({
@@ -102,7 +104,7 @@ export default function AnalysisListPage() {
     }).catch((reason: unknown) => {
       setError(reason instanceof Error ? reason.message : "Failed to load analyses.");
     }).finally(() => setLoading(false));
-  }, [groupId, organisationId, page, query, statusFilter]);
+  }, [groupId, organisationId, page, query, statusFilter, isAuthenticated]);
 
   useEffect(() => {
     let cancelled = false;
@@ -121,7 +123,11 @@ export default function AnalysisListPage() {
 
   // This effect intentionally starts a remote-data request whenever URL filters change.
   // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(load, [load]);
+  useEffect(() => {
+    if (isAuthenticated) {
+      load();
+    }
+  }, [load, isAuthenticated]);
 
   const clearFilters = () => {
     setSearchParams(new URLSearchParams());

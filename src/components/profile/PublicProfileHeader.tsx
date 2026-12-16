@@ -5,6 +5,7 @@ import type { PublicProfileData, RelationshipState } from "../../api";
 import { AuthorizedImage } from "./AuthorizedImage";
 import { SocialActions } from "./SocialActions";
 import { api } from "../../api";
+import { useAuth } from "../../auth/AuthContext";
 
 const ROLE_LABELS = {
   origin: "From",
@@ -19,16 +20,21 @@ export function PublicProfileHeader({
   profile: PublicProfileData;
   isOwner: boolean;
 }) {
+  const { user } = useAuth();
+  const isAuthenticated = !!user;
+  
   const [relationship, setRelationship] = useState<RelationshipState | null>(
     profile.viewer_relationship ?? null,
   );
-  const [loading, setLoading] = useState(!profile.viewer_relationship);
+  const [loading, setLoading] = useState(
+    !profile.viewer_relationship && isAuthenticated,
+  );
   const [loadError, setLoadError] = useState(false);
 
   // Fetch relationship state if not already loaded. The same loader is reused
   // for the retry button shown after a failed fetch.
   const load = useCallback(() => {
-    if (profile.viewer_relationship || !profile.account_id) return;
+    if (profile.viewer_relationship || !profile.account_id || !isAuthenticated) return;
 
     let cancelled = false;
     setLoading(true);
@@ -47,9 +53,13 @@ export function PublicProfileHeader({
     return () => {
       cancelled = true;
     };
-  }, [profile.account_id, profile.viewer_relationship]);
+  }, [profile.account_id, profile.viewer_relationship, isAuthenticated]);
 
-  useEffect(() => load(), [load]);
+  useEffect(() => {
+    if (isAuthenticated) {
+      load();
+    }
+  }, [load, isAuthenticated]);
 
   return (
     <header className="public-profile-header">
