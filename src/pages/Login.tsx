@@ -1,5 +1,10 @@
 import { useState, type FormEvent } from "react";
-import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { api } from "../api";
 import {
@@ -8,7 +13,10 @@ import {
   safeInternalReturnPath,
 } from "../auth/invitationReturnPath";
 import TurnstileWidget from "../components/TurnstileWidget";
-import { turnstileEnabled, TURNSTILE_LOGIN_ACTION } from "../services/turnstile";
+import {
+  turnstileEnabled,
+  TURNSTILE_LOGIN_ACTION,
+} from "../services/turnstile";
 
 export default function Login() {
   const { login } = useAuth();

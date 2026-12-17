@@ -716,7 +716,19 @@ export default function Home() {
             mapLongitude={showingSearchedLocation ? null : venue.lon}
             mapQuery={searchedLocation ?? detectedLocationQuery}
           />
-          <AnalysisCard />
+          <WeatherWidget
+            weather={weather}
+            loading={weatherLoading}
+            error={weatherError}
+            findingLocation={searchCoordsPending}
+            searchError={
+              searchCoordsError && searchedLocation !== null
+                ? searchCoordsError
+                : null
+            }
+            locationName={weatherLocationName}
+          />
+
           {/* {effectiveCoordinates && (
             <>
               <PlacesToPlay
@@ -731,20 +743,6 @@ export default function Home() {
           )} */}
           {/* <AnalysisCard /> */}
         </div>
-      </section>
-      <section>
-        <WeatherWidget
-          weather={weather}
-          loading={weatherLoading}
-          error={weatherError}
-          findingLocation={searchCoordsPending}
-          searchError={
-            searchCoordsError && searchedLocation !== null
-              ? searchCoordsError
-              : null
-          }
-          locationName={weatherLocationName}
-        />
       </section>
       <section>
         <AnalysisCard />
