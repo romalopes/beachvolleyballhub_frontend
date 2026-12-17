@@ -6,24 +6,26 @@ import Tag from '../components/Tag';
 import { isPrivateSession, statusLabel } from '../utils/training';
 import MonthAgendaCalendar from '../components/calendar/MonthAgendaCalendar';
 import { useCalendarEvents } from '../hooks/useTournaments';
-import { toISODate } from '../utils/calendar';
+import { addDays, monthGridDays, toISODate } from '../utils/calendar';
 import LibraryHero from '../components/LibraryHero';
 import EmptyState from '../components/EmptyState';
 import type { TrainingSession } from '../api';
 
 export default function Schedule() {
   const [mine, setMine] = useState(false);
+  const [cursor, setCursor] = useState(() => new Date());
   const { user } = useAuth();
   const navigate = useNavigate();
 
-  // Calendar range filters
-  const rangeFilters = useMemo(
-    () => ({
-      starts_at: toISODate(new Date()),
-      ends_at: toISODate(new Date(Date.now() + 90 * 24 * 60 * 60 * 1000)), // 90 days ahead
-    }),
-    [],
-  );
+  // Calendar range filters cover the full grid of the displayed month so
+  // navigating months in the calendar refetches the events for that month.
+  const rangeFilters = useMemo(() => {
+    const days = monthGridDays(cursor);
+    return {
+      starts_at: toISODate(days[0]),
+      ends_at: toISODate(addDays(days[days.length - 1], 1)),
+    };
+  }, [cursor]);
 
   // Use unified calendar events hook with personal filter
   const { calendarEvents: allCalendarEvents, loading } = useCalendarEvents(mine ? "my" : "all", rangeFilters);
@@ -74,7 +76,8 @@ export default function Schedule() {
 
       <div className="schedule-unified-view">
         <MonthAgendaCalendar
-          cursor={new Date()}
+          cursor={cursor}
+          onCursorChange={setCursor}
           events={allCalendarEvents || []}
           onDaySelect={() => {}}
           onViewAll={() => {}}

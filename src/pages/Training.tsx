@@ -318,6 +318,7 @@ export default function Training() {
             <MonthAgendaCalendar
               cursor={cursor}
               events={allCalendarEvents ?? []}
+              onCursorChange={(next) => updateParams({ cursor: toISODate(next) })}
               onDaySelect={(dateKey) => updateParams({ cursor: dateKey })}
               onViewAll={() => updateParams({ view: "list" })}
               selectedDateKey={undefined}

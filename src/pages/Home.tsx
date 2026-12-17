@@ -716,18 +716,7 @@ export default function Home() {
             mapLongitude={showingSearchedLocation ? null : venue.lon}
             mapQuery={searchedLocation ?? detectedLocationQuery}
           />
-          <WeatherWidget
-            weather={weather}
-            loading={weatherLoading}
-            error={weatherError}
-            findingLocation={searchCoordsPending}
-            searchError={
-              searchCoordsError && searchedLocation !== null
-                ? searchCoordsError
-                : null
-            }
-            locationName={weatherLocationName}
-          />
+          <AnalysisCard />
           {/* {effectiveCoordinates && (
             <>
               <PlacesToPlay
@@ -742,6 +731,20 @@ export default function Home() {
           )} */}
           {/* <AnalysisCard /> */}
         </div>
+      </section>
+      <section>
+        <WeatherWidget
+          weather={weather}
+          loading={weatherLoading}
+          error={weatherError}
+          findingLocation={searchCoordsPending}
+          searchError={
+            searchCoordsError && searchedLocation !== null
+              ? searchCoordsError
+              : null
+          }
+          locationName={weatherLocationName}
+        />
       </section>
       <section>
         <AnalysisCard />
@@ -926,6 +929,7 @@ export default function Home() {
         <MonthAgendaCalendar
           className="month-agenda-calendar--fullwidth"
           cursor={agendaCursor}
+          onCursorChange={setAgendaCursor}
           events={
             [
               ...trainingSessions.map(adaptTrainingSession),
