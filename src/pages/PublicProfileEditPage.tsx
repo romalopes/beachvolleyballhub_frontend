@@ -330,6 +330,7 @@ export default function PublicProfileEditPage() {
                                 [platform]: handle,
                               }));
                               setForm((prev) => ({
+                                ...prev,
                                 social_links: {
                                   ...prev.social_links,
                                   [platform]: formatUrl(handle, platform),
@@ -343,6 +344,7 @@ export default function PublicProfileEditPage() {
                                 [platform]: handle,
                               }));
                               setForm((prev) => ({
+                                ...prev,
                                 social_links: {
                                   ...prev.social_links,
                                   ...(handle ? { [platform]: formatUrl(handle, platform) } : {}),
