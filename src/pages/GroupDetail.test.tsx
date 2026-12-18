@@ -35,7 +35,7 @@ const ana: GroupMember = {
   person_id: null,
   name: "Anderson Yahoo",
   player_profile_id: 14,
-  level: null,
+  self_reported_level: null,
   preferred_position: null,
   email: null,
   role: "owner",

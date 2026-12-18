@@ -16,6 +16,11 @@ import {
   type PaginationMeta,
 } from "../api";
 import { useAuth } from "../auth/AuthContext";
+import {
+  PLAYER_POSITIONS,
+  PLAYER_FUNCTIONS,
+  SELF_REPORTED_LEVELS,
+} from "../constants/player";
 import EmptyState from "../components/EmptyState";
 import LibraryHero from "../components/LibraryHero";
 import MembershipSections from "../components/MembershipSections";
@@ -143,7 +148,10 @@ export default function IdentityPage() {
     const email = formData.get("email")?.toString().trim() ?? "";
     const preferredPosition =
       formData.get("preferred_position")?.toString() ?? "";
-    const level = formData.get("level")?.toString() ?? "";
+    const preferredFunction =
+      formData.get("preferred_function")?.toString() ?? "";
+    const selfReportedLevel =
+      formData.get("self_reported_level")?.toString() ?? "";
 
     if (!displayName) {
       setCreatePlayerError("Display name is required");
@@ -157,7 +165,8 @@ export default function IdentityPage() {
           display_name: displayName,
           email: email || null,
           preferred_position: preferredPosition || null,
-          level: level || null,
+          preferred_function: preferredFunction || null,
+          self_reported_level: selfReportedLevel || null,
           link_to_account: true,
         },
       });
@@ -693,10 +702,11 @@ export default function IdentityPage() {
                           </>
                         )}
                       </>
-                    ) : profile.level ? (
+                    ) : profile.self_reported_level ? (
                       <>
                         {" "}
-                        · Proclaimed level: <strong>{profile.level}</strong>
+                        · Self-reported level:{" "}
+                        <strong>{profile.self_reported_level}</strong>
                       </>
                     ) : (
                       ""
@@ -1508,25 +1518,42 @@ export default function IdentityPage() {
                     name="preferred_position"
                     disabled={createPlayerLoading}
                   >
-                    <option value="">Select position</option>
-                    <option value="setter">Setter</option>
-                    <option value="blocker">Blocker</option>
-                    <option value="defender">Defender</option>
-                    <option value="universal">Universal</option>
+                    <option value="">Select side</option>
+                    {PLAYER_POSITIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
                   </select>
                 </div>
                 <div className="auth-field">
-                  <label htmlFor="level">Level</label>
+                  <label htmlFor="preferred_function">Preferred function</label>
                   <select
-                    id="level"
-                    name="level"
+                    id="preferred_function"
+                    name="preferred_function"
+                    disabled={createPlayerLoading}
+                  >
+                    <option value="">Select function</option>
+                    {PLAYER_FUNCTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="auth-field">
+                  <label htmlFor="self_reported_level">Self-reported level</label>
+                  <select
+                    id="self_reported_level"
+                    name="self_reported_level"
                     disabled={createPlayerLoading}
                   >
                     <option value="">Select level</option>
-                    <option value="beginner">Beginner</option>
-                    <option value="intermediate">Intermediate</option>
-                    <option value="advanced">Advanced</option>
-                    <option value="professional">Professional</option>
+                    {SELF_REPORTED_LEVELS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
                   </select>
                 </div>
                 <div

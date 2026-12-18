@@ -94,7 +94,7 @@ const player = (overrides: Partial<Player> = {}): Player => ({
   id: 12,
   person_id: 120,
   preferred_position: "setter",
-  level: "beginner",
+  self_reported_level: "beginner",
   status: "active",
   visibility: "shared",
   created_by: { id: 2, name: "Coach" },

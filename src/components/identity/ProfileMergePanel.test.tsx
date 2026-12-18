@@ -12,7 +12,7 @@ vi.mock("../../api", async (importOriginal) => {
 
 const mockedApi = vi.mocked(api, true);
 const candidate: Player = {
-  id: 21, person_id: null, preferred_position: null, level: null, status: "active",
+  id: 21, person_id: null, preferred_position: null, self_reported_level: null, status: "active",
   visibility: "shared", created_by: null, created_at: "2026-10-01", updated_at: "2026-10-01",
   full_name: "Alex Keep", display_name: "Alex Keep", account_status: "profile_only", person: null,
 };

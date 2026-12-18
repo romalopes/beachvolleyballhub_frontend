@@ -1,5 +1,9 @@
 import { ExternalLink } from "lucide-react";
 import type { PublicProfileData } from "../../api";
+import {
+  PLAYER_POSITION_LABELS,
+  PLAYER_FUNCTION_LABELS,
+} from "../../constants/player";
 import EmptyState from "../EmptyState";
 
 const ROLE_LABELS = {
@@ -124,14 +128,26 @@ export function ProfileAbout({
                     <p className="public-profile-role-name">{p.display_name}</p>
                     {p.preferred_position && (
                       <>
-                        <dt>Preferred position</dt>
-                        <dd>{p.preferred_position}</dd>
+                        <dt>Preferred side</dt>
+                        <dd>
+                          {PLAYER_POSITION_LABELS[p.preferred_position] ??
+                            p.preferred_position}
+                        </dd>
                       </>
                     )}
-                    {p.level && (
+                    {p.preferred_function && (
                       <>
-                        <dt>Level</dt>
-                        <dd>{p.level}</dd>
+                        <dt>Preferred function</dt>
+                        <dd>
+                          {PLAYER_FUNCTION_LABELS[p.preferred_function] ??
+                            p.preferred_function}
+                        </dd>
+                      </>
+                    )}
+                    {p.self_reported_level && (
+                      <>
+                        <dt>Self-reported level</dt>
+                        <dd>{p.self_reported_level}</dd>
                       </>
                     )}
                     {p.official_skill_level && (

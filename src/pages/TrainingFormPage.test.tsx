@@ -522,7 +522,7 @@ describe("TrainingFormPage — new training", () => {
           id: 12,
           person_id: 120,
           preferred_position: "setter",
-          level: "intermediate",
+          self_reported_level: "intermediate",
           status: "active",
           visibility: "shared",
           created_by: null,

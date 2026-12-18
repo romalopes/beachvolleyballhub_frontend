@@ -18,7 +18,8 @@ interface LoadedProfile {
     display_name: string;
     email?: string | null;
     preferred_position?: string | null;
-    level?: string | null;
+    preferred_function?: string | null;
+    self_reported_level?: string | null;
     coaching_level?: string | null;
     qualifications?: string | null;
     visibility: "shared" | "private";
@@ -53,7 +54,8 @@ export default function ProfileEditPage({ kind }: Props) {
             display_name: ("display_name" in record ? record.display_name : null) || name,
             email: record.email,
             preferred_position: "preferred_position" in record ? record.preferred_position : null,
-            level: "level" in record ? record.level : null,
+            preferred_function: "preferred_function" in record ? record.preferred_function : null,
+            self_reported_level: "self_reported_level" in record ? record.self_reported_level : null,
             coaching_level: "coaching_level" in record ? record.coaching_level : null,
             qualifications: "qualifications" in record ? record.qualifications : null,
             visibility: record.visibility,

@@ -276,7 +276,7 @@ export default function TrainingFormPage() {
               person_id: member.person_id ?? member.id,
               player_profile_id: member.player_profile_id,
               name: member.name,
-              level: member.level,
+              self_reported_level: member.self_reported_level,
               preferred_position: member.preferred_position,
               email: member.email,
               role: member.role,

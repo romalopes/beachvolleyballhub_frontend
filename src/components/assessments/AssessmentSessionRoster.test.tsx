@@ -12,7 +12,7 @@ const player = (id: number, name: string): Player =>
     person_id: id + 100,
     full_name: name,
     preferred_position: null,
-    level: null,
+    self_reported_level: null,
     status: "active",
     visibility: "shared",
     created_by: null,

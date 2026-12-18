@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { UserPlus } from "lucide-react";
 import { api, type Group as GroupRecord, type Organisation, type ProfileVisibility } from "../../api";
+import { PLAYER_POSITIONS, PLAYER_FUNCTIONS, SELF_REPORTED_LEVELS } from "../../constants/player";
 
 export type ProfileKind = "player" | "coach";
 
@@ -9,7 +10,8 @@ export interface ProfileFormValues {
     display_name: string;
     email?: string | null;
     preferred_position?: string | null;
-    level?: string | null;
+    preferred_function?: string | null;
+    self_reported_level?: string | null;
     coaching_level?: string | null;
     qualifications?: string | null;
     visibility: ProfileVisibility;
@@ -24,7 +26,8 @@ export interface ProfileInitialValues {
   display_name?: string | null;
   email?: string | null;
   preferred_position?: string | null;
-  level?: string | null;
+  preferred_function?: string | null;
+  self_reported_level?: string | null;
   coaching_level?: string | null;
   qualifications?: string | null;
   visibility?: ProfileVisibility | null;
@@ -62,7 +65,8 @@ export default function ProfileDetailsForm({
   const [displayName, setDisplayName] = useState(blank(initialValues?.display_name));
   const [email, setEmail] = useState(blank(initialValues?.email));
   const [position, setPosition] = useState(blank(initialValues?.preferred_position));
-  const [level, setLevel] = useState(blank(initialValues?.level));
+  const [preferredFunction, setPreferredFunction] = useState(blank(initialValues?.preferred_function));
+  const [selfReportedLevel, setSelfReportedLevel] = useState(blank(initialValues?.self_reported_level));
   const [coachingLevel, setCoachingLevel] = useState(blank(initialValues?.coaching_level));
   const [qualifications, setQualifications] = useState(blank(initialValues?.qualifications));
   const [visibility, setVisibility] = useState<ProfileVisibility>(initialValues?.visibility ?? "shared");
@@ -116,7 +120,7 @@ export default function ProfileDetailsForm({
     setLocalErrors([]);
     onSubmit({
       profile: kind === "player"
-        ? { display_name: displayName.trim(), email: email.trim() || null, preferred_position: position.trim() || null, level: level.trim() || null, visibility }
+        ? { display_name: displayName.trim(), email: email.trim() || null, preferred_position: position.trim() || null, preferred_function: preferredFunction.trim() || null, self_reported_level: selfReportedLevel.trim() || null, visibility }
         : { display_name: displayName.trim(), email: email.trim() || null, coaching_level: coachingLevel.trim() || null, qualifications: qualifications.trim() || null, visibility },
       organisation_id: showMembership ? organisationId : null,
       group_id: showMembership ? groupId : null,
@@ -134,8 +138,24 @@ export default function ProfileDetailsForm({
     <fieldset className="person-profile-fields">
       <legend>{kind === "player" ? "Player profile" : "Coach profile"}</legend>
       {kind === "player" ? <>
-        <label>Preferred position<input type="text" value={position} placeholder="e.g. blocker" onChange={(event) => setPosition(event.target.value)} /></label>
-        <label>Level<input type="text" value={level} placeholder="e.g. intermediate" onChange={(event) => setLevel(event.target.value)} /></label>
+        <label>Preferred position (side)
+          <select value={position} onChange={(event) => setPosition(event.target.value)}>
+            <option value="">Select side</option>
+            {PLAYER_POSITIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+          </select>
+        </label>
+        <label>Preferred function
+          <select value={preferredFunction} onChange={(event) => setPreferredFunction(event.target.value)}>
+            <option value="">Select function</option>
+            {PLAYER_FUNCTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+          </select>
+        </label>
+        <label>Self-reported level
+          <select value={selfReportedLevel} onChange={(event) => setSelfReportedLevel(event.target.value)}>
+            <option value="">Select level</option>
+            {SELF_REPORTED_LEVELS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+          </select>
+        </label>
       </> : <>
         <label>Coaching level<input type="text" value={coachingLevel} placeholder="e.g. state" onChange={(event) => setCoachingLevel(event.target.value)} /></label>
         <label>Qualifications<input type="text" value={qualifications} placeholder="e.g. Level 1" onChange={(event) => setQualifications(event.target.value)} /></label>

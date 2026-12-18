@@ -13,7 +13,7 @@ vi.mock("../api", async (importOriginal) => {
 
 const mockedApi = vi.mocked(api, true);
 const user = { id: 7, name: "Alex Player", email_address: "alex@example.com", roles: ["player"], account_id: 9,
-  player_profiles: [{ id: 12, display_name: "Alex Player", preferred_position: null, level: "advanced", status: "active" as const, visibility: "shared" as const }],
+  player_profiles: [{ id: 12, display_name: "Alex Player", preferred_position: null, self_reported_level: "advanced", status: "active" as const, visibility: "shared" as const }],
   coach_profiles: [], organisation_memberships: [], group_memberships: [] };
 const userWithoutProfiles = { ...user, player_profiles: [] };
 const authValue = { user, loading: false, login: vi.fn(), register: vi.fn(), resetPassword: vi.fn(), logout: vi.fn(), impersonation: { active: false, realAdmin: null }, startImpersonating: vi.fn(), stopImpersonating: vi.fn() } as unknown as AuthContextValue;
@@ -152,7 +152,7 @@ describe("Identity", () => {
           id: 12,
           display_name: "Alex Player",
           preferred_position: null,
-          level: "advanced",
+          self_reported_level: "advanced",
           status: "archived" as const,
           visibility: "shared" as const,
           merged_into_profile_id: 21,
@@ -162,7 +162,7 @@ describe("Identity", () => {
           id: 21,
           display_name: "Alex Canonical",
           preferred_position: null,
-          level: "advanced",
+          self_reported_level: "advanced",
           status: "active" as const,
           visibility: "shared" as const,
         },
@@ -494,7 +494,8 @@ describe("Identity", () => {
       expect(await screen.findByRole("dialog", { name: "Create Player Profile" })).toBeInTheDocument();
       expect(screen.getByLabelText("Display name *")).toBeInTheDocument();
       expect(screen.getByLabelText("Preferred position")).toBeInTheDocument();
-      expect(screen.getByLabelText("Level")).toBeInTheDocument();
+      expect(screen.getByLabelText("Preferred function")).toBeInTheDocument();
+      expect(screen.getByLabelText("Self-reported level")).toBeInTheDocument();
     });
 
     it("closes modal when cancel is clicked", async () => {
@@ -538,7 +539,7 @@ describe("Identity", () => {
     });
 
     it("creates player profile successfully and shows notice", async () => {
-      const newProfile = { id: 99, person_id: null, display_name: "New Player", email: null, preferred_position: "setter", level: "beginner", status: "active" as const, visibility: "shared" as const, created_by: null, created_at: "2026-10-08T00:00:00.000Z", updated_at: "2026-10-08T00:00:00.000Z", person: null, possible_duplicates: [] };
+      const newProfile = { id: 99, person_id: null, display_name: "New Player", email: null, preferred_position: "setter", self_reported_level: "beginner", status: "active" as const, visibility: "shared" as const, created_by: null, created_at: "2026-10-08T00:00:00.000Z", updated_at: "2026-10-08T00:00:00.000Z", person: null, possible_duplicates: [] };
       mockedApi.createPlayer.mockResolvedValue(newProfile);
       mockedApi.playerClaims.mockResolvedValue([]);
       mockedApi.receivedClaimInvitations.mockResolvedValue([]);
@@ -549,8 +550,8 @@ describe("Identity", () => {
       const dialog = await screen.findByRole("dialog", { name: "Create Player Profile" });
 
       await userEvent.type(screen.getByLabelText("Display name *"), "New Player");
-      await userEvent.selectOptions(screen.getByLabelText("Preferred position"), "setter");
-      await userEvent.selectOptions(screen.getByLabelText("Level"), "beginner");
+      await userEvent.selectOptions(screen.getByLabelText("Preferred position"), "left");
+      await userEvent.selectOptions(screen.getByLabelText("Self-reported level"), "B");
       // Click the submit button in the modal (type="submit")
       await userEvent.click(within(dialog).getByRole("button", { name: "Create Player Profile" }));
 
@@ -558,8 +559,9 @@ describe("Identity", () => {
         player_profile: {
           display_name: "New Player",
           email: null,
-          preferred_position: "setter",
-          level: "beginner",
+          preferred_position: "left",
+          preferred_function: null,
+          self_reported_level: "B",
           link_to_account: true,
         },
       }));

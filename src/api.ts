@@ -927,7 +927,8 @@ export interface ParticipantPerson {
 export interface ParticipantPlayerProfile {
   id: number;
   preferred_position: string | null;
-  level: string | null;
+  preferred_function?: string | null;
+  self_reported_level: string | null;
   person?: ParticipantPerson;
 }
 
@@ -1179,7 +1180,8 @@ export interface GroupMember {
    * coach, a parent or a volunteer, and these are legitimately null for them.
    */
   player_profile_id: number | null;
-  level: string | null;
+  self_reported_level: string | null;
+  preferred_function?: string | null;
   preferred_position: string | null;
   email: string | null;
   role: "owner" | "coach" | "member";
@@ -2216,7 +2218,8 @@ export interface Player {
   display_name?: string | null;
   email?: string | null;
   preferred_position: string | null;
-  level: string | null;
+  preferred_function?: string | null;
+  self_reported_level: string | null;
   /**
    * Official skill level inferred from a published assessment source
    * (IDENTITY-270). Distinct from the coach-entered `level`, which is never
@@ -2341,7 +2344,8 @@ export interface PlayerInput {
     display_name?: string;
     email?: string | null;
     preferred_position?: string | null;
-    level?: string | null;
+    preferred_function?: string | null;
+    self_reported_level?: string | null;
     status?: ProfileStatus;
     visibility?: ProfileVisibility;
     /** When true, links the created profile to the current user's account (self-service flow). */
@@ -2549,7 +2553,8 @@ export interface PlayerContext {
   id: number;
   display_name: string | null;
   preferred_position: string | null;
-  level: string | null;
+  preferred_function?: string | null;
+  self_reported_level: string | null;
   status: ProfileStatus;
   visibility: ProfileVisibility;
   is_primary?: boolean;
@@ -6290,7 +6295,8 @@ export interface PublicRoleProfile {
   id: number; slug: string | null; display_name: string; is_primary?: boolean | null;
   // Player-specific fields (present when the role profile is a player)
   preferred_position?: string | null;
-  level?: string | null;
+  preferred_function?: string | null;
+  self_reported_level?: string | null;
   official_skill_level?: string | null;
   official_skill_level_score?: number | null;
   // Coach-specific fields (present when the role profile is a coach)

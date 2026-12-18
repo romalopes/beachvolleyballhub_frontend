@@ -178,7 +178,7 @@ export default function AnalysisParticipantsSection({
                       <strong>{playerName(player)}</strong>
                       <small>
                         {player.preferred_position ||
-                          player.level ||
+                          player.self_reported_level ||
                           "Player profile"}
                       </small>
                     </span>

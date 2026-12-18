@@ -200,7 +200,7 @@ export default function PlayerDetail() {
               )}
             </Tag>
           )}
-          {player.level && <Tag>{player.level}</Tag>}
+          {player.self_reported_level && <Tag>{player.self_reported_level}</Tag>}
           <Tag>
             {player.training_session_count ?? history.length} training
             {(player.training_session_count ?? history.length) === 1 ? "" : "s"}
@@ -417,10 +417,10 @@ export default function PlayerDetail() {
               <div>
                 <h3>Profile Information</h3>
                 <dl className="detail-list">
-                  {player.level && (
+                  {player.self_reported_level && (
                     <>
-                      <dt>Coach-Entered Level</dt>
-                      <dd>{player.level}</dd>
+                      <dt>Self-Reported Level</dt>
+                      <dd>{player.self_reported_level}</dd>
                     </>
                   )}
                   {player.official_skill_level && (

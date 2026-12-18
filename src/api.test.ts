@@ -829,7 +829,7 @@ describe("people, players and coaches", () => {
     });
     await api.updatePlayer(12, {
       person: { first_name: "Pedro", last_name: "Santos", email: null, phone: null },
-      player_profile: { preferred_position: "setter", level: "advanced" },
+      player_profile: { preferred_position: "setter", self_reported_level: "advanced" },
     });
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toBe("/api/v1/players/12");
@@ -837,7 +837,7 @@ describe("people, players and coaches", () => {
     expect(JSON.parse(init.body as string)).toEqual({
       player: {
         person: { first_name: "Pedro", last_name: "Santos", email: null, phone: null },
-        player_profile: { preferred_position: "setter", level: "advanced" },
+        player_profile: { preferred_position: "setter", self_reported_level: "advanced" },
       },
     });
   });

@@ -4,6 +4,10 @@ import type {
   TrainingSessionParticipant,
   TrainingSessionParticipantInput,
 } from "../../api";
+import {
+  PLAYER_POSITION_LABELS,
+  PLAYER_FUNCTION_LABELS,
+} from "../../constants/player";
 import { personName } from "../../utils/training";
 
 /**
@@ -33,14 +37,21 @@ function createParticipantDraft(
   return { status: "invited", ...input, key: nextParticipantKey(), ...display };
 }
 
-/** "Setter · Intermediate" — the player's own summary, when they have one. */
+/** "Left · Defender · AA" — the player's own summary, when they have one. */
 export function playerSubtitle(player: {
   preferred_position?: string | null;
-  level?: string | null;
+  preferred_function?: string | null;
+  self_reported_level?: string | null;
 }): string | null {
-  const parts = [player.preferred_position, player.level].filter(
-    (part): part is string => Boolean(part && part.trim()),
-  );
+  const parts = [
+    player.preferred_position
+      ? PLAYER_POSITION_LABELS[player.preferred_position] ?? player.preferred_position
+      : null,
+    player.preferred_function
+      ? PLAYER_FUNCTION_LABELS[player.preferred_function] ?? player.preferred_function
+      : null,
+    player.self_reported_level,
+  ].filter((part): part is string => Boolean(part && part.trim()));
   return parts.length > 0 ? parts.join(" · ") : null;
 }
 
@@ -149,7 +160,8 @@ export function participantFromGroupMember(
     person_id: number;
     player_profile_id: number | null;
     name: string | null;
-    level: string | null;
+    self_reported_level: string | null;
+    preferred_function?: string | null;
     preferred_position: string | null;
     email: string | null;
     role: string;
@@ -174,8 +186,8 @@ export function participantFromGroupMember(
       {
         name: displayName,
         subtitle:
-          member.level || member.preferred_position
-            ? `${member.preferred_position || ""} ${member.level || ""}`.trim()
+          member.self_reported_level || member.preferred_position
+            ? `${member.preferred_position ? (PLAYER_POSITION_LABELS[member.preferred_position] ?? member.preferred_position) : ""} ${member.self_reported_level || ""}`.trim()
             : `Group member (${member.role})`,
         isNewPerson: false,
       },

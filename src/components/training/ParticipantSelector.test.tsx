@@ -9,7 +9,7 @@ import type { ParticipantDraft } from "./participantDraft";
 const player = (overrides: Partial<Player> & { id: number }): Player => ({
   person_id: overrides.id * 10,
   preferred_position: null,
-  level: null,
+  self_reported_level: null,
   status: "active",
   visibility: "shared",
   created_by: null,
@@ -32,7 +32,7 @@ const players: Player[] = [
     id: 1,
     full_name: "Maria Silva",
     preferred_position: "setter",
-    level: "intermediate",
+    self_reported_level: "intermediate",
     account_status: "connected",
     person: {
       id: 10,

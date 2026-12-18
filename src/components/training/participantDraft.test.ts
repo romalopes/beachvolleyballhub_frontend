@@ -16,7 +16,7 @@ const player = (overrides: Partial<Player> = {}): Player => ({
   id: 9,
   person_id: 20,
   preferred_position: "Setter",
-  level: "Intermediate",
+  self_reported_level: "Intermediate",
   status: "active",
   visibility: "shared",
   created_by: null,
@@ -30,7 +30,7 @@ const player = (overrides: Partial<Player> = {}): Player => ({
 describe("participant drafts", () => {
   it("formats player subtitles and creates existing-player rows", () => {
     expect(playerSubtitle(player())).toBe("Setter · Intermediate");
-    expect(playerSubtitle({ preferred_position: " ", level: null })).toBeNull();
+    expect(playerSubtitle({ preferred_position: " ", self_reported_level: null })).toBeNull();
 
     const draft = participantFromPlayer(player(), "confirmed");
     expect(draft).toMatchObject({
@@ -70,7 +70,7 @@ describe("participant drafts", () => {
         player_profile: {
           id: 9,
           preferred_position: "Blocker",
-          level: null,
+          self_reported_level: null,
           person: { id: 20, first_name: "Jo", last_name: "Ng", email: null, phone: null },
         },
       },
@@ -101,7 +101,7 @@ describe("participant drafts", () => {
       person_id: 20,
       player_profile_id: 9,
       name: " Bea Smith ",
-      level: "Advanced",
+      self_reported_level: "Advanced",
       preferred_position: "Setter",
       email: "bea@example.com",
       role: "member",
@@ -117,7 +117,7 @@ describe("participant drafts", () => {
       person_id: 21,
       player_profile_id: null,
       name: "Ana Maria Diaz",
-      level: null,
+      self_reported_level: null,
       preferred_position: null,
       email: "ana@example.com",
       role: "guest",

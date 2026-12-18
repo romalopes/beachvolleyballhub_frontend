@@ -35,7 +35,7 @@ const roster: TrainingSessionParticipant[] = [
     player_profile: {
       id: 30,
       preferred_position: "blocker",
-      level: "advanced",
+      self_reported_level: "advanced",
       person: {
         id: 300,
         first_name: "Ana",

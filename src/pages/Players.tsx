@@ -334,7 +334,7 @@ export default function Players() {
                 </Link>
               </div>
               <span className="people-meta">
-                {[player.preferred_position, player.level]
+                {[player.preferred_position, player.self_reported_level]
                   .filter(Boolean)
                   .join(" · ") || "No player attributes yet"}
               </span>

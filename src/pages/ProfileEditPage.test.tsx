@@ -14,7 +14,7 @@ vi.mock("../api", async (importOriginal) => {
 const mockedApi = vi.mocked(api, true);
 const coachUser = { id: 2, name: "Coach", email_address: "coach@x.com", roles: ["coach"], account_id: 2 };
 const player = (overrides: Partial<Player> = {}): Player => ({
-  id: 12, person_id: 120, display_name: "Pedro Santos", email: "pedro@example.com", preferred_position: "setter", level: "beginner", status: "active", visibility: "shared",
+  id: 12, person_id: 120, display_name: "Pedro Santos", email: "pedro@example.com", preferred_position: "left", self_reported_level: "B", status: "active", visibility: "shared",
   created_by: { id: 2, name: "Coach" }, created_at: "2026-09-01T00:00:00.000Z", updated_at: "2026-09-01T00:00:00.000Z",
   full_name: "Pedro Santos", account_status: "profile_only", person: null, ...overrides,
 });
@@ -43,21 +43,20 @@ describe("Profile edit page", () => {
     renderEdit();
     expect(await screen.findByLabelText("Display name")).toHaveValue("Pedro Santos");
     expect(screen.getByLabelText("Email")).toHaveValue("pedro@example.com");
-    expect(screen.getByLabelText("Preferred position")).toHaveValue("setter");
-    expect(screen.getByLabelText("Level")).toHaveValue("beginner");
+    expect(screen.getByLabelText("Preferred position (side)")).toHaveValue("left");
+    expect(screen.getByLabelText("Self-reported level")).toHaveValue("B");
     expect(screen.queryByLabelText("First name")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Contact email")).not.toBeInTheDocument();
   });
 
   it("PATCHes profile attributes only", async () => {
-    mockedApi.updatePlayer.mockResolvedValue({ ...player({ level: "advanced" }), possible_duplicates: [] });
+    mockedApi.updatePlayer.mockResolvedValue({ ...player({ self_reported_level: "AA" }), possible_duplicates: [] });
     renderEdit();
-    await screen.findByLabelText("Level");
-    await userEvent.clear(screen.getByLabelText("Level"));
-    await userEvent.type(screen.getByLabelText("Level"), "advanced");
+    await screen.findByLabelText("Self-reported level");
+    await userEvent.selectOptions(screen.getByLabelText("Self-reported level"), "AA");
     await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
     expect(mockedApi.updatePlayer).toHaveBeenCalledWith(12, {
-      player_profile: { display_name: "Pedro Santos", email: "pedro@example.com", preferred_position: "setter", level: "advanced", visibility: "shared" },
+      player_profile: { display_name: "Pedro Santos", email: "pedro@example.com", preferred_position: "left", preferred_function: null, self_reported_level: "AA", visibility: "shared" },
     });
     expect(await screen.findByText("Pedro Santos saved.")).toBeInTheDocument();
   });
