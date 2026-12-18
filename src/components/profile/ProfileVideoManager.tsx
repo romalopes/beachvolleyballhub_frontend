@@ -12,8 +12,8 @@ export function ProfileVideoManager() {
   useEffect(() => { api.myProfileVideos().then((r) => setVideos(r.videos))
     .catch((e: Error) => setError(e.message)).finally(() => setLoading(false)); }, []);
 
-  const create = async (event: React.FormEvent) => {
-    event.preventDefault(); setSaving(true); setError(null);
+  const create = async (event?: React.SyntheticEvent) => {
+    event?.preventDefault(); setSaving(true); setError(null);
     try { const r = await api.createProfileVideo({ video: { source_url: url, title, visibility }, reference: { title } });
       setVideos((old) => [...old, r.video]); setUrl(""); setTitle("");
     } catch (e) { setError(e instanceof Error ? e.message : "Could not add video"); }
@@ -37,14 +37,14 @@ export function ProfileVideoManager() {
   return <section className="profile-media-manager"><h3>Video gallery</h3>
     <p className="form-hint">Uses the existing video catalogue and provider allowlist. Removing a gallery item does not delete the video.</p>
     {error && <p className="auth-flash auth-flash-error">{error}</p>}
-    <form onSubmit={create} className="profile-media-upload">
+    <div className="profile-media-upload">
       <label>Video URL<input type="url" value={url} onChange={(e) => setUrl(e.target.value)} required
         placeholder="https://www.youtube.com/watch?v=…" /></label>
       <label>Title<input value={title} onChange={(e) => setTitle(e.target.value)} /></label>
       <label>Visibility<select value={visibility} onChange={(e) => setVisibility(e.target.value as ProfileVisibility)}>
         <option value="public">Public</option><option value="private">Private</option></select></label>
-      <button className="btn btn-primary" disabled={saving || !url}>{saving ? "Adding…" : "Add video"}</button>
-    </form>
+      <button type="button" className="btn btn-primary" onClick={create} disabled={saving || !url}>{saving ? "Adding…" : "Add video"}</button>
+    </div>
     {loading ? <p>Loading videos…</p> : <ul className="profile-video-owner-list">
       {videos.map((reference) => <li key={reference.id}>
         <div><strong>{reference.title || reference.video.title || "Untitled video"}</strong>

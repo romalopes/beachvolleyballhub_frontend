@@ -6288,6 +6288,14 @@ export type PublicProfileVisibility = "public" | "private";
 export interface TabMeta { key: string; label: string; available: boolean }
 export interface PublicRoleProfile {
   id: number; slug: string | null; display_name: string; is_primary?: boolean | null;
+  // Player-specific fields (present when the role profile is a player)
+  preferred_position?: string | null;
+  level?: string | null;
+  official_skill_level?: string | null;
+  official_skill_level_score?: number | null;
+  // Coach-specific fields (present when the role profile is a coach)
+  coaching_level?: string | null;
+  qualifications?: string | null;
 }
 export interface PublicAccountLocation {
   id: number; role: "origin" | "base" | "current"; visibility: "public";

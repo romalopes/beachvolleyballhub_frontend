@@ -13,8 +13,8 @@ export function ProfilePhotoManager() {
   useEffect(() => { api.myProfilePhotos().then((r) => setPhotos(r.photos))
     .catch((e: Error) => setError(e.message)).finally(() => setLoading(false)); }, []);
 
-  const upload = async (event: React.FormEvent) => {
-    event.preventDefault(); if (!file) return;
+  const upload = async (event?: React.SyntheticEvent) => {
+    event?.preventDefault(); if (!file) return;
     setSaving(true); setError(null);
     try { const r = await api.uploadProfilePhoto(file, { caption: caption || null, visibility });
       setPhotos((old) => [...old, r.photo]); setFile(null); setCaption("");
@@ -42,14 +42,14 @@ export function ProfilePhotoManager() {
   return <section className="profile-media-manager"><h3>Photo gallery</h3>
     <p className="form-hint">JPEG, PNG or WebP, up to 10 MB. New photos default to private. Maximum 30 photos.</p>
     {error && <p className="auth-flash auth-flash-error">{error}</p>}
-    <form onSubmit={upload} className="profile-media-upload">
+    <div className="profile-media-upload">
       <label>Photo<input type="file" accept="image/jpeg,image/png,image/webp" required
         onChange={(e) => setFile(e.target.files?.[0] || null)} /></label>
       <label>Caption<input value={caption} onChange={(e) => setCaption(e.target.value)} maxLength={500} /></label>
       <label>Visibility<select value={visibility} onChange={(e) => setVisibility(e.target.value as ProfileVisibility)}>
         <option value="private">Private</option><option value="public">Public</option></select></label>
-      <button className="btn btn-primary" disabled={saving || !file}>{saving ? "Uploading…" : "Upload photo"}</button>
-    </form>
+      <button type="button" className="btn btn-primary" onClick={upload} disabled={saving || !file}>{saving ? "Uploading…" : "Upload photo"}</button>
+    </div>
     {loading ? <p>Loading photos…</p> : <ul className="profile-photo-owner-list">
       {photos.map((photo, index) => <li key={photo.id}>
         <AuthorizedImage path={photo.image_path} alt={photo.caption || "Profile gallery"} />

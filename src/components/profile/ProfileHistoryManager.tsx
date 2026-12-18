@@ -30,19 +30,30 @@ export function ProfileHistoryManager({ profile }: { profile: PublicProfileData 
   };
   const update = (key: keyof typeof blank, value: string) => setForm((old) => ({ ...old, [key]: value }));
 
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault(); setSaving(true); setError(null);
+  const submit = async (event?: React.SyntheticEvent) => {
+    event?.preventDefault(); setSaving(true); setError(null);
+    if (!form.title.trim()) { setError("A title is required."); setSaving(false); return; }
     const selected = owners.find((item) => item.key === owner);
+    // Fallback: if owner doesn't match any known owner, try to find by player_profile_id/coach_profile_id
+    const fallbackSelected = owners.find(
+      (item) => item.player_profile_id?.toString() === (owner?.replace("player:", "") || "") || 
+      item.coach_profile_id?.toString() === (owner?.replace("coach:", "") || "")
+    );
+    const effectiveSelected = selected || fallbackSelected;
     const body = { ...form, result: form.result || null, starts_on: form.starts_on || null,
       ends_on: form.ends_on || null, notes: form.notes || null,
-      player_profile_id: selected?.player_profile_id || null, coach_profile_id: selected?.coach_profile_id || null };
+      player_profile_id: effectiveSelected?.player_profile_id || null, coach_profile_id: effectiveSelected?.coach_profile_id || null };
     try {
       const response = editing ? await api.updateProfileHistory(editing, body) : await api.createProfileHistory(body);
       setEntries((old) => editing ? old.map((e) => e.id === editing ? response.profile_history_entry : e)
         : [response.profile_history_entry, ...old]);
       reset();
-    } catch (e) { setError(e instanceof Error ? e.message : "Could not save history"); }
-    finally { setSaving(false); }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not save history");
+      // Log the body for debugging
+      console.error("Profile history submit body:", body);
+      console.error("Error:", e);
+    } finally { setSaving(false); }
   };
   const remove = async (id: number) => {
     if (!window.confirm("Delete this self-reported entry?")) return;
@@ -54,7 +65,7 @@ export function ProfileHistoryManager({ profile }: { profile: PublicProfileData 
     <h3>Self-reported sporting history</h3>
     <p className="form-hint">Entries are labelled “Self-reported — not official”. Official BVBH records are read-only.</p>
     {error && <p className="auth-flash auth-flash-error">{error}</p>}
-    <form onSubmit={submit} className="profile-history-form">
+    <div className="profile-history-form">
       <label>Profile<select value={owner} onChange={(e) => setOwner(e.target.value)} required>
         {owners.map((item) => <option key={item.key} value={item.key}>{item.label}</option>)}
       </select></label>
@@ -69,9 +80,9 @@ export function ProfileHistoryManager({ profile }: { profile: PublicProfileData 
         <option value="private">Private</option><option value="public">Public</option>
       </select></label>
       <label className="full-width">Notes<textarea value={form.notes} onChange={(e) => update("notes", e.target.value)} rows={2} /></label>
-      <div className="full-width"><button className="btn btn-primary" disabled={saving || !owner}>{saving ? "Saving…" : editing ? "Update entry" : "Add entry"}</button>
+      <div className="full-width"><button type="button" className="btn btn-primary" onClick={submit} disabled={saving || !owner}>{saving ? "Saving…" : editing ? "Update entry" : "Add entry"}</button>
         {editing && <button type="button" className="btn btn-secondary" onClick={reset}>Cancel</button>}</div>
-    </form>
+    </div>
     {loading ? <p>Loading history…</p> : <ul className="profile-history-owner-list">
       {entries.map((entry) => <li key={entry.id}>
         <div><strong>{entry.title}</strong><span> · {entry.kind.replaceAll("_", " ")} · {entry.visibility}</span>
