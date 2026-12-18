@@ -4,8 +4,20 @@ import EmptyState from "../EmptyState";
 
 const ROLE_LABELS = { origin: "Origin", base: "Home base", current: "Current location" } as const;
 
+const SOCIAL_LABELS: Record<string, string> = {
+  instagram: "Instagram",
+  tiktok: "TikTok",
+  youtube: "YouTube",
+  facebook: "Facebook",
+};
+
 export function ProfileAbout({ profile, locationsOnly = false }: { profile: PublicProfileData; locationsOnly?: boolean }) {
-  const hasDetails = profile.bio || profile.languages || profile.website || profile.years_experience != null;
+  const hasDetails =
+    profile.bio ||
+    profile.languages ||
+    profile.website ||
+    profile.years_experience != null ||
+    (profile.social_links && Object.values(profile.social_links).some(Boolean));
   if (locationsOnly && !profile.locations?.length) {
     return <EmptyState title="No public locations" description="Only locations explicitly marked public appear here." />;
   }
@@ -25,6 +37,27 @@ export function ProfileAbout({ profile, locationsOnly = false }: { profile: Publ
               <><dt>Website</dt><dd><a href={profile.website} target="_blank" rel="noreferrer noopener">
                 {profile.website} <ExternalLink size={14} aria-hidden="true" />
               </a></dd></>
+            )}
+            {profile.social_links && (
+              <>
+                <dt>Social media</dt>
+                <dd>
+                  <ul className="public-profile-socials">
+                    {Object.entries(profile.social_links).map(([platform, url]) => {
+                      if (!url) return null;
+                      const label = SOCIAL_LABELS[platform] || platform;
+                      return (
+                        <li key={platform} className="public-profile-social">
+                          <a href={url} target="_blank" rel="noreferrer noopener" aria-label={label}>
+                            <ExternalLink size={16} aria-hidden="true" />
+                            <span className="social-label">{label}</span>
+                          </a>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </dd>
+              </>
             )}
           </dl>
         </>

@@ -6305,6 +6305,7 @@ export interface PublicProfileData {
   languages?: string | null;
   years_experience?: number | null;
   website?: string | null;
+  social_links?: Record<string, string> | null;
   profile_visibility?: PublicProfileVisibility;
   avatar_url?: string | null;
   cover_image_url?: string | null;
@@ -6474,6 +6475,7 @@ export interface PublicProfileUpdate {
   languages?: string | null;
   years_experience?: number | null;
   website?: string | null;
+  social_links?: Record<string, string> | null;
   section_visibility?: Record<string, PublicProfileVisibility>;
 }
 export interface PortfolioEntry {

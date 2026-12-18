@@ -9,9 +9,12 @@ import { ProfileHistoryManager } from "../components/profile/ProfileHistoryManag
 import { ProfileImageFields } from "../components/profile/ProfileImageFields";
 import { ProfilePhotoManager } from "../components/profile/ProfilePhotoManager";
 import { ProfileVideoManager } from "../components/profile/ProfileVideoManager";
+import LocationsSection from "../components/identity/LocationsSection";
 import "./PublicProfileEditPage.css";
 
 type Visibility = "public" | "private";
+
+const SOCIAL_PLATFORMS = ["instagram", "tiktok", "youtube", "facebook"] as const;
 
 interface PublicProfileForm {
   display_name: string;
@@ -20,6 +23,7 @@ interface PublicProfileForm {
   languages: string;
   years_experience: string;
   website: string;
+  social_links: Record<string, string>;
   profile_visibility: Visibility;
 }
 
@@ -56,8 +60,47 @@ export default function PublicProfileEditPage() {
     languages: "",
     years_experience: "",
     website: "",
+    social_links: {},
     profile_visibility: "private",
   });
+
+  /** Display-only state: just the handle (e.g. "beachvolleyball_sydney"),
+   *  not the full URL. Kept in sync with `form.social_links` which stores
+   *  the full URL sent to the API. */
+  const [socialHandles, setSocialHandles] = useState<Record<string, string>>({});
+
+  /** Base URL per platform. Used to turn a bare handle into a full URL. */
+  const SOCIAL_BASE_URLS: Record<string, string> = {
+    instagram: "https://www.instagram.com/",
+    tiktok: "https://www.tiktok.com/@",
+    youtube: "https://www.youtube.com/@",
+    facebook: "https://www.facebook.com/",
+  };
+
+  /** Strip the platform base URL (or pathname) from a full URL to recover
+   *  the bare handle for display in the input. */
+  function extractHandle(url: string, platform: string): string {
+    if (!url) return "";
+    const base = SOCIAL_BASE_URLS[platform];
+    if (url.startsWith(base)) {
+      return url.slice(base.length).replace(/\/$/, "");
+    }
+    try {
+      const u = new URL(url);
+      return u.pathname.replace(/^\/+/, "").replace(/\/$/, "");
+    } catch {
+      return url;
+    }
+  }
+
+  /** Turn a bare handle into a full platform URL. Already-full URLs pass through. */
+  function formatUrl(handle: string, platform: string): string {
+    if (!handle) return "";
+    if (handle.startsWith("http://") || handle.startsWith("https://")) {
+      return handle;
+    }
+    return SOCIAL_BASE_URLS[platform] + handle.replace(/^@/, "");
+  }
 
   useEffect(() => {
     const cancelled = false;
@@ -76,9 +119,17 @@ export default function PublicProfileEditPage() {
                 ? String(response.profile?.years_experience)
                 : "",
             website: response.profile?.website || "",
+            social_links: response.profile?.social_links || {},
             profile_visibility: (response.profile?.profile_visibility ??
               "private") as Visibility,
           });
+          // Initialize social handles (bare handles) from stored full URLs.
+          const initialHandles: Record<string, string> = {};
+          SOCIAL_PLATFORMS.forEach((platform) => {
+            const url = response.profile?.social_links?.[platform] || "";
+            initialHandles[platform] = extractHandle(url, platform);
+          });
+          setSocialHandles(initialHandles);
         }
       })
       .catch((err: unknown) => {
@@ -116,6 +167,7 @@ export default function PublicProfileEditPage() {
           ? parseInt(form.years_experience, 10)
           : null,
         website: form.website || null,
+        social_links: form.social_links,
       });
       setSuccess("Public profile saved successfully.");
     } catch (err: unknown) {
@@ -253,7 +305,59 @@ export default function PublicProfileEditPage() {
                     placeholder="https://your-website.com"
                   />
                 </div>
+                <div className="auth-field full-width">
+                  <fieldset>
+                    <legend>Social media</legend>
+                    <p className="form-hint">
+                      Add your social profile links. These appear on your public
+                      profile when the Profile or About section is visible.
+                    </p>
+                    <div className="form-grid">
+                      {SOCIAL_PLATFORMS.map((platform) => (
+                        <div key={platform} className="auth-field">
+                          <label htmlFor={`pe_social_${platform}`}>
+                            {platform.charAt(0).toUpperCase() + platform.slice(1)}
+                          </label>
+                          <input
+                            id={`pe_social_${platform}`}
+                            type="text"
+                            maxLength={255}
+                            value={socialHandles[platform] || ""}
+                            onChange={(e) => {
+                              const handle = e.target.value.trim();
+                              setSocialHandles((prev) => ({
+                                ...prev,
+                                [platform]: handle,
+                              }));
+                              setForm((prev) => ({
+                                social_links: {
+                                  ...prev.social_links,
+                                  [platform]: formatUrl(handle, platform),
+                                },
+                              }));
+                            }}
+                            onBlur={(e) => {
+                              const handle = e.target.value.trim();
+                              setSocialHandles((prev) => ({
+                                ...prev,
+                                [platform]: handle,
+                              }));
+                              setForm((prev) => ({
+                                social_links: {
+                                  ...prev.social_links,
+                                  ...(handle ? { [platform]: formatUrl(handle, platform) } : {}),
+                                },
+                              }));
+                            }}
+                            placeholder={`${platform.charAt(0).toUpperCase() + platform.slice(1)} handle`}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </fieldset>
+                </div>
               </div>
+              <LocationsSection />
             </div>
           )}
           {activeTab === "privacy" && (
