@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Activity, ClipboardList, Database, Receipt, ShieldCheck, Tags, Target, Dumbbell, FileText, Shield, PlayCircle, Settings, Mail, Package } from "lucide-react";
+import { Activity, ClipboardList, Database, Receipt, ShieldCheck, Tags, Target, Dumbbell, FileText, Shield, PlayCircle, Settings, Mail, Package, Globe } from "lucide-react";
 import { useAuth } from "../../auth/AuthContext";
 import SettingsLayout from "../../components/settings/SettingsLayout";
 
@@ -51,6 +51,12 @@ const RESOURCES = [
     label: "Video Tags",
     desc: "Manage the tags coaches can attach to videos.",
     icon: Tags,
+  },
+  {
+    to: "/settings/countries",
+    label: "Countries",
+    desc: "Manage the country catalogue for locations and organisations.",
+    icon: Globe,
   },
   {
     to: "/settings/drills",

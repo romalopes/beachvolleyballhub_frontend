@@ -457,6 +457,28 @@ export default function OrganisationDetail() {
                 </dd>
               </>
             )}
+            {organisation.represented_country || organisation.country_code ? (
+              <>
+                <dt>Country</dt>
+                <dd>
+                  {organisation.represented_country ? (
+                    <>
+                      {organisation.represented_country.flag_emoji && (
+                        <span
+                          aria-hidden="true"
+                          className="country-flag"
+                        >
+                          {organisation.represented_country.flag_emoji}
+                        </span>
+                      )}
+                      {organisation.represented_country.name}
+                    </>
+                  ) : (
+                    organisation.country_code
+                  )}
+                </dd>
+              </>
+            ) : null}
             {organisation.parent_organisation && (
               <>
                 <dt>Parent organisation</dt>

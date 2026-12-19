@@ -6147,6 +6147,50 @@ export const api = {
   // ---------- Countries ----------
   getCountries: () =>
     fetchAPI<{ countries: CountryOption[] }>("/countries"),
+
+  // ---------- Admin Countries ----------
+  adminGetCountries: (params?: {
+    q?: string;
+    is_bvb_country?: boolean;
+    has_organisations?: boolean;
+    has_locations?: boolean;
+    sort?: "name" | "code" | "continent";
+    order?: "asc" | "desc";
+    page?: number;
+    per_page?: number;
+  }) => {
+    const qs = new URLSearchParams();
+    if (params?.q) qs.set("q", params.q);
+    if (params?.is_bvb_country) qs.set("is_bvb_country", "true");
+    if (params?.has_organisations) qs.set("has_organisations", "true");
+    if (params?.has_locations) qs.set("has_locations", "true");
+    if (params?.sort) qs.set("sort", params.sort);
+    if (params?.order) qs.set("order", params.order);
+    if (params?.page) qs.set("page", String(params.page));
+    if (params?.per_page) qs.set("per_page", String(params.per_page));
+    const query = qs.toString();
+    return fetchAPI<{
+      countries: CountryOption[];
+      meta: { page: number; per_page: number; total: number; total_pages: number };
+    }>(`/admin/countries${query ? `?${query}` : ""}`);
+  },
+
+  adminCreateCountry: (data: CountryInput) =>
+    postJSON<{ country: CountryOption }>("/admin/countries", { country: data }),
+
+  adminUpdateCountry: (id: number, data: Partial<CountryInput>) =>
+    postJSON<{ country: CountryOption }>(
+      `/admin/countries/${encodeURIComponent(String(id))}`,
+      { country: data },
+      "PATCH",
+    ),
+
+  adminDeleteCountry: (id: number) =>
+    postJSON<void>(
+      `/admin/countries/${encodeURIComponent(String(id))}`,
+      {},
+      "DELETE",
+    ),
   
   createProfileHistory: (body: ProfileHistoryInput) =>
     postJSON<{ profile_history_entry: PortfolioEntry }>(
@@ -6337,6 +6381,23 @@ export interface CountryRef {
   code: string;
   name: string;
   flag_emoji?: string | null;
+  /** Continent name (e.g. "Oceania"). Present on admin list payloads. */
+  continent?: string | null;
+  /** True for beach-volleyball-producing nations. Present on admin list payloads. */
+  is_bvb_country?: boolean;
+  /** Number of organisations representing this country. Present on admin list payloads. */
+  organisation_count?: number;
+  /** Number of locations in this country. Present on admin list payloads. */
+  location_count?: number;
+}
+
+/** Input for creating/updating a country (admin only) */
+export interface CountryInput {
+  name: string;
+  code: string;
+  continent: string;
+  flag_emoji?: string | null;
+  is_bvb_country: boolean;
 }
 
 /** Alias for country select options */

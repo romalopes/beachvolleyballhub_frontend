@@ -85,6 +85,7 @@ import Billing from "./pages/Billing";
 import BillingReturn from "./pages/BillingReturn";
 import OrganisationBilling from "./pages/OrganisationBilling";
 import VideoCategoriesSettings from "./pages/settings/VideoCategories";
+import CountryListSettings from "./pages/settings/CountryList";
 import VideoTagsSettings from "./pages/settings/VideoTags";
 import AnalysisPackagesSettings from "./pages/settings/AnalysisPackages";
 import ContactMessagesSettings from "./pages/settings/ContactMessages";
@@ -810,6 +811,14 @@ export default function App() {
                   element={
                     <AdminRoute>
                       <VideoCategoriesSettings />
+                    </AdminRoute>
+                  }
+                />
+                <Route
+                  path="/settings/countries"
+                  element={
+                    <AdminRoute>
+                      <CountryListSettings />
                     </AdminRoute>
                   }
                 />
