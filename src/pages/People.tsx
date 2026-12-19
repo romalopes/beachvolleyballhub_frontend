@@ -64,20 +64,19 @@ export default function People() {
     if (newPage !== page) setPage(newPage);
   }, [searchParams]);
 
-  // Debounced search effect - only fetch after user stops typing for 300ms
-  // and only if query has at least 2 characters
+  // Debounced fetch - waits 300ms after the user stops typing, then calls the
+  // discovery/search API. A blank (or 1-character) query is the discovery mode:
+  // the backend returns a paginated page of public accounts so the page is
+  // never empty when no search string is entered.
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isInitialMount = useRef(true);
 
   useEffect(() => {
-    // Skip fetch on initial mount - let the initial render use the URL params
+    // On initial mount, use the URL params as-is. Skip the debounce delay but
+    // still fetch so /people loads discovery results (or applies ?q=/?role=/?page=).
     if (isInitialMount.current) {
       isInitialMount.current = false;
-      return;
-    }
-
-    // Only search if query has at least 2 characters
-    if (query.length > 0 && query.length < 2) {
+      fetchPeople(page);
       return;
     }
 
@@ -204,16 +203,10 @@ export default function People() {
               <h2>No people found</h2>
               <p>Try adjusting your search or filters.</p>
             </>
-          ) : query.length > 0 ? (
-            <>
-              <Search size={64} aria-hidden="true" />
-              <h2>Keep typing...</h2>
-              <p>Enter at least 2 characters to search.</p>
-            </>
           ) : (
             <>
               <Users size={64} aria-hidden="true" />
-              <h2>Discover People</h2>
+              <h2>No people to discover yet</h2>
               <p>
                 Search for beach volleyball players and coaches by name or
                 username.
