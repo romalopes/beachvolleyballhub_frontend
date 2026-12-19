@@ -30,6 +30,13 @@ vi.mock("../api", async (importOriginal) => {
       locations: vi.fn(),
       createLocation: vi.fn(),
       verifyLocation: vi.fn(),
+      getCountries: vi.fn().mockResolvedValue({
+        countries: [
+          { id: 2, code: "AU", name: "Australia", flag_emoji: "🇦🇺" },
+          { id: 1, code: "AR", name: "Argentina", flag_emoji: "🇦🇷" },
+          { id: 19, code: "NZ", name: "New Zealand", flag_emoji: "🇳🇿" },
+        ],
+      }),
       addOrganisationMember: vi.fn(),
       updateOrganisationMember: vi.fn(),
       updateOrganisationMembership: vi.fn(),

@@ -24,6 +24,7 @@ import { adaptTournament } from "../utils/calendarEvent";
 import type { CalendarEventItem } from "../utils/calendarEvent";
 import { addDays, monthGridDays, toISODate } from "../utils/calendar";
 import { fetchAllTournamentPages } from "../utils/tournaments";
+import { useCountries } from "../utils/locationOptions";
 
 const ORGANISATION_TYPES: Array<{ value: OrganisationType; label: string }> = [
   { value: "international_federation", label: "International federation" },
@@ -945,11 +946,16 @@ function OrganisationEditForm({
   const [parentId, setParentId] = useState<number | null>(
     organisation.parent_organisation_id,
   );
+  const [representedCountryId, setRepresentedCountryId] = useState<number | null>(
+    organisation.represented_country?.id ?? null,
+  );
   const [requiresApproval, setRequiresApproval] = useState(
     organisation.requires_approval,
   );
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const { countries, countriesLoading } = useCountries();
 
   const candidates = useMemo(
     () => parentCandidates(organisations, organisation.id),
@@ -977,6 +983,7 @@ function OrganisationEditForm({
         description: description.trim() || null,
         website: website.trim() || null,
         parent_organisation_id: parentId,
+        represented_country_id: representedCountryId,
         requires_approval: requiresApproval,
       });
       onSaved(saved);
@@ -1079,6 +1086,36 @@ function OrganisationEditForm({
             </option>
           ))}
         </select>
+      </div>
+      <div className="form-row">
+        <label htmlFor="org-represented-country">Represented country</label>
+        {countriesLoading ? (
+          <select id="org-represented-country" value="" disabled>
+            <option value="">Loading countries…</option>
+          </select>
+        ) : (
+          <select
+            id="org-represented-country"
+            value={representedCountryId ?? ""}
+            onChange={(e) =>
+              setRepresentedCountryId(
+                e.target.value ? Number(e.target.value) : null,
+              )
+            }
+            disabled={busy}
+          >
+            <option value="">— Not specified —</option>
+            {countries.map((option) => (
+              <option key={option.value} value={option.id}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        )}
+        <p className="field-hint">
+          The country this organisation represents. Leave blank for an
+          independent club — it will use its default location's country.
+        </p>
       </div>
       <div className="form-row">
         <label

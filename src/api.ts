@@ -1401,6 +1401,12 @@ export interface Organisation {
    */
   classification?: OrganisationClassification;
   /**
+   * The country the organisation explicitly represents (its own record, not
+   * derived). Null for an independent club, which inherits its default
+   * location's country instead.
+   */
+  represented_country?: CountryRef | null;
+  /**
    * The country the directory groups and displays by, resolved server-side so the
    * client never re-derives it: explicit represented country first, then the
    * default location's country for independent organisations. Null when neither
@@ -1530,6 +1536,12 @@ export interface OrganisationInput {
   website?: string | null;
   organisation_type?: OrganisationType;
   parent_organisation_id?: number | null;
+  /**
+   * The country this organisation represents (issue #288). A federation root
+   * represents its own country; an independent club inherits its default
+   * location's country and does not need this. Only admins may change it.
+   */
+  represented_country_id?: number | null;
   /**
    * The organisation's default venue. On create, the server atomically attaches
    * this active, verified location before setting it as the default. On update it

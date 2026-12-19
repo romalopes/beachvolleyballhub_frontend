@@ -31,6 +31,7 @@ import OrganisationActionsMenu, {
 import OrganisationIdentity from "../components/OrganisationIdentity";
 import OrganisationTreeRow from "../components/OrganisationTreeRow";
 import { useDebounce } from "../lib/debounce";
+import { useCountries } from "../utils/locationOptions";
 
 const ORGANISATION_TYPES: Array<{ value: OrganisationType; label: string }> = [
   { value: "international_federation", label: "International federation" },
@@ -1142,6 +1143,7 @@ function NewOrganisationForm({
   const [type, setType] = useState<OrganisationType>("club");
   const [description, setDescription] = useState("");
   const [parentId, setParentId] = useState<number | null>(null);
+  const [representedCountryId, setRepresentedCountryId] = useState<number | null>(null);
   const [requiresApproval, setRequiresApproval] = useState(false);
   const [locationQuery, setLocationQuery] = useState("");
   const [locationCandidates, setLocationCandidates] = useState<Location[]>([]);
@@ -1150,6 +1152,8 @@ function NewOrganisationForm({
   const [logo, setLogo] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const { countries, countriesLoading } = useCountries();
 
   const locationQueryActive = locationQuery.trim().length >= 2;
   useEffect(() => {
@@ -1183,6 +1187,7 @@ function NewOrganisationForm({
         organisation_type: type,
         description: description || null,
         parent_organisation_id: parentId,
+        represented_country_id: representedCountryId,
         requires_approval: requiresApproval,
         default_location_id: selectedLocation?.id ?? null,
       });
@@ -1286,6 +1291,36 @@ function NewOrganisationForm({
               </option>
             ))}
           </select>
+        </div>
+        <div className="form-row">
+          <label htmlFor="new-represented-country">Represented country</label>
+          {countriesLoading ? (
+            <select id="new-represented-country" value="" disabled>
+              <option value="">Loading countries…</option>
+            </select>
+          ) : (
+            <select
+              id="new-represented-country"
+              value={representedCountryId ?? ""}
+              onChange={(event) =>
+                setRepresentedCountryId(
+                  event.target.value ? Number(event.target.value) : null,
+                )
+              }
+              disabled={busy}
+            >
+              <option value="">— Not specified —</option>
+              {countries.map((option) => (
+                <option key={option.value} value={option.id}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          )}
+          <p className="field-hint">
+            The country this organisation represents. Leave blank for an
+            independent club — it will use its default location's country.
+          </p>
         </div>
         <div className="form-row">
           <label className="organisations-approval-toggle" htmlFor="new-requires-approval">

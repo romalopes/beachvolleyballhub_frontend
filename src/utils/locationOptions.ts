@@ -5,6 +5,7 @@
  * current locale.
  */
 
+import { useEffect, useState } from "react";
 import { api } from "../api";
 
 export interface SelectOption {
@@ -47,6 +48,42 @@ export async function countryOptions(): Promise<SelectOption[]> {
 /** Synchronous version for immediate rendering (returns empty if not loaded yet). */
 export function countryOptionsSync(): SelectOption[] {
   return cachedCountries ?? [];
+}
+
+/**
+ * React hook: loads the country options once and exposes them plus a lookup by
+ * country id. Shared by the organisation create/edit forms, which both render
+ * the represented-country selector.
+ */
+export function useCountries(): {
+  countries: SelectOption[];
+  countriesLoading: boolean;
+  countryIdFor: (code: string | null | undefined) => number | null;
+} {
+  const [countries, setCountries] = useState<SelectOption[]>([]);
+  const [countriesLoading, setCountriesLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    setCountriesLoading(true);
+    countryOptions().then((opts) => {
+      if (!cancelled) {
+        setCountries(opts);
+        setCountriesLoading(false);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const countryIdFor = (code: string | null | undefined): number | null => {
+    if (!code) return null;
+    const found = countries.find((c) => c.value === code.toUpperCase());
+    return found?.id ?? null;
+  };
+
+  return { countries, countriesLoading, countryIdFor };
 }
 
 /** Fallback for runtimes without Intl.supportedValuesOf (pre-2022 browsers). */
