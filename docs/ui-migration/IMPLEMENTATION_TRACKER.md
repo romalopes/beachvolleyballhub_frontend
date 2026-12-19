@@ -1,0 +1,25 @@
+# IMPLEMENTATION TRACKER — BVBH Ocean Performance UI Migration
+
+| Phase | Status | Dependencies | Key Files | Tests | Acceptance Criteria | Risks |
+|-------|--------|--------------|-----------|-------|---------------------|-------|
+| 0 | Complete | — | `00-baseline.md` | Baseline tests | Baseline report documented; no code changes | Repo inconsistencies identified |
+| 1 | Complete | 0 | `01-route-inventory.md`, `01-component-inventory.md`, `01-css-audit.md`, `01-theme-and-preferences.md`, `01-accessibility-and-test-gaps.md`, `01-migration-risk-register.md` | Pre-existing test suites | All 6 audit docs completed; inconsistencies documented | Pre-existing failures not distinguished |
+| 2 | — | 1 | `02-design-specification.md` | Prototypes under review | Visual spec + prototypes approved by product owner | Design direction needs owner approval |
+| 3 | — | 2 | `03-css-tokens.md` | — | Tokens verified in both themes; build/lint clean | Cascade regression from token consolidation |
+| 4 | — | 3 | `04-theme-resolver.md` | Tests for scenario matrix | All 16 test-matrix scenarios pass; preference persists offline | Automatic location resolution fails |
+| 5 | — | 4 | `05-shared-components.md` | Component tests | All shared components support both themes, keyboard, a11y | Over-generalised components create complex APIs |
+| 6 | — | 5 | `06-shell-navigation.md` | Navigation regression tests | All routes reachable; role visibility preserved; deep links work | Collapsed preference not persisted |
+| 7 | Pending | 6 | `07-home-locations-weather.md` | Feature batches + visual checks | Home, locations, weather, Places to Play migrated + tested | Weather calculations or location privacy not preserved |
+| 8 | Pending | 7 | `08-skills-drills-video-analysis.md` | Feature batches | Skills, drills, video, analysis migrated + tested | Skill levels communicated by colour alone |
+| 9 | Pending | 8 | `09-training-calendars-tournaments.md` | Feature batches | Training, calendars, tournaments migrated + tested | Recurrence/occurrence semantics changed |
+| 10 | Pending | 9 | `10-identity-profiles-orgs-social.md` | Feature batches | Identity, profiles, orgs, social migrated + tested | Private locations leaked in public maps |
+| 11 | Pending | 10 | `11-assessments-rankings.md` | Feature batches | Assessments + rankings migrated + tested | Score grids as high-risk data-entry |
+| 11 | Pending | 11 | `12-hire-billing-admin-auth.md` | Feature batches | Hire Analysis, billing, admin, auth migrated + tested | Unsupported payment gateway implied |
+| 12 | Pending | 11 | `13-responsive-accessibility.md` | A11y tests | All breakpoints; a11y checks pass | Accessibility recline on key screens |
+| 13 | Pending | 12 | `14-pwa-capacitor.md` | PWA/Capacitor tests | PWA install/offline/upgrade; Capacitor native verified | PWA theme colours inconsistent |
+| 14 | Pending | 13 | `15-regression.md` | Full regression suite | Build, tests, visual comparison pass | Migration regressions in critical routes |
+| 15 | Pending | 14 | `16-cleanup-documentation.md` | Cleanup verification | Unused code/tokens removed; docs updated | Over-zealous removal of functional code |
+| 16 | Pending | 15 | `16-cleanup-documentation.md` (final) | Full quality suite | Build, a11y, PWA, Capacitor pass; known issues documented | Scope creep from deferred work |
+
+---
+*Tracker updated at each phase milestone. See individual phase `.md` files for detailed task lists.*
