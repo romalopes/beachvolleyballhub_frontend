@@ -8,7 +8,16 @@ vi.mock("../../api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../api")>();
   return {
     ...actual,
-    api: { ...actual.api, createLocation: vi.fn() },
+    api: {
+      ...actual.api,
+      createLocation: vi.fn(),
+      getCountries: vi.fn().mockResolvedValue({
+        countries: [
+          { id: 1, code: "AU", name: "Australia", flag_emoji: "🇦🇺" },
+          { id: 2, code: "BR", name: "Brazil", flag_emoji: "🇧🇷" },
+        ],
+      }),
+    },
   };
 });
 
@@ -48,7 +57,7 @@ describe("LocationCreateForm", () => {
     render(<LocationForm idPrefix="test" mode="create" onCreated={vi.fn()} />);
     await userEvent.click(screen.getByRole("button", { name: "Propose a new venue" }));
     await userEvent.type(screen.getByLabelText("Name *"), "Coogee Beach");
-    await userEvent.selectOptions(screen.getByLabelText("Country code"), "AU");
+    await userEvent.selectOptions(screen.getByLabelText("Country"), "AU");
     await userEvent.click(screen.getByRole("button", { name: "Create venue proposal" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Country code is the wrong length");
@@ -61,7 +70,7 @@ describe("LocationCreateForm", () => {
     await userEvent.click(screen.getByRole("button", { name: "Propose a new venue" }));
     await userEvent.type(screen.getByLabelText("Name *"), "Coogee Beach");
     await userEvent.type(screen.getByLabelText("City / locality"), "Sydney");
-    await userEvent.selectOptions(screen.getByLabelText("Country code"), "BR");
+    await userEvent.selectOptions(screen.getByLabelText("Country"), "BR");
     await userEvent.click(screen.getByRole("button", { name: "Create venue proposal" }));
 
     await waitFor(() => expect(onCreated).toHaveBeenCalledWith(createdLocation));

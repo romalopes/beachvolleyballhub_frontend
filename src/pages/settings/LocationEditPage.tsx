@@ -108,7 +108,7 @@ export default function LocationEditPage() {
 
   const addressSummary =
     location.formatted_address ||
-    [location.locality, location.administrative_area, location.country_code]
+    [location.locality, location.administrative_area, location.country?.name ?? location.country_code]
       .filter(Boolean)
       .join(", ");
   const hasCoordinates =

@@ -170,7 +170,7 @@ export default function LocationDetail() {
     location.formatted_address,
     location.locality,
     location.administrative_area,
-    location.country_code,
+    location.country?.name ?? location.country_code,
   ]
     .filter(Boolean)
     .join(", ");
@@ -210,9 +210,13 @@ export default function LocationDetail() {
               {location.administrative_area}
             </div>
           )}
-          {location.country_code && (
+          {location.country && (
             <div className="detail-item">
-              <strong>Country code:</strong> {location.country_code}
+              <strong>Country:</strong>{" "}
+              {location.country.flag_emoji && (
+                <span aria-hidden="true">{location.country.flag_emoji} </span>
+              )}
+              {location.country.name}
             </div>
           )}
           {location.timezone && (

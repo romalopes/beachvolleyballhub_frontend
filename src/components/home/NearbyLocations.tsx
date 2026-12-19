@@ -20,7 +20,7 @@ const DEFAULT_LIMIT = 6;
 function locationDescription(location: NearbyLocation): string {
   return (
     location.formatted_address ||
-    [location.locality, location.administrative_area, location.country_code]
+    [location.locality, location.administrative_area, location.country?.name ?? location.country_code]
       .filter(Boolean)
       .join(", ") ||
     location.name

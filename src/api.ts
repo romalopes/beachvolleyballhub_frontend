@@ -817,6 +817,7 @@ export interface Location {
   locality: string | null;
   administrative_area: string | null;
   country_code: string | null;
+  country?: CountryRef | null;
   timezone: string | null;
   latitude: string | number | null;
   longitude: string | number | null;
@@ -884,6 +885,7 @@ export interface LocationInput {
   locality?: string | null;
   administrative_area?: string | null;
   country_code?: string | null;
+  country_id?: number | null;
   timezone?: string | null;
   latitude?: number | null;
   longitude?: number | null;
@@ -1478,6 +1480,7 @@ export interface NearbyOrganisation {
     | "locality"
     | "administrative_area"
     | "country_code"
+    | "country"
     | "latitude"
     | "longitude"
     | "map_url"
@@ -1499,6 +1502,7 @@ export interface NearbyLocation {
   locality: string | null;
   administrative_area: string | null;
   country_code: string | null;
+  country?: CountryRef | null;
   latitude: number | string;
   longitude: number | string;
   distance_km: number;
@@ -6127,6 +6131,11 @@ export const api = {
     postJSON<void>("/me/public_profile/cover_image", {}, "DELETE"),
   myProfileHistory: () =>
     fetchAPI<{ profile_history_entries: PortfolioEntry[] }>("/me/public_profile/history_entries"),
+  
+  // ---------- Countries ----------
+  getCountries: () =>
+    fetchAPI<{ countries: CountryOption[] }>("/countries"),
+  
   createProfileHistory: (body: ProfileHistoryInput) =>
     postJSON<{ profile_history_entry: PortfolioEntry }>(
       "/me/public_profile/history_entries", { profile_history_entry: body },
@@ -6308,14 +6317,26 @@ export interface PublicAccountLocation {
   location: {
     id: number; name: string; slug: string; location_type: string;
     locality: string | null; administrative_area: string | null; country_code: string | null;
+    country?: CountryRef | null;
   };
 }
+export interface CountryRef {
+  id: number;
+  code: string;
+  name: string;
+  flag_emoji?: string | null;
+}
+
+/** Alias for country select options */
+export type CountryOption = CountryRef;
+
 export interface PublicProfileData {
   account_id: number;
   slug?: string | null;
   display_name: string;
   bio?: string | null;
-  nationality?: string | null;
+  // nationality can be a CountryRef object (new format) or string (legacy)
+  nationality?: CountryRef | string | null;
   languages?: string | null;
   years_experience?: number | null;
   website?: string | null;
@@ -6485,7 +6506,9 @@ export interface PublicProfileUpdate {
   profile_visibility?: PublicProfileVisibility;
   display_name?: string | null;
   bio?: string | null;
+  // nationality as string (legacy) or nationality_id as number (new)
   nationality?: string | null;
+  nationality_id?: number | null;
   languages?: string | null;
   years_experience?: number | null;
   website?: string | null;

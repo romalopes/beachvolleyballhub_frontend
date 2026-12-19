@@ -10,6 +10,7 @@ import { ProfileImageFields } from "../components/profile/ProfileImageFields";
 import { ProfilePhotoManager } from "../components/profile/ProfilePhotoManager";
 import { ProfileVideoManager } from "../components/profile/ProfileVideoManager";
 import LocationsSection from "../components/identity/LocationsSection";
+import type { CountryOption } from "../api";
 import "./PublicProfileEditPage.css";
 
 type Visibility = "public" | "private";
@@ -19,7 +20,7 @@ const SOCIAL_PLATFORMS = ["instagram", "tiktok", "youtube", "facebook"] as const
 interface PublicProfileForm {
   display_name: string;
   bio: string;
-  nationality: string;
+  nationality: string; // country code (e.g., "BR")
   languages: string;
   years_experience: string;
   website: string;
@@ -49,6 +50,8 @@ export default function PublicProfileEditPage() {
   const [success, setSuccess] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [activeTab, setActiveTab] = useState<TabKey>("profile");
+  const [countries, setCountries] = useState<CountryOption[]>([]);
+  const [countriesLoading, setCountriesLoading] = useState(true);
 
   const viewSlug =
     (profile as unknown as { slug?: string })?.slug || user?.account_id;
@@ -63,6 +66,30 @@ export default function PublicProfileEditPage() {
     social_links: {},
     profile_visibility: "private",
   });
+
+  // Fetch countries for the nationality dropdown
+  useEffect(() => {
+    let cancelled = false;
+    setCountriesLoading(true);
+    api
+      .getCountries()
+      .then((response) => {
+        if (!cancelled) {
+          setCountries(response.countries || []);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          // Silently fail, countries dropdown will be empty
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setCountriesLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   /** Display-only state: just the handle (e.g. "beachvolleyball_sydney"),
    *  not the full URL. Kept in sync with `form.social_links` which stores
@@ -109,10 +136,12 @@ export default function PublicProfileEditPage() {
       .then((response) => {
         if (!cancelled) {
           setProfile(response.profile as PublicProfileState);
+          const nat = response.profile?.nationality;
+          const nationalityCode = nat && typeof nat === "object" ? nat.code : "";
           setForm({
             display_name: response.profile?.display_name || "",
             bio: response.profile?.bio || "",
-            nationality: response.profile?.nationality || "",
+            nationality: nationalityCode,
             languages: response.profile?.languages || "",
             years_experience:
               response.profile?.years_experience != null
@@ -260,14 +289,30 @@ export default function PublicProfileEditPage() {
                 </div>
                 <div className="auth-field">
                   <label htmlFor="pe_nationality">Nationality</label>
-                  <input
-                    id="pe_nationality"
-                    type="text"
-                    maxLength={100}
-                    value={form.nationality}
-                    onChange={(e) => updateField("nationality", e.target.value)}
-                    placeholder="e.g., Brazil"
-                  />
+                  {countriesLoading ? (
+                    <select
+                      id="pe_nationality"
+                      value={form.nationality}
+                      onChange={(e) => updateField("nationality", e.target.value)}
+                      disabled
+                    >
+                      <option value="">Loading countries…</option>
+                    </select>
+                  ) : (
+                    <select
+                      id="pe_nationality"
+                      value={form.nationality}
+                      onChange={(e) => updateField("nationality", e.target.value)}
+                    >
+                      <option value="">Select nationality</option>
+                      {countries.map((country) => (
+                        <option key={country.code} value={country.code}>
+                          {country.flag_emoji && <span aria-hidden="true">{country.flag_emoji} </span>}
+                          {country.name}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                 </div>
                 <div className="auth-field">
                   <label htmlFor="pe_languages">Languages</label>

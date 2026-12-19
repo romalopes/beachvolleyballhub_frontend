@@ -1211,89 +1211,112 @@ function NewOrganisationForm({
     <form className="organisations-new-form" onSubmit={handleSubmit}>
       <h3>New organisation</h3>
       {error && <p className="form-error" role="alert">{error}</p>}
-      <div className="form-row">
-        <label htmlFor="new-name">Name</label>
-        <input
-          id="new-name"
-          type="text"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          required
-          disabled={busy}
-          autoFocus
-        />
-      </div>
-      <div className="form-row">
-        <label htmlFor="new-slug">Slug (optional)</label>
-        <input
-          id="new-slug"
-          type="text"
-          value={slug}
-          onChange={(event) => setSlug(event.target.value)}
-          disabled={busy}
-          placeholder="generated-from-name"
-        />
-        <p className="field-hint">Used in the organisation URL. Leave blank to generate it from the name.</p>
-      </div>
-      <div className="form-row">
-        <label htmlFor="new-type">Type</label>
-        <select
-          id="new-type"
-          value={type}
-          onChange={(event) => setType(event.target.value as OrganisationType)}
-          disabled={busy}
-        >
-          {ORGANISATION_TYPES.map((t) => (
-            <option key={t.value} value={t.value}>
-              {t.label}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="form-row">
-        <label htmlFor="new-description">Description</label>
-        <textarea
-          id="new-description"
-          value={description}
-          onChange={(event) => setDescription(event.target.value)}
-          rows={3}
-          disabled={busy}
-        />
-      </div>
-      <div className="form-row">
-        <label htmlFor="new-parent">Parent organisation</label>
-        <select
-          id="new-parent"
-          value={parentId ?? ""}
-          onChange={(event) =>
-            setParentId(event.target.value ? Number(event.target.value) : null)
-          }
-          disabled={busy}
-        >
-          <option value="">— No parent (top level) —</option>
-          {candidates.map((candidate) => (
-            <option key={candidate.id} value={candidate.id}>
-              {candidate.name}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="form-row">
-        <label className="organisations-approval-toggle" htmlFor="new-requires-approval">
+
+      {/* Basic Information */}
+      <fieldset className="form-section">
+        <legend>Basic information</legend>
+        <div className="form-row">
+          <label htmlFor="new-name">Name</label>
           <input
-            id="new-requires-approval"
-            type="checkbox"
-            checked={requiresApproval}
-            onChange={(event) => setRequiresApproval(event.target.checked)}
+            id="new-name"
+            type="text"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            required
+            disabled={busy}
+            autoFocus
+          />
+        </div>
+        <div className="form-row">
+          <label htmlFor="new-slug">Slug (optional)</label>
+          <input
+            id="new-slug"
+            type="text"
+            value={slug}
+            onChange={(event) => setSlug(event.target.value)}
+            disabled={busy}
+            placeholder="generated-from-name"
+          />
+          <p className="field-hint">Used in the organisation URL. Leave blank to generate it from the name.</p>
+        </div>
+        <div className="form-row">
+          <label htmlFor="new-type">Type</label>
+          <select
+            id="new-type"
+            value={type}
+            onChange={(event) => setType(event.target.value as OrganisationType)}
+            disabled={busy}
+          >
+            {ORGANISATION_TYPES.map((t) => (
+              <option key={t.value} value={t.value}>
+                {t.label}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="form-row form-row--full">
+          <label htmlFor="new-description">Description</label>
+          <textarea
+            id="new-description"
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+            rows={3}
             disabled={busy}
           />
-          <span>
-            Require approval for new members
-            <small>New membership requests will remain pending until approved.</small>
-          </span>
-        </label>
-      </div>
-      <section className="organisations-new-location" aria-labelledby="new-location-heading">
+        </div>
+      </fieldset>
+
+      {/* Hierarchy & Settings */}
+      <fieldset className="form-section">
+        <legend>Hierarchy & settings</legend>
+        <div className="form-row">
+          <label htmlFor="new-parent">Parent organisation</label>
+          <select
+            id="new-parent"
+            value={parentId ?? ""}
+            onChange={(event) =>
+              setParentId(event.target.value ? Number(event.target.value) : null)
+            }
+            disabled={busy}
+          >
+            <option value="">— No parent (top level) —</option>
+            {candidates.map((candidate) => (
+              <option key={candidate.id} value={candidate.id}>
+                {candidate.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="form-row">
+          <label className="organisations-approval-toggle" htmlFor="new-requires-approval">
+            <input
+              id="new-requires-approval"
+              type="checkbox"
+              checked={requiresApproval}
+              onChange={(event) => setRequiresApproval(event.target.checked)}
+              disabled={busy}
+            />
+            <span>
+              Require approval for new members
+              <small>New membership requests will remain pending until approved.</small>
+            </span>
+          </label>
+        </div>
+        <div className="form-row">
+          <label htmlFor="new-logo">Logo (optional)</label>
+          <input
+            id="new-logo"
+            type="file"
+            accept={LOGO_ACCEPT}
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) setLogo(file);
+            }}
+            disabled={busy}
+          />
+        </div>
+      </fieldset>
+      <section className="organisations-new-location form-section" aria-labelledby="new-location-heading">
         <h4 id="new-location-heading">Default location (optional)</h4>
         <p className="field-hint">
           Search for an active verified venue, or create a new one. The selected venue

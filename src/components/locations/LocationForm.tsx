@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   api,
   ApiValidationError,
@@ -6,7 +6,7 @@ import {
   type LocationInput,
   type LocationType,
 } from "../../api";
-import { countryOptions, timeZoneOptions } from "../../utils/locationOptions";
+import { countryOptions, timeZoneOptions, type SelectOption } from "../../utils/locationOptions";
 
 /**
  * The one venue form behind every surface that proposes or edits a location:
@@ -107,15 +107,42 @@ export default function LocationForm({
   );
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
+  const [countryOpts, setCountryOpts] = useState<SelectOption[]>([]);
+  const [countriesLoading, setCountriesLoading] = useState(true);
+
+  // Load countries from API on mount
+  useEffect(() => {
+    let cancelled = false;
+    setCountriesLoading(true);
+    countryOptions().then((opts) => {
+      if (!cancelled) {
+        setCountryOpts(opts);
+        setCountriesLoading(false);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const set = <K extends keyof LocationInput>(key: K, value: LocationInput[K]) =>
     setInput((current) => ({ ...current, [key]: value }));
+
+  // Helper to get country_id from country_code using loaded options
+  const getCountryId = (code: string | null | undefined): number | null => {
+    if (!code) return null;
+    const found = countryOpts.find((c) => c.value === code.toUpperCase());
+    return found?.id ?? null;
+  };
 
   const submit = async () => {
     if (!input.name.trim()) {
       setErrors(["Name is required"]);
       return;
     }
+
+    const countryCode = input.country_code?.trim().toUpperCase() || null;
+    const countryId = getCountryId(countryCode);
 
     setSaving(true);
     setErrors([]);
@@ -124,7 +151,8 @@ export default function LocationForm({
         const created = await api.createLocation({
           ...input,
           name: input.name.trim(),
-          country_code: input.country_code?.trim().toUpperCase() || null,
+          country_code: countryCode,
+          country_id: countryId,
           organisation_id: organisationId ?? null,
         });
         await onCreated?.(created);
@@ -134,7 +162,8 @@ export default function LocationForm({
         const updated = await api.updateLocation(location.id, {
           ...input,
           name: input.name.trim(),
-          country_code: input.country_code?.trim().toUpperCase() || null,
+          country_code: countryCode,
+          country_id: countryId,
         });
         onUpdated?.(updated);
       }
@@ -232,19 +261,30 @@ export default function LocationForm({
           />
         </div>
         <div className="admin-field">
-          <label htmlFor={`${idPrefix}-location-country`}>Country code</label>
-          <select
-            id={`${idPrefix}-location-country`}
-            value={input.country_code ?? ""}
-            onChange={(event) => set("country_code", event.target.value)}
-          >
-            <option value="">—</option>
-            {countryOptions().map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+          <label htmlFor={`${idPrefix}-location-country`}>Country</label>
+          {countriesLoading ? (
+            <select
+              id={`${idPrefix}-location-country`}
+              value={input.country_code ?? ""}
+              onChange={(event) => set("country_code", event.target.value)}
+              disabled
+            >
+              <option value="">Loading countries…</option>
+            </select>
+          ) : (
+            <select
+              id={`${idPrefix}-location-country`}
+              value={input.country_code ?? ""}
+              onChange={(event) => set("country_code", event.target.value)}
+            >
+              <option value="">—</option>
+              {countryOpts.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
       </div>
       <div className="admin-field">

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { MapPin, RotateCcw, Settings, User } from "lucide-react";
-import type { PublicProfileData, RelationshipState } from "../../api";
+import type { PublicProfileData, RelationshipState, CountryRef } from "../../api";
 import { AuthorizedImage } from "./AuthorizedImage";
 import { SocialActions } from "./SocialActions";
 import { api } from "../../api";
@@ -12,6 +12,19 @@ const ROLE_LABELS = {
   base: "Home base",
   current: "Currently in",
 } as const;
+
+/** Extract display string from nationality (CountryRef object or legacy string) */
+function getNationalityDisplay(nationality: CountryRef | string | null | undefined): string | null {
+  if (!nationality) return null;
+  if (typeof nationality === "string") return nationality;
+  return nationality.name;
+}
+
+/** Extract flag emoji from nationality (CountryRef object) */
+function getNationalityFlag(nationality: CountryRef | string | null | undefined): string | null {
+  if (!nationality || typeof nationality === "string") return null;
+  return nationality.flag_emoji ?? null;
+}
 
 export function PublicProfileHeader({
   profile,
@@ -87,7 +100,14 @@ export function PublicProfileHeader({
               <span className="profile-role-badge">Coach</span>
             )}
           </div>
-          {profile.nationality && <p>{profile.nationality}</p>}
+          {getNationalityDisplay(profile.nationality) && (
+            <p>
+              {getNationalityFlag(profile.nationality) && (
+                <span aria-hidden="true">{getNationalityFlag(profile.nationality)} </span>
+              )}
+              {getNationalityDisplay(profile.nationality)}
+            </p>
+          )}
           {profile.years_experience != null && (
             <p>{profile.years_experience} years of experience</p>
           )}
@@ -127,7 +147,7 @@ export function PublicProfileHeader({
                 {ROLE_LABELS[item.role]}: <strong>{item.location.name}</strong>
               </span>
               <span>
-                {[item.location.locality, item.location.country_code]
+                {[item.location.locality, item.location.country?.name ?? item.location.country_code]
                   .filter(Boolean)
                   .join(", ")}
               </span>

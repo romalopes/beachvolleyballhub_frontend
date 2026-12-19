@@ -21,7 +21,7 @@ function locationDescription(organisation: NearbyOrganisation): string {
   const location = organisation.default_location;
   return (
     location.formatted_address ||
-    [location.locality, location.administrative_area, location.country_code]
+    [location.locality, location.administrative_area, location.country?.name ?? location.country_code]
       .filter(Boolean)
       .join(", ") ||
     location.name

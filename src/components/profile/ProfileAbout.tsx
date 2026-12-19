@@ -207,7 +207,7 @@ export function ProfileAbout({
                   {[
                     item.location.locality,
                     item.location.administrative_area,
-                    item.location.country_code,
+                    item.location.country?.name ?? item.location.country_code,
                   ]
                     .filter(Boolean)
                     .join(", ")}
