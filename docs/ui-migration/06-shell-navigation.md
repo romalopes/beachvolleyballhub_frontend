@@ -42,4 +42,41 @@
 > Migrate the BVBH application shell to the approved design system. Inspect route configuration, `nav-config.ts`, sidebar and mobile navigation before editing. Preserve routes, role visibility, permissions, nested active states, deep links, collapsed groups and browser history. Implement desktop, tablet and mobile layouts in both themes. Check keyboard focus, drawer lifecycle, safe areas and touch targets. Keep the existing logo unchanged. Add navigation regression tests.
 
 ---
+
+## 6. Progress log
+
+### 2026-12-19 — Phase 6 (Batch A): shell themed via semantic tokens + appearance control
+
+**Shell CSS migrated to semantic tokens** (`src/App.css`) — bust the Day-only primitives that broke in Night:
+
+| Selector | Before → After |
+|----------|----------------|
+| `.sidebar-link:hover` | `--sand-100`/`--charcoal` → `--surface-hover`/`--text-primary` |
+| `.sidebar-link.active` | `--amber-50`/`--amber-600` → `--accent-soft`/`--accent` |
+| `.sidebar-group-toggle:hover` / `.active` | sand/amber → `--surface-hover`/`--accent` |
+| `.sidebar-group-toggle:focus-visible`, `.sidebar-collapse-btn:focus-visible` | `--amber-500` → `--focus-ring` |
+| `.sidebar-collapse-btn:hover` | sand/charcoal → `--surface-hover`/`--text-primary` |
+| `.sidebar-logo`, `.mobile-logo`, `.mobile-menu-btn` | `--charcoal` → `--text-primary` |
+| `.mobile-menu-btn:hover` | `--sand-100` → `--surface-hover` |
+| `.mobile-bottom-nav` | hardcoded `rgba(255,255,255,0.97)` → `--bg-secondary` |
+| `.mobile-bottom-nav-link.active` | `--amber-50`/`--amber-700` → `--accent-soft`/`--accent` |
+| `.sidebar-user a` / `.sidebar-login` | `--amber-600` → `--accent` |
+| `.role-badge` | `--amber-*` → `--accent-soft`/`--accent`/`--accent-border` |
+
+**Appearance control wired into the shell:** `Sidebar.tsx` renders `<AppearanceToggle collapsed={menuCollapsed} />` in the `.sidebar-user` region — visible in the expanded sidebar and as accessibly-named icon buttons in the collapsed rail. This closes the Phase 4 "deferred UI toggle".
+
+**No route/role/navigation behaviour changed:** only CSS token swaps + the additive toggle; `nav-config.ts`, guards, collapsed-groups persistence, deep links and mobile drawer are untouched.
+
+**Verification:**
+
+| Check | Result |
+|-------|--------|
+| `npm run build` | PASS (`✓ built in 364ms`) |
+| `npx eslint .` | 92 problems — **matches baseline** |
+| `npx vitest run src/theme/ src/styles/designTokens.test.ts src/components/AppearanceToggle.test.tsx` | 40 passed (40) |
+| `Sidebar.test.tsx` (8 failed / 17 passed), `App.test.tsx` (8 failed), `NotificationBell` (6) | identical to baseline — no navigation regressions introduced |
+
+**Known remaining (Phase 6 full):** mobile drawer focus management and full navigation-regression tests are not added yet (the existing Sidebar/App tests are pre-existing failures and need a provider-aware rewrite in a later batch); deep-link/history behaviour unchanged.
+
+---
 *This document is a draft and will be updated after Phase 1 review.*

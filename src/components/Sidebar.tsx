@@ -22,6 +22,7 @@ import {
 import { useTestAccess } from "../auth/TestAccessContext";
 import NotificationBell from "./NotificationBell";
 import FriendRequestBadge from "./FriendRequestBadge";
+import AppearanceToggle from "./AppearanceToggle";
 
 /**
  * Remembers which groups were folded away. Storage can be unavailable (private
@@ -281,6 +282,7 @@ export default function Sidebar({
         </div>
       )}
       <div className="sidebar-user">
+        <AppearanceToggle collapsed={menuCollapsed} />
         {user ? (
           <>
             <span className="sidebar-user-email" title={user.email_address}>

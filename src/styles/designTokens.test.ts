@@ -89,4 +89,21 @@ describe("Phase 3 — Ocean Performance design tokens", () => {
     expect(rootBlockText).toMatch(/--sidebar-collapsed-width:\s*76px/);
     expect(rootBlockText).toMatch(/--header-height:\s*72px/);
   });
+
+  it("defines accent and interactive-state tokens in both themes", () => {
+    const root = declaredVars(rootBlock(css));
+    const night = declaredVars(nightBlock(css));
+    for (const token of [
+      "--surface-hover",
+      "--accent",
+      "--accent-strong",
+      "--accent-soft",
+      "--accent-border",
+      "--accent-contrast",
+      "--focus-ring",
+    ]) {
+      expect(root).toContain(token);
+      expect(night).toContain(token);
+    }
+  });
 });

@@ -180,6 +180,16 @@
   --bg-secondary: var(--white);
   --bg-tertiary: var(--sand-100);
   --bg-card: var(--sand-50);
+  /* Hover/selected surface for nav items and controls on the chrome. */
+  --surface-hover: var(--sand-100);
+
+  /* Accent (primary action / active nav / focus) */
+  --accent: var(--amber-600);
+  --accent-strong: var(--amber-700);
+  --accent-soft: var(--amber-50);
+  --accent-border: var(--amber-200);
+  --accent-contrast: var(--white);
+  --focus-ring: var(--amber-500);
 
   --radius-sm: 6px;
   --radius-md: 10px;
@@ -206,6 +216,7 @@ html[data-theme="night"] {
   --bg-secondary: var(--ocean-800);
   --bg-tertiary: var(--ocean-700);
   --bg-card: var(--ocean-900);
+  --surface-hover: var(--ocean-700);
 
   --text-primary: var(--ocean-50);
   --text-secondary: var(--slate-400);
@@ -214,6 +225,14 @@ html[data-theme="night"] {
   --border: var(--ocean-500);
   --border-light: var(--ocean-400);
   --border-dark: var(--ocean-600);
+
+  /* Restrained golden/turquoise accent that reads on deep ocean surfaces. */
+  --accent: var(--amber-400);
+  --accent-strong: var(--amber-300);
+  --accent-soft: var(--ocean-800);
+  --accent-border: var(--ocean-500);
+  --accent-contrast: var(--ocean-950);
+  --focus-ring: var(--amber-400);
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }

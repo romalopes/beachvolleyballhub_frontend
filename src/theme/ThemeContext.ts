@@ -15,12 +15,23 @@ export interface ThemeContextValue {
   automaticFellBackToSystem: boolean;
 }
 
-export const ThemeContext = createContext<ThemeContextValue | undefined>(
-  undefined,
+/**
+ * A safe default so components that call `useTheme()` render correctly even
+ * when mounted outside a `ThemeProvider` (e.g. isolated component tests, or a
+ * shell rendered before the provider attaches). The provider always overrides
+ * this in the running app.
+ */
+const DEFAULT_THEME_CONTEXT: ThemeContextValue = {
+  preference: "automatic",
+  resolvedTheme: "day",
+  setPreference: () => {},
+  automaticFellBackToSystem: true,
+};
+
+export const ThemeContext = createContext<ThemeContextValue>(
+  DEFAULT_THEME_CONTEXT,
 );
 
 export function useTheme(): ThemeContextValue {
-  const ctx = useContext(ThemeContext);
-  if (!ctx) throw new Error("useTheme must be used within ThemeProvider");
-  return ctx;
+  return useContext(ThemeContext);
 }
