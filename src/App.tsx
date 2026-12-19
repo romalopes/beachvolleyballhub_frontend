@@ -19,6 +19,7 @@ import NotificationBell from "./components/NotificationBell";
 import OfflineStatus, { InstallPrompt } from "./components/OfflineStatus";
 import MobileBottomNav from "./components/MobileBottomNav";
 import { featureFlags } from "./config/featureFlags";
+import { ThemeProvider } from "./theme/ThemeProvider";
 import NotificationsPage from "./pages/Notifications";
 import WeatherShareReportPage from "./pages/WeatherShareReportPage";
 import AssessmentSessionSharePage from "./pages/AssessmentSessionSharePage";
@@ -336,6 +337,7 @@ function Layout() {
 
 export default function App() {
   return (
+    <ThemeProvider>
     <TestAccessProvider>
       <BrowserRouter>
         <TestAccessGate>
@@ -987,5 +989,6 @@ export default function App() {
         </TestAccessGate>
       </BrowserRouter>
     </TestAccessProvider>
+    </ThemeProvider>
   );
 }

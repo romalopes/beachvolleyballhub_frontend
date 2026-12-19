@@ -13,6 +13,19 @@
   --sand-800: #53544B;
   --sand-900: #41423A;
 
+  /* Ocean / Navy (deep cool) — Night theme primitive scale */
+  --ocean-50: #E0F7FA;
+  --ocean-100: #B2EBF2;
+  --ocean-200: #80DEEA;
+  --ocean-300: #4DD0E1;
+  --ocean-400: #26C6DA;
+  --ocean-500: #00BCD4;
+  --ocean-600: #00ACC1;
+  --ocean-700: #0097A7;
+  --ocean-800: #00838F;
+  --ocean-900: #006064;
+  --ocean-950: #002B36;
+
   /* Charcoal (dark) */
   --charcoal: #1A1A1A;
   --charcoal-light: #2D2D2D;
@@ -166,6 +179,7 @@
   --bg-primary: var(--sand-50);
   --bg-secondary: var(--white);
   --bg-tertiary: var(--sand-100);
+  --bg-card: var(--sand-50);
 
   --radius-sm: 6px;
   --radius-md: 10px;
@@ -181,6 +195,25 @@
   --sidebar-width: 280px;
   --sidebar-collapsed-width: 76px;
   --header-height: 72px;
+}
+
+/* ==========================================================================
+   Night theme — semantic overrides when html[data-theme="night"] is set
+   Applied by the Phase 4 theme resolver. Day theme is the :root default.
+   ========================================================================== */
+html[data-theme="night"] {
+  --bg-primary: var(--ocean-950);
+  --bg-secondary: var(--ocean-800);
+  --bg-tertiary: var(--ocean-700);
+  --bg-card: var(--ocean-900);
+
+  --text-primary: var(--ocean-50);
+  --text-secondary: var(--slate-400);
+  --text-muted: var(--slate-500);
+
+  --border: var(--ocean-500);
+  --border-light: var(--ocean-400);
+  --border-dark: var(--ocean-600);
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }

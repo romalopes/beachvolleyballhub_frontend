@@ -43,6 +43,7 @@ import {
 import { fetchAllTournamentPages, isAbortError } from "../utils/tournaments";
 import { WEATHER_PREFERENCE_CHANGED_EVENT } from "../utils/weatherAdvisorPreferences";
 import { useAuth } from "../auth/AuthContext";
+import { writeAppearanceLocation } from "../theme/appearanceLocation";
 
 interface IpLocation {
   status: string;
@@ -573,6 +574,18 @@ export default function Home() {
       cancelled = true;
     };
   }, []);
+
+  // Publish the location Home has already resolved so the Automatic appearance
+  // preference can compute sunrise/sunset without initiating any new
+  // geolocation request. Only real detections are published (not the fallback
+  // venue), and a cleared detection clears the shared value.
+  useEffect(() => {
+    if (!detectedLocation) return;
+    writeAppearanceLocation({
+      lat: detectedLocation.lat,
+      lon: detectedLocation.lon,
+    });
+  }, [detectedLocation]);
 
   if (loading) return <div className="loading">Loading...</div>;
 

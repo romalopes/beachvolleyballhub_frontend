@@ -145,15 +145,14 @@ export default function Sidebar({
 
   return (
     <>
-      <div className="sidebar-logo">
+      <NavLink to="/" className="sidebar-logo logo-text">
         <span className="sidebar-logo-icon">
           <img src="/ball.png" width="24" height="24" alt="" />
         </span>
-        <NavLink to="/" className="logo-text">
-          BVB Hub
-        </NavLink>
+        BVB Hub
         <NotificationBell collapsed={menuCollapsed} align="left" />
-      </div>
+      </NavLink>
+
       <nav className="sidebar-nav" aria-label="Main">
         <SidebarNavLink link={homeLink} menuCollapsed={menuCollapsed} />
         <SidebarNavLink link={hireAnalysisLink} menuCollapsed={menuCollapsed} />

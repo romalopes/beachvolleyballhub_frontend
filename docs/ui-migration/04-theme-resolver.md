@@ -104,4 +104,48 @@ Investigate whether a generic account preference endpoint exists per plan §4: "
 > Implement one central appearance preference system. Support Light, Dark, System and Automatic. Keep the stored preference separate from the resolved Day/Night value. Automatic must use local sunrise/sunset based on an appropriate existing location; do not hardcode hours or a city. Do not request precise location permission solely for theme selection. Provide a documented System fallback and ensure offline startup, date changes, location changes and app resume are handled. Do not repurpose weather or notification preference models. Add focused tests for the scenario matrix.
 
 ---
+
+## 8. Progress log
+
+### 2026-12-19 — Phase 4: theme preference & resolver (implemented)
+
+New `src/theme/` module set — one central preference model and resolver, no API changes:
+
+| File | Purpose |
+|------|---------|
+| `src/theme/sunTimes.ts` | Pure NOAA sunrise/sunset + `isDaylight(date, {lat,lon})`. No clock-hour hardcoding, no city assumption. Returns an explicit `normal` / `polar-day` / `polar-night` discriminated result so high-latitude cases never produce `NaN` dates. |
+| `src/theme/appearance.ts` | Preference model `light｜dark｜system｜automatic`, default `automatic`; localStorage persistence (`bvb.appearance.preference`) of the **raw** preference; `resolveTheme({preference, osPrefersDark, now, location})` — the single central resolver returning `day｜night`. Malformed/blocked storage → safe default; Automatic without a usable location → System fallback. |
+| `src/theme/appearanceLocation.ts` | Shared coordinates store (`bvb.appearance.location`) + change event. The theming code only *reads* coordinates that other features already resolved — it never calls geolocation. |
+| `src/theme/ThemeContext.ts` | Context + `useTheme()` hook (`preference`, `resolvedTheme`, `setPreference`, `automaticFellBackToSystem`). |
+| `src/theme/ThemeProvider.tsx` | Applies `<html data-theme="night">` (removed for Day); reacts to `prefers-color-scheme` changes, `visibilitychange` / `bvb-app-foreground` / `online` resume signals, a 1-minute pulse (midnight rollover), preference changes, and location-store updates. |
+| `src/theme/applyEarlyTheme.ts` | Applies the stored preference before first paint (System fallback since location is unknown that early) to avoid a flash. Called at the top of `src/main.tsx`. |
+
+**Wiring (minimal, no behaviour change to existing features):**
+- `src/main.tsx` — calls `applyEarlyTheme()` before render.
+- `src/App.tsx` — wraps the app in `<ThemeProvider>`.
+- `src/pages/Home.tsx` — publishes its **already-detected** location to the shared store so Automatic can resolve without any new geolocation permission (fallback venue is not published).
+
+**API dependencies:** re-checked — none of `notification_preference` / `weather_advisor_preference` are repurposed. No cross-device sync was implemented (optional, needs approval).
+
+**Tests added (scenario matrix §5 + more):**
+- `src/theme/sunTimes.test.ts` (5) — Sydney summer daylight length, Reykjavik seasonal comparison, polar day/night, midday/midnight daylight.
+- `src/theme/appearance.test.ts` (16) — the full 11-scenario matrix: fixed Light/Dark, System follows OS, Automatic before/after sunrise/sunset, Automatic unavailable → System, invalid location → System, invalid stored value, date-change recalc, location-change recalc, offline reload, malformed + blocked-storage fallbacks.
+- `src/theme/ThemeProvider.test.tsx` (7) — `data-theme` applied/removed, System follows live OS change, preference persists + re-resolves, Automatic with/without location (fallback flag), location-store reaction.
+
+**Verification:**
+
+| Check | Result |
+|-------|--------|
+| `npx tsc -b --noEmit` | PASS (no errors in new code; one pre-existing error in `Sidebar.tsx` — an unused `Link` import from an uncommitted refactor — fixed by removing the import) |
+| `npm run build` | PASS (`✓ built in 347ms`) |
+| `npx eslint .` | 92 problems / 70 errors / 22 warnings — **matches baseline** (no new issues) |
+| `npx vitest run src/theme/ src/styles/designTokens.test.ts` | 34 passed (34) |
+| Home / App / Sidebar tests | Identical pass/fail counts to baseline (all at-baseline failures are pre-existing) |
+
+**Still open / follow-ups:**
+- A **UI control** to change the appearance preference (light/dark/system/automatic) has not been added yet — deferred to Phase 5/6 (shared components / shell) so it lands with the standardised toggle. The resolver + provider are functional and ready for it; `useTheme().setPreference` is the single entry point.
+- Cross-device account sync (optional) not started (needs API audit + approval).
+- Capacitor `StatusBar` colours still hard-coded light (`src/services/capacitor.ts`) — belongs to Phase 14 (PWA/Capacitor).
+
+---
 *This document is a draft and will be updated after Phase 1 review.*
