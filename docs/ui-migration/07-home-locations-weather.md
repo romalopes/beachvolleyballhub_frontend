@@ -133,5 +133,58 @@
 
 **Known remaining (Phase 7):** Batch 3 (weather widget share/detail modal presentation — mostly already dark-surface) and Batch 4 (Places to Play further states) still pending; visual screenshot comparison deferred to Phase 15.
 
+### 2026-12-19 — Phase 7 (Batch 3): weather share dialog theming
+
+**CSS migrated** (`src/App.css`) — the in-app `WeatherShareDialog` modal now adapts to Night. Colour-only; no share/calculation logic changed.
+
+| Selector | Before → After |
+|----------|----------------|
+| `.weather-share-dialog` | `border: none` → `--border`; added `--bg-secondary` + `--text-primary` |
+| `.weather-share-dialog__header` / `h2` | `--slate-200` / `--slate-800` → `--border` / `--text-primary` |
+| `.weather-share-dialog__close` (+hover) | `--slate-500`/`--slate-100`/`--slate-800` → `--text-secondary`/`--surface-hover`/`--text-primary` |
+| `.weather-share-dialog__retry` (+hover) | `--blue-600`/`--blue-700`/white → `--accent`/`--accent-strong`/`--accent-contrast` |
+| `.weather-share-dialog__card-header` | `--slate-200` → `--border-light` |
+| `.weather-share-dialog__card-brand` | `--blue-600` → `--accent` |
+| `.weather-share-dialog__card-time` | `--slate-500`/`--slate-100` → `--text-secondary`/`--surface-hover` |
+| `.weather-share-dialog__card-location` | `--slate-200`/`--slate-800` → `--border-light`/`--text-primary` |
+| `.weather-share-dialog__card-advisor` | `--slate-200` → `--border-light` |
+| `.weather-share-dialog__card-label` / `__card-value` | `--slate-800`/`--slate-500` → `--text-primary`/`--text-secondary` |
+| `.weather-share-dialog__action-btn` (+hover/+primary) | `--slate-*`/white/`--blue-600` → `--border`/`--bg-secondary`/`--surface-hover`/`--accent*` |
+
+**Deliberately left theme-independent (share graphics):** `.weather-share-dialog__card` preview and `.weather-share-card` (the actual exported WhatsApp image on `WeatherShareReportPage`) keep `background: white` — they are fixed share graphics, not app surfaces, so they must not follow the theme.
+
+**Advisor status colours preserved:** `.weather-share-dialog__card-advisor--excellent/good/fair/poor/unsuitable` keep green/lime/amber/orange/red.
+
+**Verification:**
+
+| Check | Result |
+|-------|--------|
+| `npm run build` | PASS (`✓ built in 376ms`) |
+| `npx eslint .` | 92 problems — **matches baseline** |
+| `npx vitest run src/components/weather src/styles src/theme src/components/AppearanceToggle.test.tsx src/hooks/useDrawerFocus.test.tsx` | 74 passed (74) |
+| Weather tests (incl. share dialog) | 23 passed — **no regression** |
+
+**Known remaining (Phase 7):** Batch 4 (Places to Play / Nearby further states) and a final review; visual screenshot comparison deferred to Phase 15.
+
+### 2026-12-19 — Phase 7 (Batch 4): Places to Play / Nearby finalisation — **Phase 7 COMPLETE**
+
+**Batch 4:** audited and confirmed **all** remaining Day-only primitives were already migrated in Batches 1–3. A grep across every `home` / `weather` / `place` / `nearby` / `location` / `share` selector in `src/App.css` found **zero** remaining decorative `--charcoal` / `--white` / `--amber-*` / `--slate-*` / `--blue-*` / `--teal-*` / `--green-*` / `--red-*` / `--orange-*` / `--lime-*` usages (the only retained primitives are deliberate semantic **status** colours: advisor labels, event badges, tournament markers, share-card advisor states). No further CSS change was required for Batch 4.
+
+**Phase 7 acceptance (visual-only, no business-rule/privacy change):**
+- Home dashboard, agenda, weather cards, Places to Play, Nearby Locations, location panel, weather widget, and the weather share dialog are all on the semantic Day/Night tokens.
+- Weather calculations, user weights, thresholds, labels, location ownership/privacy, map visibility and API contracts are **unchanged**.
+- Forecast modal and the exported share graphic keep their intentional fixed/status surfaces.
+
+**Verification (full Phase 7 suite):**
+
+| Check | Result |
+|-------|--------|
+| `npm run build` | PASS (`✓ built in 389ms`) |
+| `npx eslint .` | 92 problems — **matches baseline** |
+| Phase-7-related tests (home components, weather, styles, theme, toggle, drawer focus) | 13 files passed; 89 tests passed; only `Home.test.tsx` (8) failed — **pre-existing baseline** `useAuth`-provider issue, unrelated |
+| PlacesToPlay / NearbyLocations / Weather component tests | passing — no regression |
+
+**Exit criterion met:** all four Batches complete; no visual screenshot comparison (deferred to Phase 15).
+
 ---
 *This document is a draft and will be updated after Phase 1 review.*

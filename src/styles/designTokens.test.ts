@@ -106,4 +106,20 @@ describe("Phase 3 — Ocean Performance design tokens", () => {
       expect(night).toContain(token);
     }
   });
+
+  it("defines difficulty level tokens in both themes", () => {
+    const root = declaredVars(rootBlock(css));
+    const night = declaredVars(nightBlock(css));
+    for (const token of [
+      "--difficulty-beginner-bg",
+      "--difficulty-beginner-text",
+      "--difficulty-intermediate-bg",
+      "--difficulty-intermediate-text",
+      "--difficulty-advanced-bg",
+      "--difficulty-advanced-text",
+    ]) {
+      expect(root).toContain(token);
+      expect(night).toContain(token);
+    }
+  });
 });

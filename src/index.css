@@ -191,6 +191,15 @@
   --accent-contrast: var(--white);
   --focus-ring: var(--amber-500);
 
+  /* Difficulty levels (used by .difficulty.* badges — text labels are also
+     rendered, so difficulty is never communicated by colour alone) */
+  --difficulty-beginner-bg: var(--teal-50);
+  --difficulty-beginner-text: var(--teal-600);
+  --difficulty-intermediate-bg: var(--amber-50);
+  --difficulty-intermediate-text: var(--amber-600);
+  --difficulty-advanced-bg: var(--charcoal);
+  --difficulty-advanced-text: var(--white);
+
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
@@ -233,6 +242,14 @@ html[data-theme="night"] {
   --accent-border: var(--ocean-500);
   --accent-contrast: var(--ocean-950);
   --focus-ring: var(--amber-400);
+
+  /* Difficulty levels — distinct hues that work on dark surfaces */
+  --difficulty-beginner-bg: var(--teal-900);
+  --difficulty-beginner-text: var(--teal-300);
+  --difficulty-intermediate-bg: var(--amber-900);
+  --difficulty-intermediate-text: var(--amber-300);
+  --difficulty-advanced-bg: var(--ocean-500);
+  --difficulty-advanced-text: var(--white);
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }

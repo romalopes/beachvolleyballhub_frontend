@@ -2208,16 +2208,16 @@
 }
 
 .difficulty.beginner {
-  background: var(--teal-50);
-  color: var(--teal-600);
+  background: var(--difficulty-beginner-bg);
+  color: var(--difficulty-beginner-text);
 }
 .difficulty.intermediate {
-  background: var(--amber-50);
-  color: var(--amber-600);
+  background: var(--difficulty-intermediate-bg);
+  color: var(--difficulty-intermediate-text);
 }
 .difficulty.advanced {
-  background: var(--charcoal);
-  color: var(--white);
+  background: var(--difficulty-advanced-bg);
+  color: var(--difficulty-advanced-text);
 }
 
 /* Tags */
@@ -2463,13 +2463,15 @@
 }
 
 .video-card:hover {
-  border-color: var(--amber-500);
+  border-color: var(--accent);
   box-shadow: var(--shadow-md);
 }
 
 .video-thumbnail {
   aspect-ratio: 16 / 9;
-  background: linear-gradient(135deg, var(--sand-200), var(--sand-300));
+  background: linear-gradient(90deg, var(--bg-tertiary) 25%, var(--border-light) 50%, var(--bg-tertiary) 75%);
+  background-size: 200% 100%;
+  animation: skeleton-loading 1.5s infinite;
   position: relative;
   display: flex;
   align-items: center;
@@ -6253,8 +6255,8 @@
 }
 
 .card-edit-btn:hover {
-  background: var(--amber-100);
-  color: var(--amber-600);
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .skill-card .card-meta,
@@ -7245,7 +7247,7 @@
   aspect-ratio: 16 / 9;
   border-radius: 12px;
   overflow: hidden;
-  background: var(--slate-100, #f1f5f9);
+  background: var(--surface-hover);
 }
 
 .video-fallback img {
@@ -7262,7 +7264,7 @@
   height: 100%;
   min-height: 180px;
   font-size: 2.5rem;
-  color: var(--slate-400, #94a3b8);
+  color: var(--text-secondary);
 }
 
 .video-card-meta {
@@ -7285,8 +7287,8 @@
 .video-provider-badge {
   padding: 0.1rem 0.5rem;
   border-radius: 999px;
-  background: var(--teal-50, #f0fdfa);
-  color: var(--teal-600);
+  background: var(--accent-soft);
+  color: var(--accent);
   font-size: 0.75rem;
   font-weight: 600;
 }
@@ -7535,7 +7537,7 @@
 .video-card-thumb {
   position: relative;
   aspect-ratio: 16 / 9;
-  background: var(--slate-100, #f1f5f9);
+  background: var(--surface-hover);
   overflow: hidden;
 }
 
@@ -7550,7 +7552,7 @@
   align-items: center;
   justify-content: center;
   height: 100%;
-  color: var(--slate-400, #94a3b8);
+  color: var(--text-secondary);
 }
 
 .video-card-provider {
@@ -7587,7 +7589,7 @@
 .video-card-tag {
   padding: 0.05rem 0.5rem;
   border-radius: 999px;
-  background: var(--sand-100, #f5f0e8);
+  background: var(--surface-hover);
   color: var(--sand-800, #57534e);
   font-size: 0.72rem;
   font-weight: 600;
@@ -16691,7 +16693,7 @@
    ========================================================================== */
 
 .weather-share-dialog {
-  border: none;
+  border: 1px solid var(--border);
   border-radius: 16px;
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
   padding: 0;
@@ -16699,6 +16701,8 @@
   width: 90vw;
   max-height: 90vh;
   overflow: hidden;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
   font-family:
     system-ui,
     -apple-system,
@@ -16718,14 +16722,14 @@
   justify-content: space-between;
   align-items: center;
   padding: 20px 24px;
-  border-bottom: 1px solid var(--slate-200);
+  border-bottom: 1px solid var(--border);
 }
 
 .weather-share-dialog__header h2 {
   margin: 0;
   font-size: 18px;
   font-weight: 600;
-  color: var(--slate-800);
+  color: var(--text-primary);
 }
 
 .weather-share-dialog__close {
@@ -16734,15 +16738,15 @@
   cursor: pointer;
   padding: 8px;
   border-radius: 8px;
-  color: var(--slate-500);
+  color: var(--text-secondary);
   transition:
     background 0.2s,
     color 0.2s;
 }
 
 .weather-share-dialog__close:hover {
-  background: var(--slate-100);
-  color: var(--slate-800);
+  background: var(--surface-hover);
+  color: var(--text-primary);
 }
 
 .weather-share-dialog__loading {
@@ -16783,8 +16787,8 @@
 }
 
 .weather-share-dialog__retry {
-  background: var(--blue-600);
-  color: white;
+  background: var(--accent);
+  color: var(--accent-contrast);
   border: none;
   padding: 12px 24px;
   border-radius: 8px;
@@ -16794,7 +16798,7 @@
 }
 
 .weather-share-dialog__retry:hover {
-  background: var(--blue-700);
+  background: var(--accent-strong);
 }
 
 .weather-share-dialog__preview {
@@ -16806,6 +16810,9 @@
   max-height: calc(90vh - 120px);
 }
 
+/* The card preview renders the shareable graphic, which is deliberately a
+   fixed light/white image independent of the app theme (it is what gets
+   exported for WhatsApp etc.), so its surface stays white. */
 .weather-share-dialog__card {
   background: white;
   border-radius: 12px;
@@ -16818,7 +16825,7 @@
   justify-content: space-between;
   align-items: flex-start;
   padding: 16px;
-  border-bottom: 1px solid var(--slate-200);
+  border-bottom: 1px solid var(--border-light);
 }
 
 .weather-share-dialog__card-brand {
@@ -16826,13 +16833,13 @@
   align-items: center;
   gap: 8px;
   font-weight: 600;
-  color: var(--blue-600);
+  color: var(--accent);
 }
 
 .weather-share-dialog__card-time {
   font-size: 13px;
-  color: var(--slate-500);
-  background: var(--slate-100);
+  color: var(--text-secondary);
+  background: var(--surface-hover);
   padding: 4px 10px;
   border-radius: 20px;
 }
@@ -16842,9 +16849,9 @@
   align-items: center;
   gap: 8px;
   padding: 12px 16px;
-  border-bottom: 1px solid var(--slate-200);
+  border-bottom: 1px solid var(--border-light);
   font-weight: 500;
-  color: var(--slate-800);
+  color: var(--text-primary);
 }
 
 .weather-share-dialog__card-image {
@@ -16861,7 +16868,7 @@
 
 .weather-share-dialog__card-advisor {
   padding: 16px;
-  border-left: 4px solid var(--slate-200);
+  border-left: 4px solid var(--border-light);
 }
 
 .weather-share-dialog__card-advisor--excellent {
@@ -16894,12 +16901,12 @@
 .weather-share-dialog__card-label {
   font-size: 16px;
   font-weight: 600;
-  color: var(--slate-800);
+  color: var(--text-primary);
 }
 
 .weather-share-dialog__card-value {
   font-size: 13px;
-  color: var(--slate-500);
+  color: var(--text-secondary);
 }
 
 .weather-share-dialog__card-warnings {
@@ -16927,19 +16934,19 @@
   justify-content: center;
   gap: 8px;
   padding: 12px 16px;
-  border: 1px solid var(--slate-200);
+  border: 1px solid var(--border);
   border-radius: 10px;
-  background: white;
+  background: var(--bg-secondary);
   font-size: 14px;
   font-weight: 500;
-  color: var(--slate-800);
+  color: var(--text-primary);
   cursor: pointer;
   transition: all 0.2s;
 }
 
 .weather-share-dialog__action-btn:hover:not(:disabled) {
-  background: var(--slate-50);
-  border-color: var(--slate-300);
+  background: var(--surface-hover);
+  border-color: var(--border-dark);
 }
 
 .weather-share-dialog__action-btn:disabled {
@@ -16948,9 +16955,9 @@
 }
 
 .weather-share-dialog__action-btn--primary {
-  background: var(--blue-600);
-  border-color: var(--blue-600);
-  color: white;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
   grid-column: span 2;
 }
 
