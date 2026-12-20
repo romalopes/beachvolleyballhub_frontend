@@ -7,7 +7,7 @@ import {
   useNavigate,
   Navigate,
 } from "react-router-dom";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { ChevronsLeft, ChevronsRight, X } from "lucide-react";
 import { AuthProvider } from "./auth/AuthProvider";
 import { useAuth } from "./auth/AuthContext";
@@ -20,6 +20,7 @@ import OfflineStatus, { InstallPrompt } from "./components/OfflineStatus";
 import MobileBottomNav from "./components/MobileBottomNav";
 import { featureFlags } from "./config/featureFlags";
 import { ThemeProvider } from "./theme/ThemeProvider";
+import { useDrawerFocus } from "./hooks/useDrawerFocus";
 import NotificationsPage from "./pages/Notifications";
 import WeatherShareReportPage from "./pages/WeatherShareReportPage";
 import AssessmentSessionSharePage from "./pages/AssessmentSessionSharePage";
@@ -223,6 +224,10 @@ function Layout() {
   const sidebarOpen = nav.open && nav.path === location.pathname;
   const setSidebarOpen = (open: boolean) =>
     setNav({ path: location.pathname, open });
+  // Refs for accessible drawer focus management (Phase 6): focus moves into
+  // the drawer on open, is trapped while open, returns to the trigger on close.
+  const sidebarRef = useDrawerFocus(sidebarOpen, () => setSidebarOpen(false));
+  const menuToggleRef = useRef<HTMLButtonElement>(null);
   // Desktop-only whole-menu fold. Independent from the mobile drawer above:
   // the collapsed class only takes effect above the mobile breakpoint.
   const [menuCollapsed, setMenuCollapsed] =
@@ -262,6 +267,7 @@ function Layout() {
         <button
           type="button"
           className="mobile-menu-btn"
+          ref={menuToggleRef}
           onClick={() => setSidebarOpen(!sidebarOpen)}
           aria-expanded={sidebarOpen}
           aria-controls="sidebar"
@@ -289,6 +295,7 @@ function Layout() {
       <aside
         className={`sidebar${sidebarOpen ? " open" : ""}`}
         id="sidebar"
+        ref={sidebarRef}
       >
         <button
           type="button"

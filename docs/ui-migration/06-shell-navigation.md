@@ -78,5 +78,29 @@
 
 **Known remaining (Phase 6 full):** mobile drawer focus management and full navigation-regression tests are not added yet (the existing Sidebar/App tests are pre-existing failures and need a provider-aware rewrite in a later batch); deep-link/history behaviour unchanged.
 
+### 2026-12-19 — Phase 6 (Batch B): accessible drawer focus management
+
+Added `src/hooks/useDrawerFocus.ts` and wired it into `Layout()` in `src/App.tsx`:
+
+- **On open:** remembers the previously focused element and moves focus to the first focusable control inside the drawer.
+- **While open:** traps Tab within the drawer (wraps first↔last) and closes on Escape.
+- **On close:** returns focus to the element that had focus before opening.
+- `Layout()` now attaches `sidebarRef` (from the hook) to the `<aside id="sidebar">` and `menuToggleRef` to the mobile menu button.
+
+**Regression:** `menuToggleRef` is retained for a future explicit focus-return to the trigger (the hook already restores focus via `lastFocusedRef`); no route, role-visibility, collapsed-groups, deep-link or history behaviour changed.
+
+**Tests added:** `src/hooks/useDrawerFocus.test.tsx` (4) — focus moves into drawer on open, focus returns to trigger on close, Escape closes + calls onClose, Tab traps within the drawer.
+
+**Verification:**
+
+| Check | Result |
+|-------|--------|
+| `npm run build` | PASS (`✓ built in 373ms`) |
+| `npx eslint .` | 92 problems — **matches baseline** |
+| `npx vitest run src/theme/ src/styles/designTokens.test.ts src/components/AppearanceToggle.test.tsx src/hooks/useDrawerFocus.test.tsx` | 44 passed (44) |
+| `App.test.tsx` / `Sidebar.test.tsx` | 16 failed / 17 passed — identical to baseline (pre-existing) |
+
+**Known remaining (Phase 6 full):** the pre-existing Sidebar/App navigation tests are still failing at baseline and are not provider-aware; a rewrite of those into passing navigation-regression tests is tracked for a later batch.
+
 ---
 *This document is a draft and will be updated after Phase 1 review.*
