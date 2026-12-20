@@ -59,4 +59,44 @@
 > Migrate Home, locations, weather and Places to Play. Enumerate routes and states first. Preserve location ownership/privacy, map visibility, weather calculations/preferences, search/filter behaviour and API contracts. Keep data hierarchy clear. Verify list/map layouts, mobile behaviour, empty/loading/error states and sharing. Do not change business rules. Provide screenshots and targeted test results for both themes.
 
 ---
+
+## 4. Progress log
+
+### 2026-12-19 — Phase 7 (Batch 1): Home dashboard & discovery theming
+
+**Scope:** migrate Home dashboard, agenda, weather cards, Places to Play and Nearby Locations presentation to the semantic Day/Night tokens — **colour-only; no business rules, calculations, weights, privacy or API contracts changed.**
+
+**CSS migrated** (`src/App.css`):
+
+| Selector | Before → After |
+|----------|----------------|
+| `.home-agenda-item` | `var(--white)` → `--bg-secondary`; border-left `--amber-500` → `--accent` |
+| `.home-agenda-item .calendar-event-icon` | `--amber-50`/`--amber-600` → `--accent-soft`/`--accent` |
+| `.home-agenda-item .calendar-event-title` | `--charcoal` → `--text-primary` |
+| `.home-agenda-item .calendar-event-eyebrow` | `--amber-600` → `--accent` |
+| `.home-section-card-icon` | `--amber-600` → `--accent` |
+| `.home-section-link` (+ hover) | `--amber-600`/`--amber-500` → `--accent`/`--accent-strong` |
+| `.home-weather-card strong` | `--charcoal` → `--text-primary` |
+| `.places-to-play-header`, `.places-to-play-header h2` | `--amber-600` → `--accent`; `--charcoal` → `--text-primary` |
+| `.places-to-play-eyebrow`, `.places-to-play-type` | `--amber-600` → `--accent` |
+| `.places-to-play-logo-fallback` | `--amber-50`/`--amber-700` → `--accent-soft`/`--accent-strong` |
+| `.nearby-locations-header`, `h2`, `.eyebrow`, `.type`, `.logo-fallback`, `.copy h3` | same amber/charcoal → accent/text-primary set |
+
+**Status colours preserved intentionally:** `.weather-advisor-label--*`, `.home-agenda-item--tournament`, `.calendar-event-badge--*` keep their teal/green/red/amber status colours (semantically distinct; not decorative).
+
+**Regression guard added:** `src/styles/appShellTokens.test.ts` (5 tests) asserts shell + Home/weather CSS uses semantic accent/surface/text tokens and no longer uses Day-only `--white`/`--charcoal`/`--amber-*` in those rules.
+
+**Verification:**
+
+| Check | Result |
+|-------|--------|
+| `npm run build` | PASS (`✓ built in 384ms`) |
+| `npx eslint .` | 92 problems — **matches baseline** |
+| `npx vitest run src/theme/ src/styles/ src/components/AppearanceToggle.test.tsx src/hooks/useDrawerFocus.test.tsx` | 49 passed (49) |
+| `PlacesToPlay.test.tsx` / `NearbyLocations.test.tsx` | 8 passed — **no regression** |
+| `Home.test.tsx` | 8 failed — identical to baseline (pre-existing `useAuth` provider issue) |
+
+**Known remaining (Phase 7):** Batch 2 (location panel/map), Batch 3 (weather widget/detail modal), Batch 4 (Places to Play further states) still pending; visual screenshot comparison deferred to Phase 15.
+
+---
 *This document is a draft and will be updated after Phase 1 review.*
