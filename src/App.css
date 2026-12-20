@@ -1096,7 +1096,7 @@
 .home-location-header h2 {
   font-size: 1.5rem;
   margin: 0;
-  color: var(--charcoal);
+  color: var(--text-primary);
 }
 
 .home-location-text {
@@ -1113,7 +1113,7 @@
 .home-location-search label {
   display: block;
   margin-bottom: 0.4rem;
-  color: var(--charcoal);
+  color: var(--text-primary);
   font-size: 0.875rem;
   font-weight: 600;
 }
@@ -1187,7 +1187,7 @@
 
 .home-weather-header h3 {
   margin: 0;
-  color: var(--charcoal);
+  color: var(--text-primary);
   font-size: 1.125rem;
 }
 
@@ -1245,7 +1245,7 @@
 }
 
 .home-weather-attribution a {
-  color: var(--amber-600);
+  color: var(--accent);
 }
 
 .home-weather-freshness {
@@ -1277,13 +1277,13 @@
   border: 1px solid var(--border-light);
   border-radius: var(--radius-md);
   background: var(--bg-secondary);
-  color: var(--charcoal);
+  color: var(--text-primary);
   font-size: 0.875rem;
   font-weight: 600;
 }
 
 .weather-time-picker select:focus-visible {
-  outline: 2px solid var(--amber-600);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -1308,7 +1308,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
-  color: var(--charcoal);
+  color: var(--text-primary);
   font-size: 0.925rem;
 }
 
@@ -1334,7 +1334,7 @@
 
 .weather-metrics dd {
   margin: 0.15rem 0 0;
-  color: var(--charcoal);
+  color: var(--text-primary);
   font-size: 0.925rem;
   font-weight: 600;
 }
@@ -1354,7 +1354,7 @@
 .weather-hourly h4,
 .weather-daily h4 {
   margin: 0 0 0.65rem;
-  color: var(--charcoal);
+  color: var(--text-primary);
   font-size: 1rem;
 }
 
@@ -1388,7 +1388,7 @@
 }
 
 .weather-hourly-card strong {
-  color: var(--charcoal);
+  color: var(--text-primary);
   font-size: 1.05rem;
 }
 
@@ -1401,7 +1401,7 @@
   margin-top: 1rem;
   padding: 1rem;
   border: 1px solid var(--border-light);
-  border-left: 4px solid var(--amber-600);
+  border-left: 4px solid var(--accent);
   border-radius: var(--radius-md);
   background: var(--bg-secondary);
 }

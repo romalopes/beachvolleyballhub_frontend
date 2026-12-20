@@ -98,5 +98,40 @@
 
 **Known remaining (Phase 7):** Batch 2 (location panel/map), Batch 3 (weather widget/detail modal), Batch 4 (Places to Play further states) still pending; visual screenshot comparison deferred to Phase 15.
 
+### 2026-12-19 — Phase 7 (Batch 2): location panel + weather widget theming
+
+**CSS migrated** (`src/App.css`) — colour-only, no business rules/calculations/privacy changes:
+
+| Selector | Before → After |
+|----------|----------------|
+| `.home-location-header h2` | `--charcoal` → `--text-primary` |
+| `.home-location-search label` | `--charcoal` → `--text-primary` |
+| `.home-weather-header h3` | `--charcoal` → `--text-primary` |
+| `.home-weather-attribution a` | `--amber-600` → `--accent` |
+| `.weather-time-picker select` | `--charcoal` → `--text-primary`; focus `--amber-600` → `--focus-ring` |
+| `.weather-current-summary` | `--charcoal` → `--text-primary` |
+| `.weather-metrics dd` | `--charcoal` → `--text-primary` |
+| `.weather-hourly h4` / `.weather-daily h4` | `--charcoal` → `--text-primary` |
+| `.weather-hourly-card strong` | `--charcoal` → `--text-primary` |
+| `.weather-advisor` (border-left) | `--amber-600` → `--accent` |
+
+**Preserved intentionally (dark-surface design / status colours):**
+- The weather **forecast modal** (`.weather-forecast-*`) keeps its dark `--slate-900` dialog with white text and `--amber-400` accents — a deliberate dark surface that reads in both Day and Night; no change.
+- Weather advisor status labels (`--excellent/--good/--fair/--poor/--unsuitable/--challenging`) and `.weather-advisor--poor` keep their teal/green/red/amber status colours (semantically distinct).
+
+**Regression guard extended:** `src/styles/appShellTokens.test.ts` now 7 tests, adding weather/location coverage (headings/labels use text tokens; attribution/focus/advisor use accent tokens; no `--charcoal`/`--amber-50` in these surfaces).
+
+**Verification:**
+
+| Check | Result |
+|-------|--------|
+| `npm run build` | PASS (`✓ built in 381ms`) |
+| `npx eslint .` | 92 problems — **matches baseline** |
+| `npx vitest run src/theme/ src/styles/ src/components/AppearanceToggle.test.tsx src/hooks/useDrawerFocus.test.tsx` | 51 passed (51) |
+| `WeatherWidget`/`WeatherForecastModal`/`WeatherAdvisorPreferences` tests | 23 passed — **no regression** |
+| `Home.test.tsx` | 8 failed — identical to baseline (pre-existing `useAuth` provider issue) |
+
+**Known remaining (Phase 7):** Batch 3 (weather widget share/detail modal presentation — mostly already dark-surface) and Batch 4 (Places to Play further states) still pending; visual screenshot comparison deferred to Phase 15.
+
 ---
 *This document is a draft and will be updated after Phase 1 review.*

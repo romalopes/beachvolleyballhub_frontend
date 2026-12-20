@@ -51,4 +51,21 @@ describe("App.css — shell & Home/weather token usage", () => {
     expect(block).toMatch(/--text-primary/);
     expect(block).not.toMatch(/--charcoal/);
   });
+
+  it("location + weather headings/labels use semantic text tokens", () => {
+    expect(selectorBody(".home-location-header h2")).toMatch(/--text-primary/);
+    expect(selectorBody(".home-location-search label")).toMatch(/--text-primary/);
+    expect(selectorBody(".home-weather-header h3")).toMatch(/--text-primary/);
+    expect(selectorBody(".weather-current-summary")).toMatch(/--text-primary/);
+    expect(selectorBody(".weather-metrics dd")).toMatch(/--text-primary/);
+    expect(selectorBody(".weather-hourly-card strong")).toMatch(/--text-primary/);
+  });
+
+  it("weather interactive/advisor accents use accent tokens", () => {
+    expect(selectorBody(".home-weather-attribution a")).toMatch(/--accent/);
+    expect(selectorBody(".weather-time-picker select:focus-visible")).toMatch(
+      /--focus-ring/,
+    );
+    expect(selectorBody(".weather-advisor")).toMatch(/--accent/);
+  });
 });
