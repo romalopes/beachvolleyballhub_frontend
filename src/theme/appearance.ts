@@ -68,6 +68,76 @@ export function writeStoredPreference(preference: AppearancePreference): boolean
   }
 }
 
+/**
+ * Admin-controlled allowed preferences cache. The authoritative value comes
+ * from the API (`/appearance`), but the last known value is cached locally so
+ * offline startup and the pre-paint early apply can honour the restriction.
+ */
+export const APPEARANCE_ALLOWED_STORAGE_KEY = "bvb.appearance.allowed";
+
+/** Event dispatched when the admin changes the allowed set, to refetch. */
+export const APPEARANCE_ALLOWED_CHANGED_EVENT = "bvb:appearance-allowed-changed";
+
+/**
+ * Normalise an untrusted allowed-list (array, comma string, or anything else)
+ * into a de-duplicated subset of the known preferences in canonical order.
+ * An empty/invalid input yields all preferences so there is always something
+ * the user can pick.
+ */
+export function normalizeAllowedAppearances(raw: unknown): AppearancePreference[] {
+  let candidates: unknown[];
+  if (Array.isArray(raw)) {
+    candidates = raw;
+  } else if (typeof raw === "string") {
+    candidates = raw.split(",");
+  } else {
+    candidates = [];
+  }
+  const wanted = new Set(
+    candidates
+      .filter((v): v is string => typeof v === "string")
+      .map((v) => v.trim()),
+  );
+  const filtered = APPEARANCE_PREFERENCES.filter((pref) => wanted.has(pref));
+  return filtered.length > 0 ? filtered : [...APPEARANCE_PREFERENCES];
+}
+
+/**
+ * The preference actually in effect: the stored preference when the admin
+ * allows it, otherwise the first allowed preference in canonical order.
+ */
+export function effectiveAppearancePreference(
+  stored: AppearancePreference,
+  allowed: readonly AppearancePreference[],
+): AppearancePreference {
+  const allowedList =
+    allowed.length > 0 ? allowed : APPEARANCE_PREFERENCES;
+  return allowedList.includes(stored) ? stored : allowedList[0];
+}
+
+export function readCachedAllowedAppearances(): AppearancePreference[] {
+  try {
+    const raw = window.localStorage.getItem(APPEARANCE_ALLOWED_STORAGE_KEY);
+    if (!raw) return [...APPEARANCE_PREFERENCES];
+    return normalizeAllowedAppearances(JSON.parse(raw));
+  } catch {
+    return [...APPEARANCE_PREFERENCES];
+  }
+}
+
+export function writeCachedAllowedAppearances(
+  allowed: readonly AppearancePreference[],
+): void {
+  try {
+    window.localStorage.setItem(
+      APPEARANCE_ALLOWED_STORAGE_KEY,
+      JSON.stringify([...allowed]),
+    );
+  } catch {
+    // Caching the allowed list is a convenience, not a requirement.
+  }
+}
+
 export interface ResolveThemeInput {
   /** The raw preference. */
   preference: AppearancePreference;

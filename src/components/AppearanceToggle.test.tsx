@@ -1,9 +1,17 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AppearanceToggle from "./AppearanceToggle";
 import { ThemeProvider } from "../theme/ThemeProvider";
 import { APPEARANCE_STORAGE_KEY } from "../theme/appearance";
+
+vi.mock("../api", () => ({
+  api: { appearanceOptions: vi.fn() },
+}));
+
+import { api } from "../api";
+
+const ALL = ["light", "dark", "system", "automatic"];
 
 function stubMatchMedia(dark = false) {
   vi.stubGlobal(
@@ -32,6 +40,7 @@ describe("AppearanceToggle", () => {
     window.localStorage.clear();
     document.documentElement.removeAttribute("data-theme");
     stubMatchMedia(false);
+    vi.mocked(api.appearanceOptions).mockResolvedValue({ allowed: ALL });
   });
   afterEach(() => {
     window.localStorage.clear();
@@ -97,6 +106,29 @@ describe("AppearanceToggle", () => {
     // Icons-only: each option still exposes an accessible name via aria-label.
     expect(screen.getByRole("radio", { name: "Dark" })).toBeInTheDocument();
     // The text label is hidden when collapsed.
+    expect(screen.queryByRole("radiogroup")).toBeInTheDocument();
     expect(screen.queryByText("Appearance")).not.toBeInTheDocument();
+  });
+
+  it("only offers the admin-allowed options", async () => {
+    vi.mocked(api.appearanceOptions).mockResolvedValue({
+      allowed: ["light", "dark"],
+    });
+    renderToggle();
+    await waitFor(() =>
+      expect(screen.getAllByRole("radio")).toHaveLength(2),
+    );
+    expect(screen.getByRole("radio", { name: "Light" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Dark" })).toBeInTheDocument();
+    expect(screen.queryByRole("radio", { name: "System" })).toBeNull();
+    expect(screen.queryByRole("radio", { name: "Auto" })).toBeNull();
+  });
+
+  it("hides the control entirely when only one appearance is allowed", async () => {
+    vi.mocked(api.appearanceOptions).mockResolvedValue({ allowed: ["light"] });
+    renderToggle();
+    await waitFor(() =>
+      expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument(),
+    );
   });
 });

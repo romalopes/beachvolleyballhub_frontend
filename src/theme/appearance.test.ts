@@ -1,11 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  APPEARANCE_ALLOWED_CHANGED_EVENT,
+  APPEARANCE_ALLOWED_STORAGE_KEY,
   APPEARANCE_CHANGED_EVENT,
   APPEARANCE_STORAGE_KEY,
   DEFAULT_APPEARANCE_PREFERENCE,
+  effectiveAppearancePreference,
   isAppearancePreference,
+  normalizeAllowedAppearances,
+  readCachedAllowedAppearances,
   readStoredPreference,
   resolveTheme,
+  writeCachedAllowedAppearances,
   writeStoredPreference,
   type AppearancePreference,
 } from "./appearance";
@@ -196,5 +202,74 @@ describe("appearance preference storage", () => {
 
   it("exposes a stable change event name", () => {
     expect(APPEARANCE_CHANGED_EVENT).toBe("bvb:appearance-preference-changed");
+  });
+});
+
+describe("admin-allowed appearance preferences", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+  afterEach(() => {
+    window.localStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  it("normalizes arrays, comma strings and junk into a canonical subset", () => {
+    expect(normalizeAllowedAppearances(["dark", "light"])).toEqual([
+      "light",
+      "dark",
+    ]);
+    expect(normalizeAllowedAppearances("system,light")).toEqual([
+      "light",
+      "system",
+    ]);
+    expect(normalizeAllowedAppearances(["light", "light"])).toEqual(["light"]);
+    expect(normalizeAllowedAppearances(["neon"])).toEqual([
+      "light",
+      "dark",
+      "system",
+      "automatic",
+    ]);
+    expect(normalizeAllowedAppearances(null)).toEqual([
+      "light",
+      "dark",
+      "system",
+      "automatic",
+    ]);
+  });
+
+  it("effective preference uses the stored value when allowed", () => {
+    expect(effectiveAppearancePreference("dark", ["light", "dark"])).toBe(
+      "dark",
+    );
+  });
+
+  it("effective preference falls back to the first allowed when stored is disallowed", () => {
+    expect(effectiveAppearancePreference("dark", ["light"])).toBe("light");
+    expect(effectiveAppearancePreference("automatic", ["dark", "system"])).toBe(
+      "dark",
+    );
+  });
+
+  it("caches and reads the allowed list, falling back to all when invalid", () => {
+    writeCachedAllowedAppearances(["light"]);
+    expect(window.localStorage.getItem(APPEARANCE_ALLOWED_STORAGE_KEY)).toBe(
+      JSON.stringify(["light"]),
+    );
+    expect(readCachedAllowedAppearances()).toEqual(["light"]);
+
+    window.localStorage.setItem(APPEARANCE_ALLOWED_STORAGE_KEY, "not json");
+    expect(readCachedAllowedAppearances()).toEqual([
+      "light",
+      "dark",
+      "system",
+      "automatic",
+    ]);
+  });
+
+  it("exposes a stable allowed-changed event name", () => {
+    expect(APPEARANCE_ALLOWED_CHANGED_EVENT).toBe(
+      "bvb:appearance-allowed-changed",
+    );
   });
 });

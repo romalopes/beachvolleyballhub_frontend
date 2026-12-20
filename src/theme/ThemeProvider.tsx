@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
+  APPEARANCE_ALLOWED_CHANGED_EVENT,
   APPEARANCE_CHANGED_EVENT,
+  effectiveAppearancePreference,
+  normalizeAllowedAppearances,
+  readCachedAllowedAppearances,
   readStoredPreference,
   resolveTheme,
+  writeCachedAllowedAppearances,
   writeStoredPreference,
   type AppearancePreference,
   type ResolvedTheme,
@@ -12,6 +17,7 @@ import {
   APPEARANCE_LOCATION_CHANGED_EVENT,
   readAppearanceLocation,
 } from "./appearanceLocation";
+import { api } from "../api";
 import type { GeoPoint } from "./sunTimes";
 
 function getSystemPrefersDark(): boolean {
@@ -57,6 +63,11 @@ export function ThemeProvider({ children, automaticLocation = null }: ThemeProvi
     readStoredPreference(),
   );
   const [osPrefersDark, setOsPrefersDark] = useState<boolean>(getSystemPrefersDark);
+  // Admin-controlled allowed preferences. Seeded from the local cache (for
+  // offline startup) then refreshed from the public API.
+  const [allowedPreferences, setAllowedPreferences] = useState<
+    AppearancePreference[]
+  >(() => readCachedAllowedAppearances());
   // Location used for Automatic: explicit prop wins; otherwise the shared
   // store that other features (e.g. Home) publish once they resolve one.
   const [storedLocation, setStoredLocation] = useState<GeoPoint | null>(() =>
@@ -88,6 +99,32 @@ export function ThemeProvider({ children, automaticLocation = null }: ThemeProvi
     }
     media.addListener?.(onChange);
     return () => media.removeListener?.(onChange);
+  }, []);
+
+  // Fetch the admin-allowed preferences from the public API and cache them.
+  // Any failure (offline, blocked) keeps the cached/default list, so the app
+  // never blocks rendering.
+  useEffect(() => {
+    let cancelled = false;
+    const load = () => {
+      Promise.resolve()
+        .then(() => api.appearanceOptions())
+        .then((res) => {
+          if (cancelled) return;
+          const normalized = normalizeAllowedAppearances(res?.allowed);
+          setAllowedPreferences(normalized);
+          writeCachedAllowedAppearances(normalized);
+        })
+        .catch(() => {
+          // Keep the cached or default allowed list.
+        });
+    };
+    load();
+    window.addEventListener(APPEARANCE_ALLOWED_CHANGED_EVENT, load);
+    return () => {
+      cancelled = true;
+      window.removeEventListener(APPEARANCE_ALLOWED_CHANGED_EVENT, load);
+    };
   }, []);
 
   // Recalculate when the local date changes (midnight rollover) and when the
@@ -122,21 +159,29 @@ export function ThemeProvider({ children, automaticLocation = null }: ThemeProvi
     return () => window.removeEventListener(APPEARANCE_CHANGED_EVENT, onChanged);
   }, []);
 
+  // The preference in effect: the stored one when allowed, else the first
+  // allowed preference (admin-controlled restriction).
+  const effectivePreference = effectiveAppearancePreference(
+    preference,
+    allowedPreferences,
+  );
+
   const automaticFellBackToSystem =
-    preference === "automatic" && !effectiveLocation;
+    effectivePreference === "automatic" && !effectiveLocation;
 
   const resolvedTheme = useMemo<ResolvedTheme>(
     () =>
       resolveTheme({
-        preference,
+        preference: effectivePreference,
         osPrefersDark,
         now: new Date(),
-        location: preference === "automatic" ? effectiveLocation : null,
+        location:
+          effectivePreference === "automatic" ? effectiveLocation : null,
       }),
     // `tick` is intentionally in the dependency list so time-driven changes
     // re-resolve even though it is not read directly here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [preference, osPrefersDark, effectiveLocation, tick],
+    [effectivePreference, osPrefersDark, effectiveLocation, tick],
   );
 
   // Apply to the document whenever the resolved theme changes.
@@ -144,29 +189,41 @@ export function ThemeProvider({ children, automaticLocation = null }: ThemeProvi
     applyThemeToDocument(resolvedTheme);
   }, [resolvedTheme]);
 
-  const setPreference = useCallback((next: AppearancePreference) => {
-    setPreferenceState(next);
-    writeStoredPreference(next);
-    // Notify other consumers/tabs (and our own listener) without relying on an
-    // immediately re-read value.
-    try {
-      window.dispatchEvent(
-        new CustomEvent(APPEARANCE_CHANGED_EVENT, { detail: next }),
-      );
-    } catch {
-      // CustomEvent construction is always available in supported browsers;
-      // a failure here is non-fatal.
-    }
-  }, []);
+  const setPreference = useCallback(
+    (next: AppearancePreference) => {
+      // Ignore preferences the admin has not allowed.
+      if (!allowedPreferences.includes(next)) return;
+      setPreferenceState(next);
+      writeStoredPreference(next);
+      // Notify other consumers/tabs (and our own listener) without relying on an
+      // immediately re-read value.
+      try {
+        window.dispatchEvent(
+          new CustomEvent(APPEARANCE_CHANGED_EVENT, { detail: next }),
+        );
+      } catch {
+        // CustomEvent construction is always available in supported browsers;
+        // a failure here is non-fatal.
+      }
+    },
+    [allowedPreferences],
+  );
 
   const value = useMemo<ThemeContextValue>(
     () => ({
-      preference,
+      preference: effectivePreference,
+      allowedPreferences,
       resolvedTheme,
       setPreference,
       automaticFellBackToSystem,
     }),
-    [preference, resolvedTheme, setPreference, automaticFellBackToSystem],
+    [
+      effectivePreference,
+      allowedPreferences,
+      resolvedTheme,
+      setPreference,
+      automaticFellBackToSystem,
+    ],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

@@ -1,10 +1,24 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ThemeProvider } from "./ThemeProvider";
 import { useTheme } from "./ThemeContext";
-import { APPEARANCE_STORAGE_KEY } from "./appearance";
+import {
+  APPEARANCE_ALLOWED_CHANGED_EVENT,
+  APPEARANCE_ALLOWED_STORAGE_KEY,
+  APPEARANCE_STORAGE_KEY,
+} from "./appearance";
 import { writeAppearanceLocation } from "./appearanceLocation";
+
+vi.mock("../api", () => ({
+  api: {
+    appearanceOptions: vi.fn(),
+  },
+}));
+
+import { api } from "../api";
+
+const ALL = ["light", "dark", "system", "automatic"];
 
 type Listener = (event: { matches: boolean }) => void;
 
@@ -70,6 +84,7 @@ describe("ThemeProvider", () => {
   beforeEach(() => {
     window.localStorage.clear();
     document.documentElement.removeAttribute("data-theme");
+    vi.mocked(api.appearanceOptions).mockResolvedValue({ allowed: ALL });
   });
   afterEach(() => {
     window.localStorage.clear();
@@ -141,5 +156,53 @@ describe("ThemeProvider", () => {
     expect(screen.getByTestId("fallback").textContent).toBe("true");
     act(() => writeAppearanceLocation({ lat: -33.9207, lon: 151.2552 }));
     expect(screen.getByTestId("fallback").textContent).toBe("false");
+  });
+
+  it("restricts the theme to the admin-allowed preferences", async () => {
+    installMatchMedia(false);
+    vi.mocked(api.appearanceOptions).mockResolvedValue({ allowed: ["light"] });
+    window.localStorage.setItem(APPEARANCE_STORAGE_KEY, "dark");
+    renderProvider();
+    // Stored "dark" is not allowed → falls back to the first allowed ("light").
+    await waitFor(() =>
+      expect(screen.getByTestId("theme").textContent).toBe("day"),
+    );
+    expect(screen.getByTestId("pref").textContent).toBe("light");
+  });
+
+  it("ignores selecting a preference the admin has not allowed", async () => {
+    installMatchMedia(false);
+    vi.mocked(api.appearanceOptions).mockResolvedValue({ allowed: ["light"] });
+    window.localStorage.setItem(APPEARANCE_STORAGE_KEY, "dark");
+    renderProvider();
+    await waitFor(() =>
+      expect(screen.getByTestId("pref").textContent).toBe("light"),
+    );
+    await userEvent.click(screen.getByText("set-dark"));
+    expect(screen.getByTestId("pref").textContent).toBe("light");
+  });
+
+  it("caches the allowed list and refetches when the admin changes it", async () => {
+    installMatchMedia(false);
+    vi.mocked(api.appearanceOptions).mockResolvedValue({
+      allowed: ["light", "dark"],
+    });
+    window.localStorage.setItem(APPEARANCE_STORAGE_KEY, "dark");
+    renderProvider();
+    await waitFor(() =>
+      expect(window.localStorage.getItem(APPEARANCE_ALLOWED_STORAGE_KEY)).toBe(
+        JSON.stringify(["light", "dark"]),
+      ),
+    );
+    expect(screen.getByTestId("theme").textContent).toBe("night");
+
+    // Admin narrows the allowed set to light only → event → refetch → day.
+    vi.mocked(api.appearanceOptions).mockResolvedValue({ allowed: ["light"] });
+    act(() => {
+      window.dispatchEvent(new CustomEvent(APPEARANCE_ALLOWED_CHANGED_EVENT));
+    });
+    await waitFor(() =>
+      expect(screen.getByTestId("theme").textContent).toBe("day"),
+    );
   });
 });

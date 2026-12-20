@@ -147,5 +147,27 @@ New `src/theme/` module set — one central preference model and resolver, no AP
 - Cross-device account sync (optional) not started (needs API audit + approval).
 - Capacitor `StatusBar` colours still hard-coded light (`src/services/capacitor.ts`) — belongs to Phase 14 (PWA/Capacitor).
 
+### 2026-12-20 — Admin-defined allowed appearance preferences
+
+An admin can now restrict which appearance options users may pick (e.g. only **Light** → every user is locked to the Day theme).
+
+**Backend (Rails API):**
+- `AppSetting` — new `allowed_appearances` default (comma-separated subset of `light,dark,system,automatic`), `APPEARANCE_PREFERENCES` canonical order, `allowed_appearances` reader and `normalize_appearances` normaliser (invalid/empty falls back to all four).
+- `Api::V1::Admin::ConfigurationsController` — exposes `allowed_appearances` in `configuration_json`; `update` validates a non-empty subset and persists it (422 on empty/unknown).
+- New public endpoint `GET /api/v1/appearance` → `{ allowed: [...] }` (`Api::V1::AppearanceController`), readable by guests and normal users (no admin/auth guard).
+
+**Frontend:**
+- `src/api.ts` — `AppConfiguration.allowed_appearances` + public `api.appearanceOptions()`.
+- `src/theme/appearance.ts` — `normalizeAllowedAppearances`, `effectiveAppearancePreference`, cached allowed list (`bvb.appearance.allowed`), `APPEARANCE_ALLOWED_CHANGED_EVENT`.
+- `ThemeProvider` — seeds allowed list from cache, fetches `/appearance` on mount (failure keeps cache/all), re-resolves using the **effective** preference, ignores `setPreference` for disallowed values, refetches on the allowed-changed event. `ThemeContext` exposes `allowedPreferences`.
+- `applyEarlyTheme` — uses the cached allowed list + effective preference before first paint.
+- `AppearanceToggle` — only renders admin-allowed options; hidden entirely when just one is allowed.
+- Settings → Configuration page — new **Appearance** section with a checkbox per option (at least one must remain checked); saves via `updateConfiguration` and dispatches the allowed-changed event.
+
+**Tests:**
+- Rails: `app_setting_test.rb` (+4), `configurations_controller_test.rb` (+3), new `appearance_controller_test.rb` (2) — 32 pass, RuboCop clean.
+- Vitest: `appearance.test.ts` (+5 → 21), `ThemeProvider.test.tsx` (+3 → 10), `AppearanceToggle.test.tsx` (+2 → 7), `ConfigurationSettings.test.tsx` (+2 → 8) — 51 pass.
+- `npm run build` ✓, `npx eslint .` matches baseline (92 problems).
+
 ---
 *This document is a draft and will be updated after Phase 1 review.*

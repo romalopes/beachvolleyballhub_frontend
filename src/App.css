@@ -19016,6 +19016,17 @@
   color: var(--charcoal);
 }
 
+.config-checkbox-group {
+  border: 0;
+  margin: 0.75rem 0 0;
+  padding: 0;
+}
+
+.config-checkbox-group .config-field-label {
+  display: block;
+  margin-bottom: 0.5rem;
+}
+
 .config-description {
   margin: 0;
   font-size: 0.875rem;

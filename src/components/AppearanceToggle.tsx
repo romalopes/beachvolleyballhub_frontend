@@ -32,7 +32,15 @@ interface AppearanceToggleProps {
  * preference and the ThemeProvider re-resolves the Day/Night theme.
  */
 export default function AppearanceToggle({ collapsed = false }: AppearanceToggleProps) {
-  const { preference, setPreference, automaticFellBackToSystem } = useTheme();
+  const { preference, setPreference, automaticFellBackToSystem, allowedPreferences } =
+    useTheme();
+
+  // Only the admin-allowed options are offered. When just one is permitted
+  // there is nothing to choose, so the control is hidden entirely.
+  const visibleOptions = OPTIONS.filter((option) =>
+    allowedPreferences.includes(option.value),
+  );
+  if (visibleOptions.length <= 1) return null;
 
   return (
     <div
@@ -42,7 +50,7 @@ export default function AppearanceToggle({ collapsed = false }: AppearanceToggle
     >
       {!collapsed && <span className="appearance-toggle-label">Appearance</span>}
       <div className="appearance-toggle-options">
-        {OPTIONS.map(({ value, label, hint, Icon }) => {
+        {visibleOptions.map(({ value, label, hint, Icon }) => {
           const selected = preference === value;
           return (
             <button
