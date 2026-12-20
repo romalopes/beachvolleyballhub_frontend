@@ -169,5 +169,56 @@ An admin can now restrict which appearance options users may pick (e.g. only **L
 - Vitest: `appearance.test.ts` (+5 → 21), `ThemeProvider.test.tsx` (+3 → 10), `AppearanceToggle.test.tsx` (+2 → 7), `ConfigurationSettings.test.tsx` (+2 → 8) — 51 pass.
 - `npm run build` ✓, `npx eslint .` matches baseline (92 problems).
 
+### 2026-12-20 — Night palette correction + raw-primitive sweep (readability fixes)
+
+User-reported Night defects: background read as **dark green**, some text stayed **black**, and the **sidebar items were invisible gray**. Root causes and fixes:
+
+**1. The ocean primitive scale was teal/cyan, not navy.** `--ocean-800: #00838F` is bright teal (and was mapped to `--bg-secondary`, i.e. the sidebar/cards) and `--ocean-950: #002B36` is dark teal — both read green. Replaced the whole ramp with a **deep-navy blue scale** (`ocean-50 #EAF2FB … ocean-500 #3F6FBA … ocean-900 #16294A … ocean-950 #0D1B33`); dark-end values now have blue ≫ green.
+
+**2. Night semantic remap for contrast** (`html[data-theme="night"]`):
+- Surfaces: `bg-primary ocean-950`, `bg-secondary ocean-900` (sidebar/cards raised but dark), `bg-tertiary`/`surface-hover ocean-800`, `bg-card ocean-900`.
+- Text: `text-primary ocean-50` (near-white), `text-secondary slate-300` (sidebar links ≈9:1 on ocean-900 — was slate-400 gray on bright teal ≈2.5:1), `text-muted slate-400`.
+- Borders: `border ocean-700`, `border-light ocean-800`, `border-dark ocean-500` (muted blue-grey; was bright cyan `ocean-500`).
+- Accent stays muted gold (`amber-400`); `accent-soft ocean-800` (navy chip), `accent-border amber-500`, `accent-contrast`/`text-on-primary ocean-950`.
+
+**3. Raw-primitive sweep (role-preserving; Day rendering unchanged because every target token resolves to the same Day value)** — 684 replacements across `App.css` / `index.css` / `hire-analysis.css`:
+- `color: var(--charcoal)` → `--text-primary` (220) — kills the black-text-on-dark defect.
+- `color: var(--slate-500/400)` → `--text-secondary/--text-muted` (Day-identical); `slate-600` → `--text-secondary`; `slate-700/800/900`, `sand-700` → `--text-primary`/`--text-secondary`.
+- `background(-color): var(--white)` → `--bg-secondary` (73) — white cards become raised navy instead of white-with-light-text.
+- `background: var(--sand-100/sand-50/amber-50)` → `--surface-hover/--bg-primary/--accent-soft`; `color: var(--amber-600/700)` → `--accent/--accent-strong`; `border-color: var(--amber-500)` → `--focus-ring` (all Day-identical).
+
+**Deliberately untouched:** literal `white` share graphics (WhatsApp export), `color: var(--white)` on fixed dark surfaces (41), `background: var(--charcoal)` dark surfaces (7, e.g. `.weather-now`), semantic status colours, blue links.
+
+**Regression guards added** (`designTokens.test.ts` +3, `appShellTokens.test.ts` +2): palette hexes must be navy (blue ≫ green in the dark end), `--bg-secondary` must map to `ocean-900`, `--text-secondary` to `slate-300`, and **no** `color: var(--charcoal)` / `background: var(--white)` may reappear.
+
+**Capacitor:** status-bar night colour `#002B36` → `#0D1B33` to match.
+
+**Verification:** build ✓, eslint 92 (baseline), full suite 69 failed / 1423 passed — identical pre-existing baseline, +4 passing guards. Pre-existing issue noted: `.form-group input:focus` references an undefined `--charcoal-rgb` (invalid declaration, dropped — harmless, predates this work).
+
+### 2026-12-20 — Night hero fix + remaining light/dark mismatches
+
+User report: heroes were **light yellow / light green with white text** in Night.
+
+**Cause:** heroes use light tinted gradients (amber-50→amber-200→amber-400, teal/blue/purple/green variants) that never adapted to Night, while the heading had been swept to `--text-primary` (near-white in Night) — white text on a light gradient.
+
+**Fix — `html[data-theme="night"]` hero overrides (appended to `App.css`):**
+- All 14 `.library-hero--*` variants + the base: `--hero-gradient` flips to a dark hue-tinted ramp (`{hue}-950 → {hue}-900 → {hue}-800`), `--hero-border`/`--hero-chip-border` → `{hue}-700`, `--hero-chip-text` → `{hue}-300`, `--hero-copy-text` → `--text-secondary`. Hue identity is preserved per variant (amber/base+drills+ranking+tournaments, blue/groups+account+schedule, purple/skills+admin+videos, teal/assessments+locations, slate/identity+settings, green/training).
+- Chip background `rgba(255,255,255,0.48)` → `0.06` and decorative ring borders → white-alpha on dark.
+- Standalone heroes: `.organisations-library-hero` (teal, was the "light green" hero — its copy text was `teal-700`, invisible) and `.analysis-library-hero` (amber) get the same dark treatment.
+
+**Contrast audit (scripted) of every block pairing background with text** found 16 further light/dark mismatches created or exposed by the sweep; all fixed with Night-scoped overrides:
+- Light panels → raised dark surfaces (`--bg-tertiary`/`--surface-hover`): `.drill-legend`, `.drill-json-preview`, `.drill-definition-panel-tab:hover`, `.health-infra-subtitle code`, `.health-neutral`, `.drill-builder-remove/add-btn`, `.drill-orientation-btn`, `.assessment-inline-score-table thead th`, `.assessment-definition-order`, `.billing-status-badge`, `.account-card__avatar--placeholder`, `.weather-share-report__back`, hover states for `.weather-share-report__action-btn`, `.friends-page .search-clear`, `.analysis-participant-remove`.
+- Light chips with now-light text → dark chips (`--accent-soft`): `.drill-builder-chip.selected`, `.plan-badge`.
+- `.location-editor-hero-action`: teal-800 text → `teal-300` on the now-dark surface.
+- `.weather-share-report`: container becomes `--bg-primary` (dark page, white share card on top).
+- `.organisation-group-approval`: translucent white panel → `--bg-card`.
+- **Fixed-white share cards** (`.weather-share-card`, `.weather-share-dialog__card`): their scope **re-pins every token to its Day value** (text charcoal, bg white, accent amber-600, borders sand), so the exported WhatsApp graphic and its preview keep dark-on-white in both themes — the custom-property cascade makes all descendant rules resolve to Day values automatically.
+
+**Pre-existing bug fixed en route:** `.pwa-update-banner` used an **undefined `--primary`** token — transparent banner with white text (unreadable in any theme) and a white primary button with invisible label. Banner is now `--charcoal` with white text; the primary button keeps white background + dark `--charcoal` label.
+
+**Guards added** (`appShellTokens.test.ts` +3): every hero hue family must have a dark Night gradient (incl. both standalone heroes), the share-card scope must re-pin Day tokens, and the charcoal/white guards now excise the fixed-dark banner region.
+
+**Verification:** build ✓, eslint 92 (baseline), style/theme suites 58 pass, full suite 69 failed / 1425 passed — identical pre-existing baseline.
+
 ---
 *This document is a draft and will be updated after Phase 1 review.*

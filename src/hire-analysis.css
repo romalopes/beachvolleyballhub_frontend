@@ -67,17 +67,17 @@
 }
 
 .step:not(:disabled):hover .step-number {
-  border-color: var(--amber-500);
+  border-color: var(--focus-ring);
 }
 
 .step.active .step-number {
   background: var(--amber-500);
-  border-color: var(--amber-500);
+  border-color: var(--focus-ring);
   color: var(--white);
 }
 
 .step.active .step-label {
-  color: var(--amber-700);
+  color: var(--accent-strong);
   font-weight: 600;
 }
 
@@ -114,7 +114,7 @@
   margin: 0 0 1.5rem;
   font-size: 1.35rem;
   font-weight: 700;
-  color: var(--charcoal);
+  color: var(--text-primary);
 }
 
 .packages-grid {
@@ -167,7 +167,7 @@
 .pricing-footnote svg {
   flex-shrink: 0;
   margin-top: 0.15rem;
-  color: var(--amber-600);
+  color: var(--accent);
 }
 
 /* ---------- Submission form ---------- */
@@ -190,7 +190,7 @@
   margin: 0 0 1.25rem;
   font-size: 1.05rem;
   font-weight: 600;
-  color: var(--charcoal);
+  color: var(--text-primary);
   padding-bottom: 0.75rem;
   border-bottom: 1px solid var(--border-light);
 }
@@ -218,7 +218,7 @@
 .form-group label {
   font-size: 0.875rem;
   font-weight: 500;
-  color: var(--charcoal);
+  color: var(--text-primary);
 }
 
 .form-group input,
@@ -227,7 +227,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--bg-primary);
-  color: var(--charcoal);
+  color: var(--text-primary);
   font: inherit;
   transition: border-color var(--transition), box-shadow var(--transition);
 }
@@ -235,7 +235,7 @@
 .form-group input:focus,
 .form-group textarea:focus {
   outline: none;
-  border-color: var(--amber-500);
+  border-color: var(--focus-ring);
   box-shadow: 0 0 0 3px var(--amber-100);
 }
 
@@ -251,16 +251,16 @@
 }
 
 .error {
-  color: var(--amber-600);
+  color: var(--accent);
   font-size: 0.8125rem;
 }
 
 .error-banner {
   padding: 0.75rem 1rem;
-  background: var(--amber-50);
+  background: var(--accent-soft);
   border: 1px solid var(--amber-100);
   border-radius: var(--radius-md);
-  color: var(--amber-700);
+  color: var(--accent-strong);
   font-size: 0.875rem;
 }
 
@@ -296,7 +296,7 @@
   margin: 0 0 0.5rem;
   font-size: 0.9rem;
   font-weight: 500;
-  color: var(--charcoal);
+  color: var(--text-primary);
 }
 
 .input-with-button {
@@ -311,13 +311,13 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--bg-primary);
-  color: var(--charcoal);
+  color: var(--text-primary);
   font: inherit;
 }
 
 .input-with-button input:focus {
   outline: none;
-  border-color: var(--amber-500);
+  border-color: var(--focus-ring);
   box-shadow: 0 0 0 3px var(--amber-100);
 }
 
@@ -336,8 +336,8 @@
 }
 
 .file-upload:hover {
-  border-color: var(--amber-500);
-  background: var(--amber-50);
+  border-color: var(--focus-ring);
+  background: var(--accent-soft);
 }
 
 .file-upload-text {
@@ -360,7 +360,7 @@
   margin: 0 0 0.75rem;
   font-size: 0.85rem;
   font-weight: 600;
-  color: var(--charcoal);
+  color: var(--text-primary);
 }
 
 .selected-videos ul {
@@ -393,8 +393,8 @@
   width: 1.75rem;
   height: 1.75rem;
   border: none;
-  background: var(--amber-50);
-  color: var(--amber-600);
+  background: var(--accent-soft);
+  color: var(--accent);
   border-radius: var(--radius-md);
   cursor: pointer;
   font-size: 1.25rem;
@@ -404,7 +404,7 @@
 
 .btn-remove:hover {
   background: var(--amber-100);
-  color: var(--amber-700);
+  color: var(--accent-strong);
 }
 
 
@@ -438,7 +438,7 @@
 
 .analysis-requests-filter label {
   font-weight: 600;
-  color: var(--charcoal);
+  color: var(--text-primary);
 }
 
 .analysis-requests-filter select {
@@ -475,7 +475,7 @@
 .analysis-request-row-header h3 {
   margin: 0 0 0.25rem;
   font-size: 1rem;
-  color: var(--charcoal);
+  color: var(--text-primary);
 }
 
 .analysis-request-badges {
@@ -542,7 +542,7 @@ ul.selected-videos {
 }
 
 .analysis-steps li.done {
-  color: var(--charcoal);
+  color: var(--text-primary);
 }
 
 .analysis-steps li.current {
@@ -571,7 +571,7 @@ ul.selected-videos {
 .review-content h3 {
   margin: 0 0 1rem;
   font-size: 1.05rem;
-  color: var(--charcoal);
+  color: var(--text-primary);
 }
 
 .review-content dl {
@@ -591,7 +591,7 @@ ul.selected-videos {
 
 .review-content dd {
   margin: 0;
-  color: var(--charcoal);
+  color: var(--text-primary);
   overflow-wrap: anywhere;
 }
 
@@ -614,7 +614,7 @@ ul.selected-videos {
   margin: 0 0 0.75rem;
   font-size: 1.35rem;
   font-weight: 700;
-  color: var(--charcoal);
+  color: var(--text-primary);
 }
 
 .success-content p {

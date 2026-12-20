@@ -68,4 +68,52 @@ describe("App.css — shell & Home/weather token usage", () => {
     );
     expect(selectorBody(".weather-advisor")).toMatch(/--accent/);
   });
+
+  it("never hard-codes charcoal as text colour (unreadable in Night)", () => {
+    // Regression guard: text must go through --text-primary/--text-secondary,
+    // which resolve to light values in Night. Raw --charcoal stays black.
+    // Exception: the pwa-update-banner is a fixed dark surface in both themes
+    // (its white primary button legitimately keeps dark text), so that region
+    // is excised before the assertion.
+    const start = css.indexOf("/* --primary was never defined");
+    const end = css.indexOf("Subscriptions & billing", start);
+    const withoutFixedDarkBanner =
+      start === -1 || end === -1 ? css : css.slice(0, start) + css.slice(end);
+    expect(withoutFixedDarkBanner).not.toMatch(/color:\s*var\(--charcoal\)/);
+    expect(withoutFixedDarkBanner).not.toMatch(/color:\s*var\(--ink\)/);
+  });
+
+  it("never hard-codes white as a surface background (unreadable in Night)", () => {
+    // Regression guard: light surfaces must use --bg-secondary/--bg-primary so
+    // Night swaps them for raised navy. Literal `white` share graphics are the
+    // documented exception and are not matched by this guard.
+    expect(css).not.toMatch(/background(-color)?:\s*var\(--white\)/);
+  });
+
+  it("gives every hero variant a dark Night gradient with light text", () => {
+    // Regression guard: heroes were light tinted gradients (light yellow /
+    // light green) while the heading became near-white in Night — unreadable.
+    // Every variant must define a dark Night gradient via html[data-theme].
+    const heroSection = css.slice(css.indexOf("Night heroes"));
+    for (const hue of ["amber", "blue", "purple", "teal", "slate", "green"]) {
+      expect(heroSection).toMatch(
+        new RegExp(`html\\[data-theme="night"\\][\\s\\S]*?--hero-gradient[\\s\\S]*?var\\(--${hue}-950\\)`),
+      );
+    }
+    // The two standalone heroes are covered too.
+    expect(heroSection).toMatch(/organisations-library-hero[\s\S]*?--teal-950/);
+    expect(heroSection).toMatch(/analysis-library-hero[\s\S]*?--amber-950/);
+  });
+
+  it("re-pins Day tokens inside the fixed-white share cards", () => {
+    // The exported WhatsApp card keeps white background + dark text in both
+    // themes; its scope must override the Night token values.
+    const shareCardScope = css.slice(
+      css.indexOf('html[data-theme="night"] .weather-share-card'),
+      css.indexOf("/* Light neutral panels become raised dark surfaces. */"),
+    );
+    expect(shareCardScope).toMatch(/--text-primary:\s*var\(--charcoal\)/);
+    expect(shareCardScope).toMatch(/--bg-secondary:\s*var\(--white\)/);
+    expect(shareCardScope).toMatch(/--accent:\s*var\(--amber-600\)/);
+  });
 });

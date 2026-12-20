@@ -31,4 +31,12 @@
 - Known exceptions
 
 ---
+
+## 3. Progress log
+
+### 2026-12-20 — removed dead module CSS
+
+`src/styles/modules/*.css` (`_layout.css`, `_mobile-header.css`, `_page-header.css`, `_sidebar.css`) were **not imported anywhere** in the app (verified via a repo-wide grep) and duplicated every selector already defined in `src/App.css` (the live, imported stylesheet). Removed all four dead files and the now-empty `modules/` directory. Build, lint (92 problems, baseline) and the full frontend suite (69 pre-existing failures / 1419 passed) are unchanged — no regression.
+
+---
 *This document is a draft and will be updated after Phase 1 review.*

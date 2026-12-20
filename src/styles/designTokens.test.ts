@@ -122,4 +122,65 @@ describe("Phase 3 — Ocean Performance design tokens", () => {
       expect(night).toContain(token);
     }
   });
+
+  it("defines the remaining design-spec semantic tokens", () => {
+    const root = declaredVars(rootBlock(css));
+    for (const token of [
+      "--radius-full",
+      "--text-on-primary",
+      "--border-focus",
+      "--border-disabled",
+      "--line-height-base",
+      "--line-height-heading",
+      "--max-width-container",
+      "--max-width-page",
+      "--gutter-vertical",
+      "--gutter-horizontal",
+      "--breakpoint-sm",
+      "--breakpoint-md",
+      "--breakpoint-lg",
+      "--breakpoint-xl",
+      "--control-height",
+      "--touch-target-min",
+      "--z-index-base",
+      "--z-index-overlay",
+      "--z-index-modal",
+    ]) {
+      expect(root).toContain(token);
+    }
+    // Accent-linked tokens also have a Night variant.
+    expect(declaredVars(nightBlock(css))).toContain("--text-on-primary");
+    expect(declaredVars(nightBlock(css))).toContain("--border-focus");
+  });
+
+  it("uses a deep-navy Night palette, never teal/green", () => {
+    // Regression guard: the first ocean ramp was teal/cyan (#00838F etc.),
+    // which read as dark green and made the sidebar a bright teal surface.
+    const hexes = Object.fromEntries(
+      Array.from(css.matchAll(/--ocean-(\d+):\s*(#[0-9A-Fa-f]{6})/g)).map(
+        (m) => [`ocean-${m[1]}`, m[2]],
+      ),
+    );
+    // Documented deep-navy palette.
+    expect(hexes["ocean-950"]).toBe("#0D1B33");
+    expect(hexes["ocean-900"]).toBe("#16294A");
+    expect(hexes["ocean-800"]).toBe("#1F3A63");
+    // Blue channel must dominate green in the dark end of the ramp (navy,
+    // not teal/cyan where green ≈ blue).
+    for (const key of ["ocean-700", "ocean-800", "ocean-900", "ocean-950"]) {
+      const [, g, b] = [1, 3, 5].map((i) =>
+        parseInt(hexes[key].slice(i, i + 2), 16),
+      );
+      expect(b).toBeGreaterThan(g);
+      expect(g).toBeLessThan(80);
+    }
+  });
+
+  it("maps Night surfaces to raised navy, not bright teal", () => {
+    const night = nightBlock(css);
+    expect(night).toMatch(/--bg-secondary:\s*var\(--ocean-900\)/);
+    expect(night).toMatch(/--bg-primary:\s*var\(--ocean-950\)/);
+    // Sidebar text must be light blue-grey, not mid-gray on a coloured surface.
+    expect(night).toMatch(/--text-secondary:\s*var\(--slate-300\)/);
+  });
 });

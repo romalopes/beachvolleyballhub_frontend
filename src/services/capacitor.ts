@@ -199,9 +199,19 @@ export async function readFile(fileName: string, directory: Directory = Director
   }
 }
 
+// Day/Night colours for the native status bar, matching the CSS semantic
+// tokens. Day = warm sand (#FDFBF7), Night = deep navy (#0D1B33).
+const STATUS_BAR_COLOURS = {
+  day: "#FDFBF7",
+  night: "#0D1B33",
+} as const;
+
 export async function setStatusBarStyle(dark: boolean) {
   if (isNative) {
     await StatusBar.setStyle({ style: dark ? Style.Dark : Style.Light });
+    await StatusBar.setBackgroundColor({
+      color: dark ? STATUS_BAR_COLOURS.night : STATUS_BAR_COLOURS.day,
+    });
   }
 }
 
@@ -225,8 +235,25 @@ export async function initializeCapacitor() {
   if (!isNative) return;
 
   await StatusBar.setOverlaysWebView({ overlay: false });
-  await StatusBar.setBackgroundColor({ color: "#FDFBF7" });
-  await StatusBar.setStyle({ style: Style.Light });
+
+  // Follow the resolved Day/Night theme (System fallback, honouring any
+  // admin-restricted allowed list) instead of a hard-coded light bar.
+  let osPrefersDark: boolean;
+  try {
+    osPrefersDark =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-color-scheme: dark)").matches;
+  } catch {
+    osPrefersDark = false;
+  }
+  const { effectiveAppearancePreference, readCachedAllowedAppearances, readStoredPreference, resolveTheme } =
+    await import("../theme/appearance");
+  const effective = effectiveAppearancePreference(
+    readStoredPreference(),
+    readCachedAllowedAppearances(),
+  );
+  const theme = resolveTheme({ preference: effective, osPrefersDark, location: null });
+  await setStatusBarStyle(theme === "night");
 
   setTimeout(() => hideSplashScreen(), 1000);
 
