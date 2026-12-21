@@ -86,3 +86,32 @@ The check initially produced two false positives, both fixed before the guard wa
 ### Still pending for this phase
 
 Breakpoints and overflow, keyboard/focus management, reduced motion, zoom/reflow, image alternatives — and the open question of whether to add an e2e/screenshot harness (none exists in `package.json`).
+
+### 2026-12-21 — Correction: the dead `--charcoal-rgb` focus halo
+
+A Phase 12 log entry claimed `--charcoal-rgb` had been removed. **It had not** — it was still live at `src/App.css:12491`:
+
+```css
+.form-group input:focus,
+.form-group select:focus {
+  box-shadow: 0 0 0 2px rgba(var(--charcoal-rgb), 0.2);
+}
+```
+
+`--charcoal-rgb` is defined nowhere, so `rgba(, 0.2)` is invalid and the browser dropped the **entire declaration**. Those inputs therefore had **no visible focus halo at all** — a WCAG 2.4.7 (Focus Visible) failure, not a cosmetic nit.
+
+Worse, the existing "never references an undefined custom property" guard had **parked it on a whitelist** (`expect(undefinedRefs).toEqual(["--charcoal-rgb"])`) rather than failing. A guard that blesses the exact defect it was written to catch provides no protection.
+
+**Fixed:** the pair now follows the app's focus convention — `--focus-ring` on the border, `--accent-soft` as the halo. The whitelist is gone (`expect(undefinedRefs).toEqual([])`), and the scan now strips comments first, so a `var(--x)` written inside an explanatory comment is no longer counted as a live reference (it was producing a false positive on the very comment documenting the fix).
+
+**Verified:** `appShellTokens` 21/21 with an empty whitelist, and the check still fails when a genuinely undefined token is re-injected.
+
+### Guard inventory (verified counts)
+
+| File | Tests |
+|---|---|
+| `appShellTokens.test.ts` | 21 |
+| `cssStructureGuard.test.ts` | 6 |
+| `designTokens.test.ts` | 12 |
+| `nightSurfaceGuard.test.ts` | 1 |
+| **`src/styles/` total** | **40** |

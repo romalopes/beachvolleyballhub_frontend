@@ -12484,11 +12484,15 @@
   background: var(--bg-secondary);
   color: var(--text-primary);
 }
+/* Was `rgba(var(--charcoal-rgb), 0.2)` — --charcoal-rgb is defined nowhere, so
+   the whole box-shadow was invalid and the browser dropped it, leaving these
+   inputs with no visible focus halo at all. Matches the app's focus convention:
+   --focus-ring on the border for contrast, --accent-soft as the halo. */
 .form-group input:focus,
 .form-group select:focus {
   outline: none;
-  border-color: var(--text-primary);
-  box-shadow: 0 0 0 2px rgba(var(--charcoal-rgb), 0.2);
+  border-color: var(--focus-ring);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 /* Reusable organisation search-and-add multi-select. */

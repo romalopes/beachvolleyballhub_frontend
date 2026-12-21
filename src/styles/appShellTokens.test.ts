@@ -168,14 +168,20 @@ describe("App.css — shell & Home/weather token usage", () => {
     const local = new Set(
       Array.from(css.matchAll(/^\s*(--[a-z0-9-]+)\s*:/gm)).map((m) => m[1]),
     );
+    // Strip comments first: a `var(--x)` written inside an explanatory comment
+    // is not a live reference and must not count as one.
+    const code = css.replace(/\/\*[\s\S]*?\*\//g, "");
     const referenced = Array.from(
-      css.matchAll(/var\((--[a-z0-9-]+)[,)]/g),
+      code.matchAll(/var\((--[a-z0-9-]+)[,)]/g),
     ).map((m) => m[1]);
     const undefinedRefs = [
       ...new Set(referenced.filter((t) => !defined.has(t) && !local.has(t))),
     ];
-    // --charcoal-rgb is a documented pre-existing dropped declaration.
-    expect(undefinedRefs).toEqual(["--charcoal-rgb"]);
+    // No whitelist. An undefined custom property is not a cosmetic nit: the
+    // whole declaration is invalid, so the browser silently drops it — that is
+    // how `.form-group input:focus` lost its focus halo entirely (WCAG 2.4.7).
+    // It was previously parked here as "documented pre-existing".
+    expect(undefinedRefs).toEqual([]);
   });
 
   it("keeps the unified tab strip free of primitive and per-page colours", () => {
