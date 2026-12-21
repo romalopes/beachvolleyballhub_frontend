@@ -3635,6 +3635,10 @@
   cursor: pointer;
   transition: background var(--transition);
   border: 1px solid transparent;
+  /* Explicit rather than inherited: the calendar "Today" button and the
+     chevron buttons rely on this, and a missing colour made them render UA
+     black on the dark blue Night surface. */
+  color: var(--text-primary);
 }
 
 /* Locations view switcher: same shared strip language as the public-profile

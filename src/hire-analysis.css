@@ -38,7 +38,7 @@
 }
 
 .step:focus-visible {
-  outline: 2px solid var(--amber-500);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 4px;
   border-radius: var(--radius-md);
 }
@@ -71,9 +71,9 @@
 }
 
 .step.active .step-number {
-  background: var(--amber-500);
+  background: var(--accent-soft);
   border-color: var(--focus-ring);
-  color: var(--white);
+  color: var(--accent-strong);
 }
 
 .step.active .step-label {
@@ -82,9 +82,9 @@
 }
 
 .step.completed .step-number {
-  background: var(--teal-500);
-  border-color: var(--teal-500);
-  color: var(--white);
+  background: var(--bg-tertiary);
+  border-color: var(--border);
+  color: var(--text-primary);
 }
 
 .step.completed .step-label {
@@ -101,7 +101,7 @@
 }
 
 .step-connector--done {
-  background: var(--teal-500);
+  background: var(--accent-soft);
 }
 
 /* ---------- Package catalogue ---------- */
@@ -236,7 +236,7 @@
 .form-group textarea:focus {
   outline: none;
   border-color: var(--focus-ring);
-  box-shadow: 0 0 0 3px var(--amber-100);
+  box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
 .form-group textarea {
@@ -258,7 +258,7 @@
 .error-banner {
   padding: 0.75rem 1rem;
   background: var(--accent-soft);
-  border: 1px solid var(--amber-100);
+  border: 1px solid var(--border);
   border-radius: var(--radius-md);
   color: var(--accent-strong);
   font-size: 0.875rem;
@@ -318,7 +318,7 @@
 .input-with-button input:focus {
   outline: none;
   border-color: var(--focus-ring);
-  box-shadow: 0 0 0 3px var(--amber-100);
+  box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
 .file-upload {
@@ -403,7 +403,7 @@
 }
 
 .btn-remove:hover {
-  background: var(--amber-100);
+  background: var(--accent-soft);
   color: var(--accent-strong);
 }
 
@@ -520,7 +520,7 @@ ul.selected-videos {
 .analysis-progress-track > span {
   display: block;
   height: 100%;
-  background: var(--teal-500);
+  background: var(--accent-soft);
   transition: width 0.3s ease;
 }
 
@@ -546,7 +546,7 @@ ul.selected-videos {
 }
 
 .analysis-steps li.current {
-  color: var(--teal-500);
+  color: var(--accent-soft);
   font-weight: 600;
 }
 
@@ -606,7 +606,7 @@ ul.selected-videos {
 }
 
 .success-icon {
-  color: var(--teal-500);
+  color: var(--accent-soft);
   margin-bottom: 1rem;
 }
 
@@ -748,7 +748,7 @@ ul.selected-videos {
 
 .hire-auth-error {
   margin: 0;
-  color: var(--red-700);
+  color: var(--accent);
   font-size: 0.9rem;
 }
 

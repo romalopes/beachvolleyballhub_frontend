@@ -30,7 +30,7 @@ function cssFiles(dir: string): string[] {
 const THEME_TEXT = /color:\s*var\(--(text-primary|text-secondary|text-muted)\)/;
 const SELF_CONSISTENT =
   /color:\s*var\(--(teal|green|amber|blue|red|orange)-[5-9]00\)/;
-const LIGHT_BG = /background(?:-color)?:\s*var\(--(slate-[0-4]00|sand-[0-4]00|white)\)/;
+const LIGHT_BG = /background(?:-color)?:\s*var\(--(slate-[0-4]00|sand-[0-4]00|amber-[12]00|white)\)/;
 
 /** Extract top-level rules: "sel { body }" — tolerant of comments/newlines. */
 function rules(css: string): Array<{ sel: string; body: string }> {

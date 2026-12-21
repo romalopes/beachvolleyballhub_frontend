@@ -235,6 +235,81 @@ describe("App.css — shell & Home/weather token usage", () => {
     expect(css).toMatch(/\.session-score-table\s*\{[^}]*min-width:\s*640px/);
   });
 
+  it("keeps calendar selection states on theme-aware accent tokens", () => {
+    // Regression guard (tournaments agenda): the selected date fill was the
+    // fixed light primitive --amber-100, which stayed light in Night while
+    // --text-primary became near-white — the day name and date number
+    // disappeared into the yellow. Selection/hover fills must use --accent-soft
+    // (warm in Day, raised navy in Night) so the inherited text stays legible.
+    // These calendar rules live in index.css, not App.css.
+    const indexBody = (fragment: string): string => {
+      const idx = tokens.indexOf(fragment);
+      if (idx === -1) throw new Error(`Could not find ${fragment} in index.css`);
+      const open = tokens.indexOf("{", idx);
+      const close = tokens.indexOf("}", open);
+      return tokens.slice(open + 1, close);
+    };
+
+    // Selectors can appear in a shared rule before their accent-specific one
+    // (and may carry `:not(...)` suffixes), so scan every rule that names the
+    // selector instead of trusting the first match.
+    const rulesFor = (sel: string): string[] => {
+      const esc = sel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const re = new RegExp(`${esc}[^{]*\\{[^}]*\\}`, "g");
+      return Array.from(tokens.matchAll(re)).map((m) => m[0]);
+    };
+
+    for (const sel of [
+      ".compact-day.selected",
+      ".compact-day.today",
+      ".agenda-day-group.selected",
+      ".agenda-view-all-btn",
+      ".home-analysis-view-btn",
+    ]) {
+      const rules = rulesFor(sel);
+      expect(rules.length, sel).toBeGreaterThan(0);
+      // No rule for this selector may keep the fixed light amber fill...
+      for (const rule of rules) {
+        expect(rule, sel).not.toMatch(/var\(--amber-(100|200|300)\)/);
+      }
+      // ...and at least one must carry a theme-aware accent token.
+      expect(
+        rules.some((rule) => /var\(--accent-(soft|border|strong)\)/.test(rule)),
+        sel,
+      ).toBe(true);
+    }
+
+    // Hover states must stay distinct from selection: they use the interactive
+    // --surface-hover token, never the pale --accent-soft (amber-50 in Day is
+    // near-white on the white card) nor a fixed amber primitive.
+    for (const sel of [".compact-day:hover", ".agenda-event-row:hover"]) {
+      const rules = rulesFor(sel);
+      expect(rules.length, sel).toBeGreaterThan(0);
+      for (const rule of rules) {
+        expect(rule, sel).not.toMatch(/var\(--amber-/);
+        expect(rule, sel).not.toMatch(/var\(--accent-soft\)/);
+      }
+      expect(
+        rules.some((rule) => /var\(--surface-hover\)/.test(rule)),
+        sel,
+      ).toBe(true);
+    }
+
+    // The selected day keeps a shape cue, so selection is not hue-only.
+    expect(indexBody(".agenda-day-group.selected")).toMatch(
+      /border-left:\s*3px solid var\(--accent\)/,
+    );
+    // Outside-month dates were a fixed light grey that vanished on the Day
+    // surface; --text-secondary clears AA in both themes.
+    expect(indexBody(".compact-day.outside-month")).toMatch(
+      /color:\s*var\(--text-secondary\)/,
+    );
+    // The global focus halo was the same light primitive.
+    expect(
+      indexBody("input:focus, textarea:focus, select:focus"),
+    ).toMatch(/box-shadow:\s*0 0 0 3px var\(--accent-soft\)/);
+  });
+
   it("uses semantic neutral surfaces for skills/video/analysis panels", () => {
     // Regression guard (Phase 8): neutral surface panels in the skills/drills/
     // video/analysis area were `--slate-100`/`--slate-50` (light in Night)
@@ -280,4 +355,30 @@ describe("App.css — shell & Home/weather token usage", () => {
       expect(body).toMatch(/var\(--teal-/);
     }
   });
+
+  it("keeps unstyled buttons on the ambient text colour, never UA black", () => {
+    // Regression guard (calendar "Today" button): the global button reset set
+    // `background: none` but no colour, so Firefox/Safari applied the UA
+    // `ButtonText` (black) instead of inheriting — black text on the dark blue
+    // Night surface. `.admin-btn` must also declare its own colour rather than
+    // relying on inheritance.
+    // The global reset lives in index.css (read as `tokens`), not App.css.
+    expect(tokens).toMatch(/^button \{[^}]*color:\s*inherit/m);
+    // Anchor to the base rule: `.admin-btn` is also a substring of scoped rules
+    // such as `.home-location-search-controls .admin-btn`.
+    expect(css).toMatch(
+      /^\.admin-btn \{[^}]*color:\s*var\(--text-primary\)/m,
+    );
+    // Every variant must keep overriding the base with its own semantic colour.
+    for (const variant of [
+      ".admin-btn-add",
+      ".admin-btn-remove",
+      ".admin-btn-approve",
+      ".admin-btn-danger",
+      ".admin-btn-success",
+    ]) {
+      expect(selectorBody(variant), variant).toMatch(/color:\s*var\(--/);
+    }
+  });
 });
+

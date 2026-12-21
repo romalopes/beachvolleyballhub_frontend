@@ -336,6 +336,11 @@ button {
   cursor: pointer;
   border: none;
   background: none;
+  /* Without this, Firefox/Safari apply the UA `ButtonText` colour (black)
+     instead of inheriting, so an unstyled button rendered black text on the
+     dark blue Night background. Inherit keeps every button on the ambient
+     text token; explicit colours on component classes still win. */
+  color: inherit;
   font-size: 0.9375rem;
   transition: all var(--transition);
 }
@@ -355,7 +360,9 @@ input, textarea, select {
 
 input:focus, textarea:focus, select:focus {
   border-color: var(--focus-ring);
-  box-shadow: 0 0 0 3px var(--amber-100);
+  /* Token halo (was the fixed light --amber-100, which flared as a bright
+     ring around every focused field on the navy Night surface). */
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .training-selection-group {
@@ -1063,9 +1070,11 @@ ul { list-style: none; }
   min-width: 0;
 }
 
+/* Hover uses the interactive-row token rather than --accent-soft (amber-50 in
+   Day is near-white on the white card, and identical to the selected fill). */
 .compact-day:hover:not(.outside-month):not(.selected) {
   border-color: var(--focus-ring);
-  background: var(--accent-soft);
+  background: var(--surface-hover);
   transform: scale(1.02);
 }
 
@@ -1145,16 +1154,19 @@ ul { list-style: none; }
 .agenda-view-all-btn {
   font-size: 0.8125rem;
   font-weight: 600;
-  color: var(--accent);
+  /* --accent-strong rather than --accent: accent text on a soft accent fill
+     sat near 2.9:1 in Day and got worse in Night, where --accent lightens to
+     amber-400 on a still-light fill. --accent-strong clears AA in both. */
+  color: var(--accent-strong);
   padding: 0.375rem 0.75rem;
-  border: 1px solid var(--amber-300);
+  border: 1px solid var(--accent-border);
   border-radius: var(--radius-md);
-  background: var(--amber-100);
+  background: var(--accent-soft);
   transition: all var(--transition);
 }
 
 .agenda-view-all-btn:hover {
-  background: var(--amber-100);
+  background: var(--accent-soft);
   border-color: var(--focus-ring);
   color: var(--accent-strong);
 }
@@ -1174,8 +1186,11 @@ ul { list-style: none; }
   margin-bottom: 1.25rem;
 }
 
+/* Selected day: same fixed-light-amber trap as the compact grid. The accent
+   bar also gives the selection a shape cue that does not depend on hue. */
 .agenda-day-group.selected {
-  background: var(--amber-100);
+  background: var(--accent-soft);
+  border-left: 3px solid var(--accent);
   border-radius: var(--radius-md);
   padding: 0.75rem;
   margin: 0 -0.75rem;
@@ -1224,16 +1239,22 @@ ul { list-style: none; }
   transition: all var(--transition);
 }
 
+/* Hover is deliberately NOT --accent-soft: that resolves to amber-50 (#FFFBEB)
+   in Day, which is all but invisible on the white --bg-secondary card, and it
+   is also what the *selected* day uses, so hover read as "nothing happened".
+   --surface-hover is the interactive-row token: a warmer/greyer surface change
+   in Day and a raised navy in Night. The amber border, shadow and slide carry
+   the affordance, keeping hover distinct from selection. */
 .agenda-event-row:hover,
 .agenda-event-row:focus-visible {
   border-color: var(--focus-ring);
-  background: var(--amber-100);
+  background: var(--surface-hover);
   box-shadow: var(--shadow-sm);
   transform: translateX(2px);
 }
 
 .agenda-event-row:focus-visible {
-  outline: 2px solid var(--amber-500);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -1257,6 +1278,13 @@ ul { list-style: none; }
 
 .agenda-event-type-icon .tournament-icon {
   color: var(--teal-600);
+}
+
+/* teal-600 sits at ~2.6:1 on the navy card/row surfaces — below the 3:1 bar
+   for non-text content, so the marker all but vanished in Night. --teal-300
+   clears it (~10:1) while keeping the tournament/training distinction. */
+html[data-theme="night"] .agenda-event-type-icon .tournament-icon {
+  color: var(--teal-300);
 }
 /* Responsive adjustments */
 @media (max-width: 640px) {
@@ -1600,13 +1628,13 @@ ul { list-style: none; }
 }
 
 .home-analysis-view-btn {
-  color: var(--accent);
-  background: var(--amber-100);
-  border: 1px solid var(--amber-300);
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
 }
 
 .home-analysis-view-btn:hover {
-  background: var(--amber-100);
+  background: var(--accent-soft);
   border-color: var(--focus-ring);
   color: var(--accent-strong);
 }
