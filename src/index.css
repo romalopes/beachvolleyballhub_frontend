@@ -167,6 +167,19 @@
   /* White */
   --white: #FFFFFF;
 
+  /* Legacy aliases — older sections (install prompt, offline page, membership
+     errors) reference these names; they pre-date the semantic tokens and were
+     never defined, rendering transparent/unreadable. They now map onto the
+     design system so those surfaces work in both themes. */
+  --primary: var(--accent);
+  --primary-dark: var(--accent-strong);
+  --text: var(--text-primary);
+  --background: var(--bg-primary);
+  --surface: var(--bg-card);
+  --surface-active: var(--surface-hover);
+  --danger: var(--red-600);
+  --danger-soft: var(--red-100);
+
   /* Semantic aliases */
   --border: var(--sand-300);
   --border-light: var(--sand-200);
@@ -285,6 +298,10 @@ html[data-theme="night"] {
   --difficulty-intermediate-text: var(--amber-300);
   --difficulty-advanced-bg: var(--ocean-500);
   --difficulty-advanced-text: var(--white);
+
+  /* Legacy alias overrides for contrast on dark surfaces. */
+  --danger: var(--red-400);
+  --danger-soft: var(--red-900);
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }

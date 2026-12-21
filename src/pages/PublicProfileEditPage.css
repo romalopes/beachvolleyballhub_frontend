@@ -1,59 +1,22 @@
-/* Public Profile Edit Page Tabs */
+/* Public Profile Edit Page — the tab strip visual language is shared with the
+   public-profile page tabs ("Unified section tab strip" in App.css): underline
+   indicator, --border-light hairline, --accent active state, --focus-ring
+   focus. This file keeps only the editor's panel and focus behaviour. */
 .modal-tabs {
-  display: flex;
-  gap: 0;
-  margin-bottom: -1px;
-  border-bottom: 2px solid #e2e8f0;
   padding: 0 0.5rem;
 }
 
-.modal-tab {
-  padding: 0.625rem 1.25rem;
-  margin: 0 0.125rem;
-  border-radius: 6px 6px 0 0;
-  font-size: 0.875rem;
-  font-weight: 500;
-  cursor: pointer;
-  background: transparent;
-  border: 2px solid transparent;
-  border-bottom: 2px solid #e2e8f0;
-  color: #64748b;
-  transition: all 0.2s ease;
-  position: relative;
-  z-index: 1;
-}
-
-.modal-tab:hover:not(.active) {
-  background-color: rgba(0, 0, 0, 0.02);
-  color: #334155;
-  border-color: #e2e8f0;
-  border-bottom-color: #e2e8f0;
-}
-
-.modal-tab.active {
-  background-color: #fff;
-  color: #3b82f6;
-  border-color: #e2e8f0;
-  border-bottom-color: #fff;
-  margin-bottom: -2px;
-  font-weight: 600;
-}
-
-.modal-tab:focus-visible {
-  outline: 2px solid #3b82f6;
-  outline-offset: -2px;
-}
-
 .modal-tab-panel {
-  border: 2px solid #e2e8f0;
+  border: 2px solid var(--border-light);
   border-top: none;
   border-radius: 0 0 8px 8px;
   padding: 1.5rem;
-  background: #fff;
+  background: var(--bg-secondary);
   margin-top: 0;
 }
 
-/* Focus styles for accessibility */
+/* Suppress the default focus ring for pointer interaction; keyboard focus is
+   handled by the shared :focus-visible rule in App.css. */
 .modal-tab:focus {
   outline: none;
 }

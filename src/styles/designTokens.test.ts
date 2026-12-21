@@ -90,6 +90,27 @@ describe("Phase 3 — Ocean Performance design tokens", () => {
     expect(rootBlockText).toMatch(/--header-height:\s*72px/);
   });
 
+  it("defines legacy aliases for pre-theme sections in both themes", () => {
+    // Regression guard: the install prompt, offline page and membership error
+    // styles reference the pre-design-system token names (--primary, --text,
+    // --surface, --danger, ...). Without these aliases they render with
+    // transparent backgrounds and unreadable text.
+    const root = declaredVars(rootBlock(css));
+    for (const token of [
+      "--primary",
+      "--primary-dark",
+      "--text",
+      "--background",
+      "--surface",
+      "--surface-active",
+      "--danger",
+    ]) {
+      expect(root).toContain(token);
+    }
+    // Danger text needs a lighter shade on dark surfaces.
+    expect(declaredVars(nightBlock(css))).toContain("--danger");
+  });
+
   it("defines accent and interactive-state tokens in both themes", () => {
     const root = declaredVars(rootBlock(css));
     const night = declaredVars(nightBlock(css));

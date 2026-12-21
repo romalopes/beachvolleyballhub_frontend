@@ -8,6 +8,7 @@ import { resolve } from "node:path";
  * `--amber-*`) that break in the Night theme.
  */
 const css = readFileSync(resolve(process.cwd(), "src/App.css"), "utf8");
+const tokens = readFileSync(resolve(process.cwd(), "src/index.css"), "utf8");
 
 /** The CSS block body that follows a selector line containing `fragment`. */
 function selectorBody(fragment: string): string {
@@ -115,5 +116,69 @@ describe("App.css — shell & Home/weather token usage", () => {
     expect(shareCardScope).toMatch(/--text-primary:\s*var\(--charcoal\)/);
     expect(shareCardScope).toMatch(/--bg-secondary:\s*var\(--white\)/);
     expect(shareCardScope).toMatch(/--accent:\s*var\(--amber-600\)/);
+  });
+
+  it("uses semantic surfaces (not light primitives) for the public profile header", () => {
+    // Regression guard: the header kept a light sand panel via a fallback
+    // syntax var(--sand-50, #fafaf9) that the primitive sweeps did not match,
+    // leaving white text on a light panel in Night ("white + gray" report).
+    const headerBlock = css.slice(
+      css.indexOf(".public-profile-header {"),
+      css.indexOf(".public-profile-cover"),
+    );
+    expect(headerBlock).toMatch(/background:\s*var\(--bg-primary\)/);
+    expect(headerBlock).not.toMatch(/var\(--sand-/);
+    // Avatar placeholder icon and the experience line must follow text tokens.
+    const avatarBlock = css.slice(
+      css.indexOf(".public-profile-avatar {"),
+      css.indexOf(".public-profile-header__identity"),
+    );
+    expect(avatarBlock).toMatch(/color:\s*var\(--text-secondary\)/);
+  });
+
+  it("keeps the PWA banner button dark-on-white in both themes", () => {
+    // Regression guard: the sweep must not retoken the banner's white button
+    // label — it is a fixed dark surface, so the label stays charcoal.
+    const bannerBlock = css.slice(
+      css.indexOf(".pwa-update-banner__btn--primary"),
+      css.indexOf(".pwa-update-banner__btn--primary:hover"),
+    );
+    expect(bannerBlock).toMatch(/color:\s*var\(--charcoal\)/);
+    expect(bannerBlock).not.toMatch(/--text-primary/);
+  });
+
+  it("never references an undefined custom property", () => {
+    // Regression guard: fallback syntax var(--x, fallback) and undefined
+    // legacy names (--bg-subtle, --error-600, --option-bg, --danger, ...)
+    // previously hid light surfaces and state colours from both the token
+    // sweeps and the browser (declarations silently dropped).
+    const defined = new Set(
+      Array.from(tokens.matchAll(/(--[a-z0-9-]+)\s*:/g)).map((m) => m[1]),
+    );
+    // Locally scoped custom properties defined inside App.css itself.
+    const local = new Set(
+      Array.from(css.matchAll(/^\s*(--[a-z0-9-]+)\s*:/gm)).map((m) => m[1]),
+    );
+    const referenced = Array.from(
+      css.matchAll(/var\((--[a-z0-9-]+)[,)]/g),
+    ).map((m) => m[1]);
+    const undefinedRefs = [
+      ...new Set(referenced.filter((t) => !defined.has(t) && !local.has(t))),
+    ];
+    // --charcoal-rgb is a documented pre-existing dropped declaration.
+    expect(undefinedRefs).toEqual(["--charcoal-rgb"]);
+  });
+
+  it("keeps the unified tab strip free of primitive and per-page colours", () => {
+    // Regression guard: the two tab strips (public-profile page + editor)
+    // share one visual language; neither may regress to light primitives
+    // (sand-200 line) or page-specific hues (amber-500/blue-500 indicators).
+    const sharedStart = css.indexOf("Unified section tab strip");
+    const sharedEnd = css.indexOf(".profile-lightbox button:focus-visible");
+    const shared = css.slice(sharedStart, sharedEnd);
+    expect(shared).not.toMatch(/var\(--(sand|blue|amber)-/);
+    for (const token of ["--border-light", "--accent", "--focus-ring"]) {
+      expect(shared).toContain(`var(${token})`);
+    }
   });
 });
