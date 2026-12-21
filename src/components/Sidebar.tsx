@@ -107,7 +107,10 @@ export default function Sidebar({
   onExpandMenu?: () => void;
 } = {}) {
   const { user, logout, impersonation, stopImpersonating } = useAuth();
-  const { exit: exitTestAccess } = useTestAccess();
+  const {
+    exit: exitTestAccess,
+    hasActiveSession,
+  } = useTestAccess();
   const navigate = useNavigate();
   // The current path decides which group is marked as holding the open page.
   const { pathname } = useLocation();
@@ -237,20 +240,27 @@ export default function Sidebar({
           );
         })}
       </nav>
-      <div className="sidebar-test-access">
-        <button
-          type="button"
-          className="test-access-exit"
-          onClick={() => {
-            exitTestAccess();
-            navigate("/test-access");
-          }}
-          title="Clear private test access"
-        >
-          <ShieldOff size={14} />
-          Exit Test Mode
-        </button>
-      </div>
+      {/* Only offered when a real test-access token is stored. With the
+          server-side gate disabled (TEST_ACCESS_PASSWORD unset) the app is
+          simply open — this used to render unconditionally, so every user saw
+          an "Exit Test Mode" control that cleared nothing and bounced them to
+          a gate page that immediately returned them. */}
+      {hasActiveSession && (
+        <div className="sidebar-test-access">
+          <button
+            type="button"
+            className="test-access-exit"
+            onClick={() => {
+              exitTestAccess();
+              navigate("/test-access");
+            }}
+            title="Clear private test access"
+          >
+            <ShieldOff size={14} />
+            Exit Test Mode
+          </button>
+        </div>
+      )}
       {impersonation.active && impersonation.realAdmin && (
         <div
           className="sidebar-impersonation"

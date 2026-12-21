@@ -9,8 +9,17 @@ vi.mock("../auth/AuthContext", () => ({
 }));
 
 vi.mock("../auth/TestAccessContext", () => ({
-  useTestAccess: () => ({ exit: vi.fn() }),
+  useTestAccess: () => ({
+    exit: testAccessState.exit,
+    hasActiveSession: testAccessState.hasActiveSession,
+  }),
 }));
+
+let testAccessState = {
+  exit: vi.fn(),
+  /** Whether a real test-access token is stored (drives the Exit control). */
+  hasActiveSession: false,
+};
 
 let authState: {
   user: { roles?: string[]; email_address?: string; name?: string } | null;
@@ -65,6 +74,7 @@ beforeEach(() => {
     logout: vi.fn(),
     stopImpersonating: vi.fn(),
   };
+  testAccessState = { exit: vi.fn(), hasActiveSession: false };
 });
 
 const renderCollapsedSidebar = (onExpandMenu = vi.fn()) =>
@@ -329,5 +339,30 @@ describe("Sidebar impersonation banner", () => {
     expect(
       screen.queryByRole("button", { name: /return to admin/i }),
     ).not.toBeInTheDocument();
+  });
+
+  it("hides Exit Test Mode while the server-side gate is disabled", () => {
+    // TEST_ACCESS_PASSWORD unset -> the app is simply open. The control used to
+    // render unconditionally, so every user was offered an exit that cleared
+    // nothing and bounced them to a gate page that returned them immediately.
+    testAccessState = { exit: vi.fn(), hasActiveSession: false };
+
+    renderSidebar();
+
+    expect(
+      screen.queryByRole("button", { name: /exit test mode/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("offers Exit Test Mode when a real test-access token is stored", async () => {
+    const exit = vi.fn();
+    testAccessState = { exit, hasActiveSession: true };
+
+    renderSidebar();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: /exit test mode/i }),
+    );
+    expect(exit).toHaveBeenCalled();
   });
 });
