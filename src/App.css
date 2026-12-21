@@ -5040,11 +5040,13 @@
 }
 
 /* Publish is the primary action. Uses --charcoal (the project's brand ink,
-   cf. .difficulty.advanced) because there is no --navy token in the theme. */
+   cf. .difficulty.advanced) because there is no --navy token in the theme.
+   The border matches the fill rather than tracking --text-primary, which would
+   invert to a light ring on the dark fill in Night. */
 .assessment-definition-actions .admin-btn-add {
   color: var(--white);
   background: var(--charcoal);
-  border-color: var(--text-primary);
+  border-color: var(--charcoal);
 }
 
 .assessment-definition-actions .admin-btn-add:hover:not(:disabled) {
@@ -10977,7 +10979,10 @@
 .score-cell-input:focus {
   outline: none;
   border-color: var(--focus-ring);
-  box-shadow: 0 0 0 3px var(--amber-100);
+  /* Token halo (was --amber-100, a light primitive that flared on the navy
+     Night surface). --accent-soft resolves to a warm halo in Day and a raised
+     navy ring in Night, and the --focus-ring border carries the contrast. */
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .score-cell-input:disabled {
@@ -10987,8 +10992,12 @@
   cursor: default;
 }
 
+/* Invalid entries must not rely on colour alone: the dashed border is a
+   shape cue that survives monochrome and colour-blind rendering, backed by
+   aria-invalid + the visually-hidden message in SpreadsheetScoreGrid. */
 .score-cell-input.invalid {
   border-color: var(--accent);
+  border-style: dashed;
   background: var(--accent-soft);
   color: var(--accent);
 }

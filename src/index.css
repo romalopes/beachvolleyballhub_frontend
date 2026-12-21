@@ -1065,12 +1065,15 @@ ul { list-style: none; }
 
 .compact-day:hover:not(.outside-month):not(.selected) {
   border-color: var(--focus-ring);
-  background: var(--amber-100);
+  background: var(--accent-soft);
   transform: scale(1.02);
 }
 
 .compact-day.outside-month {
-  color: var(--slate-300);
+  /* Was --slate-300: a fixed light grey that all but vanished on the warm
+     Day surface. --text-secondary clears AA in both themes; the --bg-primary
+     fill and absent markers still read as de-emphasised. */
+  color: var(--text-secondary);
   background: var(--bg-primary);
   border-color: var(--border-light);
 }
@@ -1078,13 +1081,17 @@ ul { list-style: none; }
 .compact-day.today:not(.outside-month) {
   border-color: var(--focus-ring);
   background: var(--accent-soft);
-  box-shadow: 0 0 0 2px var(--amber-100);
+  box-shadow: 0 0 0 2px var(--accent-border);
 }
 
+/* Selected date: the fill was the fixed light primitive --amber-100, which
+   stayed light in Night while --text-primary became near-white — the date
+   number disappeared into the yellow. --accent-soft resolves to a warm tint
+   in Day and a raised navy in Night, so the inherited text stays legible. */
 .compact-day.selected {
   border-color: var(--accent);
-  background: var(--amber-100);
-  box-shadow: 0 0 0 2px var(--amber-200);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 2px var(--accent-border);
   z-index: 1;
 }
 

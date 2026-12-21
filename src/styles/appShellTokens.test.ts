@@ -80,8 +80,14 @@ describe("App.css — shell & Home/weather token usage", () => {
     const end = css.indexOf("Subscriptions & billing", start);
     const withoutFixedDarkBanner =
       start === -1 || end === -1 ? css : css.slice(0, start) + css.slice(end);
-    expect(withoutFixedDarkBanner).not.toMatch(/color:\s*var\(--charcoal\)/);
-    expect(withoutFixedDarkBanner).not.toMatch(/color:\s*var\(--ink\)/);
+    // `(?<![-\w])` so this only matches the `color` property and not
+    // `border-color`/`outline-color`, which are not text colours.
+    expect(withoutFixedDarkBanner).not.toMatch(
+      /(?<![-\w])color:\s*var\(--charcoal\)/,
+    );
+    expect(withoutFixedDarkBanner).not.toMatch(
+      /(?<![-\w])color:\s*var\(--ink\)/,
+    );
   });
 
   it("never hard-codes white as a surface background (unreadable in Night)", () => {
@@ -204,7 +210,30 @@ describe("App.css — shell & Home/weather token usage", () => {
     expect(strip).not.toMatch(/var\(--teal-/);
   });
 
+  it("keeps the assessment score grid theme-safe and non-colour-dependent", () => {
+    // Regression guard (Phase 11): the score grid is the high-risk data-entry
+    // surface. The focus halo used the light --amber-100 primitive (flared on
+    // the navy Night surface) and the invalid state was colour-only.
+    const focus = selectorBody(".score-cell-input:focus");
+    expect(focus).toMatch(/border-color:\s*var\(--focus-ring\)/);
+    expect(focus).not.toMatch(/var\(--amber-/);
 
+    // Invalid needs a shape cue that survives monochrome, on top of colour.
+    const invalid = selectorBody(".score-cell-input.invalid");
+    expect(invalid).toMatch(/border-style:\s*dashed/);
+    expect(invalid).not.toMatch(/var\(--(slate|sand)-/);
+
+    // The grid must stay readable: semantic surfaces, sticky header, and
+    // intentional horizontal scrolling rather than shrunken text.
+    const wrapper = selectorBody(".session-score-table-wrapper");
+    expect(wrapper).toMatch(/overflow-x:\s*auto/);
+    const th = selectorBody(".session-score-table th");
+    expect(th).toMatch(/position:\s*sticky/);
+    expect(th).toMatch(/background:\s*var\(--bg-tertiary\)/);
+    // `selectorBody` would find the `-wrapper` rule first, so match the exact
+    // table rule: scrolling is intentional rather than shrinking the text.
+    expect(css).toMatch(/\.session-score-table\s*\{[^}]*min-width:\s*640px/);
+  });
 
   it("uses semantic neutral surfaces for skills/video/analysis panels", () => {
     // Regression guard (Phase 8): neutral surface panels in the skills/drills/
