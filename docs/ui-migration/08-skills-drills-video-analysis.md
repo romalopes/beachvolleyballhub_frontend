@@ -44,5 +44,22 @@
 
 **Deferred (in progress, not complete):** the rest of the skills/drills/video/analysis area in `src/App.css` still uses day-only primitives (`~393` refs across `.library-hero`, `.drill-*`, `.training-drill-*`, `.analysis-*`). Completion requires careful per-selector migration of `--white`/`--charcoal`/`--slate-*`/`--amber-*` while preserving dark surfaces and status colours — tracked for the next batch.
 
+### 2026-12-20 — Batch B: neutral surface panels migrated to semantic bg tokens
+
+**Approach:** audited every skills/drills/video/analysis selector with a light primitive background and classified each into (a) *neutral surface panels* — paired with `--text-*` that becomes light in Night, therefore unreadable; or (b) *status/identity tints* — a light tint paired with a matching dark hue (e.g. `--teal-50`/`--teal-600`) that stays self-consistent and readable on a dark background, and which the project keeps by convention.
+
+**Migrated (neutral surfaces, Day-preserved, Night-adaptive):**
+- `.video-thumb-placeholder`, `.videos-thumbnail` → `--bg-tertiary` (was `--slate-100`).
+- `.analysis-packages-key`, `.analysis-packages-include.off`, `.analysis-packages-status-off` → `--bg-tertiary` + `--border-light` (was `--slate-100`/`--slate-200`).
+- `.drill-btn:hover:not(:disabled)` → `--surface-hover` (was `--slate-100`; Day value identical).
+
+**Kept as self-consistent status/identity tints (readable in Night):** `.tag-teal`, `.analysis-status-badge.status-published`, `.analysis-readiness.is-ready`, `.analysis-packages-include.on`, `.video-list-selector button.active`, `.video-form-mode button.active`, `.videos-section-count`, `.video-tag-chips` — teal-50 bg + teal-500/600/700 text.
+
+**Already Night-covered by the curated override list (no change):** `.drill-legend`, `.drill-json-preview`, `.drill-builder-add/remove-btn`, `.drill-orientation-btn`, `.drill-definition-panel-tab:hover`, `.drill-builder-chip.selected` (lines ~22190-22197).
+
+**Guards added (2):** the six neutral panels must carry a semantic bg token and not a `--slate-`/`--sand-`/`--white` background; the status/identity tints must keep their teal pairing. Build ✓ 364ms, targeted suites ✓.
+
+**Remaining (Phase 8 still open):** other feature-level primitives across the skills/drills/analysis area that are not neutral-surface panels (status/identity hues, accent buttons, fixed-dark surfaces) — each audited as self-consistent and left intentionally. Full per-selector sweep of any remaining genuinely-broken Day primitives, plus visual comparison, deferred to later batches / Phase 15.
+
 ---
 *This document is a draft and will be updated after Phase 1 review.*

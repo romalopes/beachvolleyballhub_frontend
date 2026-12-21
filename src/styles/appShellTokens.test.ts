@@ -181,4 +181,50 @@ describe("App.css — shell & Home/weather token usage", () => {
       expect(shared).toContain(`var(${token})`);
     }
   });
+
+  it("uses semantic neutral surfaces for skills/video/analysis panels", () => {
+    // Regression guard (Phase 8): neutral surface panels in the skills/drills/
+    // video/analysis area were `--slate-100`/`--slate-50` (light in Night)
+    // while their paired text becomes light too — unreadable. They must use
+    // the semantic bg tokens so Day is preserved and Night adapts.
+    // Match the rule block whose selector line is the target and that also
+    // carries the expected semantic background.
+    const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const ruleWith = (sel: string, bg: string) =>
+      new RegExp(
+        `(^|\\n)\\s*${esc(sel)}\\s*\\{[^}]*?background(?:-color)?:\\s*var\\(${bg}\\)`,
+      );
+    for (const [sel, bg] of [
+      [".video-thumb-placeholder", "--bg-tertiary"],
+      [".videos-thumbnail", "--bg-tertiary"],
+      [".analysis-packages-key", "--bg-tertiary"],
+      [".analysis-packages-include.off", "--bg-tertiary"],
+      [".analysis-packages-status-off", "--bg-tertiary"],
+      [".drill-btn:hover:not(:disabled)", "--surface-hover"],
+    ] as const) {
+      const m = css.match(ruleWith(sel, bg));
+      expect(m).not.toBeNull();
+      const blockStart = m?.index ?? -1;
+      const block = css.slice(blockStart, css.indexOf("}", blockStart) + 1);
+      expect(block).not.toMatch(/background(?:-color)?:\s*var\(--(slate|sand|white)\)/);
+    }
+  });
+
+  it("keeps status/identity tints self-consistent (readable in Night)", () => {
+    // Regression guard (Phase 8): intentional status/identity chips pair a
+    // light tint with a matching dark hue (teal-50 / teal-600, etc.) so they
+    // stay readable as-is on a dark background. They must NOT be forced onto
+    // the neutral bg tokens.
+    for (const sel of [
+      ".tag-teal",
+      ".analysis-status-badge.status-published",
+      ".analysis-readiness.is-ready",
+      ".analysis-packages-include.on",
+      ".video-list-selector button.active",
+      ".video-form-mode button.active",
+    ]) {
+      const body = selectorBody(sel);
+      expect(body).toMatch(/var\(--teal-/);
+    }
+  });
 });

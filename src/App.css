@@ -4239,7 +4239,7 @@
   cursor: pointer;
 }
 .drill-btn:hover:not(:disabled) {
-  background: var(--slate-100);
+  background: var(--surface-hover);
 }
 .drill-btn:disabled {
   opacity: 0.4;
@@ -7407,7 +7407,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--slate-100);
+  background: var(--bg-tertiary);
   color: var(--text-muted);
 }
 
@@ -7442,7 +7442,7 @@
 .videos-thumbnail {
   position: relative;
   aspect-ratio: 16 / 9;
-  background: var(--slate-100);
+  background: var(--bg-tertiary);
 }
 
 .videos-thumbnail img {
@@ -18966,8 +18966,8 @@
   margin-top: 0.15rem;
   padding: 0.05rem 0.4rem;
   border-radius: 6px;
-  background: var(--slate-100);
-  border: 1px solid var(--slate-200);
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-light);
   color: var(--text-secondary);
   font-size: 0.7rem;
 }
@@ -19001,8 +19001,8 @@
 }
 
 .analysis-packages-include.off {
-  background: var(--slate-100);
-  border: 1px solid var(--slate-200);
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-light);
   color: var(--text-muted);
 }
 
@@ -19014,8 +19014,8 @@
 
 /* Hidden packages read as greyed-out rather than absent. */
 .analysis-packages-status-off {
-  background: var(--slate-100);
-  border-color: var(--slate-200);
+  background: var(--bg-tertiary);
+  border-color: var(--border-light);
   color: var(--text-secondary);
 }
 
