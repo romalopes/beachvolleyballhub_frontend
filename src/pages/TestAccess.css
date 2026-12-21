@@ -92,20 +92,6 @@
   margin: 0.9rem 0 0;
 }
 
-.test-access-exit {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  color: rgba(255, 255, 255, 0.55);
-  font-size: 0.8rem;
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 0;
-  margin-top: 0.5rem;
-}
-
-.test-access-exit:hover {
-  color: rgba(255, 255, 255, 0.85);
-  text-decoration: underline;
-}
+/* .test-access-exit moved to src/App.css — Sidebar.tsx is its only consumer and
+   the sidebar is theme-aware, so the rule needs semantic tokens rather than the
+   fixed-dark palette this file uses. */

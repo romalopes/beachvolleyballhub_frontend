@@ -9,6 +9,10 @@ import { resolve } from "node:path";
  */
 const css = readFileSync(resolve(process.cwd(), "src/App.css"), "utf8");
 const tokens = readFileSync(resolve(process.cwd(), "src/index.css"), "utf8");
+const testAccessCss = readFileSync(
+  resolve(process.cwd(), "src/pages/TestAccess.css"),
+  "utf8",
+);
 
 /** The CSS block body that follows a selector line containing `fragment`. */
 function selectorBody(fragment: string): string {
@@ -385,6 +389,20 @@ describe("App.css — shell & Home/weather token usage", () => {
     ]) {
       expect(selectorBody(variant), variant).toMatch(/color:\s*var\(--/);
     }
+  });
+  it("gives the sidebar Exit Test Mode control theme-aware text", () => {
+    // This rule lived in src/pages/TestAccess.css with
+    // `color: rgba(255, 255, 255, 0.55)`. That reads fine over the fixed-dark
+    // test-access card, but Sidebar.tsx is the only consumer and the Day
+    // sidebar is `--bg-secondary` (white) — so the control was white-on-white
+    // and invisible in Light mode.
+    const body = selectorBody(".test-access-exit {");
+    expect(body).toMatch(/color:\s*var\(--text-(secondary|muted)\)/);
+    expect(body).not.toMatch(/rgba\(\s*255,\s*255,\s*255/);
+
+    // It must not be re-declared in the page stylesheet either, or whichever
+    // file wins the cascade silently reverts the fix.
+    expect(testAccessCss).not.toMatch(/\.test-access-exit\s*\{/);
   });
 });
 

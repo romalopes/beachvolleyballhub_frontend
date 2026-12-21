@@ -315,6 +315,31 @@
   line-height: 1.5;
 }
 
+/* Sidebar "Exit Test Mode" control. Styled here rather than in
+   `src/pages/TestAccess.css` because `Sidebar.tsx` is its only consumer — the
+   rule used to live in a *page* stylesheet, and the sidebar is not that page.
+   It also used `color: rgba(255, 255, 255, 0.55)`, which is correct over the
+   fixed-dark test-access card but renders as white-on-white over the Day
+   sidebar (`--bg-secondary` is white) — i.e. invisible. --text-secondary is
+   slate-500 in Day (4.76:1) and slate-300 in Night (9.75:1). */
+.test-access-exit {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.test-access-exit:hover {
+  color: var(--text-primary);
+  text-decoration: underline;
+}
+
 /* Mobile header */
 .mobile-header {
   display: none;

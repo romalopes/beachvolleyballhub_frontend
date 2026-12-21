@@ -46,4 +46,61 @@ Both themes, interactive states, keyboard, accessible names, focus, disabled/loa
 - Public profile fields follow existing visibility rules
 
 ---
+
+## 6. The 69 pre-existing failures — triaged and proven pre-existing
+
+Every phase of this migration has reported "69 failed" as its regression baseline. **That
+number had never actually been verified** — it was carried forward on trust. It has now been
+checked against source.
+
+### Method
+
+`git worktree` at `c1a88a2` (*people suggested*) — the commit immediately **before**
+`5f6b7a0 Begin of UI_Design_migration_287` — with `node_modules` symlinked, running the 14
+failing test files at both revisions and comparing.
+
+### Result
+
+| Group | Files | Pre-migration `c1a88a2` | Current `5fb90ad` |
+|---|---|---|---|
+| Training, Home, Sidebar, App, weatherAdvisorPreferences | 5 | **42 failed \| 18 passed** | **42 failed \| 18 passed** |
+| TrainingFormPage, Tournaments, Schedule, PlayerDetail, Identity, CoachDetail, people, ClaimInvitationPanel, ProfileManagementDashboard | 9 | **27 failed \| 92 passed** | **27 failed \| 92 passed** |
+| **Total** | **14** | **69 failed** | **69 failed** |
+
+Byte-identical counts in both groups. **All 69 failures predate the migration.** No phase of
+the UI work introduced a test regression, and the baseline figure is now evidence-backed rather
+than assumed.
+
+### Root-cause breakdown
+
+*Indicative, not exhaustive: these are counts of error **lines**, and several failures emit more
+than one — so the column does not sum to 69.*
+
+| Cause | Lines seen | Nature |
+|---|---|---|
+| `TestingLibraryElementError: Unable to find …` | 24 | Stale test expectations after UI/copy changes |
+| `Found multiple elements` (ambiguous queries) | 9 | Tests query by name without scoping — e.g. 5 × `/Create Training/i`, 4 × `/Save Changes/i` |
+| `Invalid URL` / `Failed to parse URL` | 6 | jsdom has no base URL for relative `/api/v1/...` fetches; mocks not intercepting |
+| `API Error: 404` | 2 | Mock not matching the route |
+| `AssertionError` (incl. object-shape drift) | 2 | e.g. weather preferences now return 6 keys where the test expects 4 |
+
+None of these are styling or token failures — the CSS guards (`appShellTokens`,
+`cssStructureGuard`, `designTokens`, `nightSurfaceGuard`, 40 tests) are all green and unaffected.
+
+### Recommendation
+
+Fix these **separately from the migration**, because they are product/test drift rather than
+migration damage, and mixing them would make the migration's regression signal unreadable. The
+cheapest wins first:
+
+1. **Scope the ambiguous queries** (9) — add a container or use `getAllByRole` with an index.
+   Purely mechanical, no product decision needed.
+2. **Give the test env a base URL** (6) — one `VITE_API_BASE` or a jsdom `url` option.
+3. **Re-point the stale text/shape expectations** (24 + 2) — requires confirming the *current*
+   product behaviour is the intended behaviour, so it needs a product eye.
+
+Until then, **"69 failed" is a safe baseline** to quote — with the caveat that a new failure
+hiding *inside* an already-red file would not be noticed. Running the 14 files individually, or
+fixing them, is the only way to get signal from those files.
+---
 *This document is a draft and will be updated after Phase 1 review.*
