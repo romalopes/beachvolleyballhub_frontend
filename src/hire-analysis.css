@@ -689,7 +689,7 @@ ul.selected-videos {
   padding: 1.5rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  background: var(--slate-50);
+  background: var(--bg-secondary);
   display: flex;
   flex-direction: column;
   gap: 1rem;

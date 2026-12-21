@@ -19142,8 +19142,8 @@
 }
 
 .config-field input:disabled {
-  background: var(--slate-100);
-  color: var(--text-secondary);
+  background: var(--bg-tertiary);
+  color: var(--text-muted);
   cursor: not-allowed;
 }
 
@@ -20070,7 +20070,7 @@
   object-fit: cover;
   overflow: hidden;
   border-radius: 50%;
-  background: var(--sand-200);
+  background: var(--bg-tertiary);
   color: var(--text-secondary);
 }
 .public-profile-header__identity {

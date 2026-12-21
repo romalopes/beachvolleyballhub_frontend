@@ -134,6 +134,9 @@ describe("App.css — shell & Home/weather token usage", () => {
       css.indexOf(".public-profile-header__identity"),
     );
     expect(avatarBlock).toMatch(/color:\s*var\(--text-secondary\)/);
+    // Avatar chip must use a semantic neutral surface, not a light sand tone.
+    expect(avatarBlock).toMatch(/background:\s*var\(--bg-tertiary\)/);
+    expect(avatarBlock).not.toMatch(/var\(--sand-/);
   });
 
   it("keeps the PWA banner button dark-on-white in both themes", () => {
