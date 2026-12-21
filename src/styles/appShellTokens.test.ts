@@ -184,6 +184,27 @@ describe("App.css — shell & Home/weather token usage", () => {
       expect(shared).toContain(`var(${token})`);
     }
   });
+  it("styles the locations view switcher with the shared tab language", () => {
+    // Regression guard (locations menu): the `.admin-toolbar` tablist had no
+    // CSS definition, so the location view tabs rendered as plain unstyled
+    // buttons with the teal `admin-btn-add` chip masquerading as the active
+    // state. It must use the same accent-underline strip language, scoped to
+    // the role="tablist" toolbar (the second toolbar is the search bar).
+    const toolbarStart = css.indexOf('.admin-toolbar[role="tablist"]');
+    const toolbarEnd = css.indexOf(
+      ".admin-btn-add {",
+      css.indexOf(".admin-btn:focus-visible", toolbarStart),
+    );
+    const strip = css.slice(toolbarStart, toolbarEnd);
+    expect(strip).toMatch(/border-bottom:\s*2px solid var\(--border-light\)/);
+    expect(strip).toMatch(/border-bottom-color:\s*var\(--accent\)/);
+    expect(strip).toMatch(/outline:\s*2px solid var\(--focus-ring\)/);
+    expect(strip).toMatch(/color:\s*var\(--text-secondary\)/);
+    // The active tab must not fall back to the teal chip.
+    expect(strip).not.toMatch(/var\(--teal-/);
+  });
+
+
 
   it("uses semantic neutral surfaces for skills/video/analysis panels", () => {
     // Regression guard (Phase 8): neutral surface panels in the skills/drills/

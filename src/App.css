@@ -3637,6 +3637,51 @@
   border: 1px solid transparent;
 }
 
+/* Locations view switcher: same shared strip language as the public-profile
+   tabs (accent underline on the active tab, theme-aware hairline, inset focus
+   ring). Scoped to the role="tablist" toolbar so the adjacent search bar keeps
+   its own layout. */
+.admin-toolbar[role="tablist"] {
+  display: flex;
+  gap: 0;
+  flex-wrap: wrap;
+  border-bottom: 2px solid var(--border-light);
+  margin-bottom: 1rem;
+}
+
+.admin-toolbar[role="tablist"] .admin-btn {
+  border: 0;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -2px;
+  padding: 0.7rem 1rem;
+  border-radius: 6px 6px 0 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.admin-toolbar[role="tablist"] .admin-btn:hover:not(.admin-btn-add) {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.admin-toolbar[role="tablist"] .admin-btn.admin-btn-add {
+  border-bottom-color: var(--accent);
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.admin-toolbar[role="tablist"] .admin-btn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
 .admin-btn-add {
   background: var(--teal-50);
   border-color: var(--teal-100);

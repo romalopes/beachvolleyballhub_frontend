@@ -186,5 +186,21 @@
 
 **Exit criterion met:** all four Batches complete; no visual screenshot comparison (deferred to Phase 15).
 
+### 2026-12-20 — Phase 7 (Batch 5): locations view switcher tab strip
+
+**User report:** the `/locations` page's view-switcher menu (`admin-toolbar[role="tablist"]`) looked unlike the public-profile tabs.
+
+**Cause:** the `.admin-toolbar` tablist had **no CSS definition** — the six location view tabs (All / Proposed / Rejected / Inactive / Places to play / Not places to play) rendered as plain unstyled buttons, and the `admin-btn-add` class was abused as the "active" marker (a teal chip). Batch 4's audit missed this because it checked `location`-named selectors but not the `admin-toolbar` strip.
+
+**Fixed** in `src/App.css` — applied the same "Unified section tab strip" language used by the public-profile pages, scoped to `.admin-toolbar[role="tablist"]` so the adjacent search-bar toolbar is untouched:
+- 2px `--border-light` hairline; active tab gets a 3px `--accent` underline overlapping the hairline.
+- Idle tabs `--text-secondary`, hover `--surface-hover` + `--text-primary`, active label `--text-primary` 700 (AA in both themes).
+- Inset 2px `--focus-ring` focus outline.
+- The teal `admin-btn-add` chip no longer styles the active tab inside the strip (kept for its other non-tab usages).
+
+**Guard added:** the locations strip must carry the accent-underline hairline/focus tokens and must not use `--teal-` as its active state. Build ✓ 375ms, eslint 92 baseline, full vitest 69 failed (pre-existing) / 1437 passed.
+
+**Exit criterion re-checked:** Phase 7 remains complete; this closes the one missed tab-strip surface.
+
 ---
 *This document is a draft and will be updated after Phase 1 review.*
