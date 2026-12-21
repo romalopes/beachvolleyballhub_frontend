@@ -18,12 +18,24 @@ export const APPEARANCE_STORAGE_KEY = "bvb.appearance.preference";
  *
  * The password is read from the environment rather than written into the
  * suite, so the tests keep working when it is rotated.
+ *
+ * Cached at module scope. Workers are single-process here, and buying a token
+ * per test both wastes round trips and — more importantly — made the suite
+ * intermittently fail when a later request came back empty, which then looked
+ * like a product failure in whatever test happened to be running.
  */
+let cachedToken: string | null | undefined;
+
 export async function buyTestAccessToken(
   baseURL: string,
 ): Promise<string | null> {
+  if (cachedToken !== undefined) return cachedToken;
+
   const password = process.env.E2E_TEST_ACCESS_PASSWORD;
-  if (!password) return null;
+  if (!password) {
+    cachedToken = null;
+    return cachedToken;
+  }
 
   const api = await request.newContext({ baseURL });
   try {
@@ -31,9 +43,14 @@ export async function buyTestAccessToken(
       data: { password },
       headers: { "Content-Type": "application/json" },
     });
-    if (!res.ok()) return null;
+    if (!res.ok()) {
+      // Do not cache a failure — a transient empty response should not poison
+      // every subsequent test.
+      return null;
+    }
     const body = (await res.json()) as { token?: string };
-    return body.token ?? null;
+    cachedToken = body.token ?? null;
+    return cachedToken;
   } finally {
     await api.dispose();
   }

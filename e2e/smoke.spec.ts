@@ -83,9 +83,21 @@ test.describe("private test-access gate", () => {
     await page.evaluate(() => window.sessionStorage.clear());
     await page.goto("/");
 
+    // The gate engages two ways: `fetchAPI` hard-redirects to
+    // `/test-access?expired=1` on the 401, and the provider separately renders
+    // the gate in place. Waiting on either means this test is not racing the
+    // redirect — an earlier version polled for the heading alone and caught the
+    // app shell mid-navigation instead.
+    await Promise.race([
+      page.waitForURL(/\/test-access/, { timeout: 15_000 }),
+      page.waitForSelector(".test-access-page", { timeout: 15_000 }),
+    ]);
+
     await expect(
       page.getByRole("heading", { name: /test access/i }),
     ).toBeVisible();
+    // And the app shell must NOT be present — the gate replaces it.
+    await expect(page.locator(".sidebar")).toHaveCount(0);
   });
 
   test("hides Exit Test Mode when no gate session exists", async ({

@@ -352,7 +352,7 @@ named in the guard that permits it, so the list cannot silently grow.
 | `src/index.css` | Defines the tokens; must reference primitives |
 | `.weather-share-card`, `.weather-share-dialog__card` | Fixed-white export/share surface — re-pins Day tokens regardless of theme |
 | Weather `now` panel, forecast dialog, code/log viewers (`--slate-800/900/950`) | Fixed-dark panels that stay dark in both themes |
-| `TestAccess.css` | Standalone test gate with its own palette (`#10151c`, `#6a7e9b`). **Decision still open** — migrate, or stay isolated |
+| `TestAccess.css` | **Migrated 2026-12-21.** Previously kept its own palette; it now uses semantic tokens (0 hex, 0 fallbacks, 0 raw `rgba`). It renders inside `ThemeProvider`, so there was never a real reason to opt out |
 | `--red-50`/`--red-100` filled badges (`status-rejected`, `occurrence-status-cancelled`, `health-fail`, `admin-btn-danger`, `analysis-library-error h2`, `tournament-badge-…-archived`) | The light fill is fixed, so the dark `--red-700/800` text stays readable in Night (7.60:1). See the §3 corollary |
 | `--hero-*` locals in `App.css` | Per-variant hero gradients, scoped inside each variant rule |
 

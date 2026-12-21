@@ -114,3 +114,31 @@ This batch is the argument for the guard-first approach: the contrast check caug
 - Full vitest: **69 failed (identical pre-existing baseline) / 1448 passed** (+2 new guards)
 - `src/styles/` + assessments: **81 passed**
 - No `var(--…)` stray periods and no white-on-amber-500 pairings remain anywhere under `src/`
+
+### 2026-12-21 — Batch D: billing/auth verification + the test-access gate on tokens
+
+**Audit result: the remaining billing/auth surfaces are already clean.** All 70 `.billing*` / `.invoice*` / `.subscription*` / `.plan*` / `.auth*` selectors were re-checked against the five defect classes the guards cover, and every one passes:
+
+- the 4 remaining `--amber-100` references are three `--hero-gradient` stops and `.profile-role-badge`, which has a `html[data-theme='night']` override;
+- the hardcoded hex in `.provenance-badge--official`, `.owner-preview-notice` and `.social-actions--blocked` are all **self-consistent light chips** (`#dcfce7`/`#166534`, `#fef3c7`/`#92400e`, `#fef2f2`/`#991b1b`) — the same reasoning that exempts the `--red-50` badges in Phase 13. Their fills stay light in Night, so the dark text still reads;
+- `hire-analysis.css` is down to a **single** primitive reference (`.step.completed .step-label`, a teal on a teal chip).
+
+Browser verification: `/login`, `/signup` and `/forgot-password` now render in **both** themes under Playwright (see `15-regression.md`). The authenticated screens — `Billing.tsx`, `settings/Invoices.tsx`, `settings/Subscriptions.tsx` — still need real credentials, so they remain a manual check. That is recorded rather than glossed over.
+
+**`TestAccess.css` migrated — the open decision is resolved.** `App.tsx` wraps `TestAccessGate` in `ThemeProvider`, so the gate always had access to the semantic layer; it simply was not using it. The file carried its own palette (`var(--bg, #10151c)`, `var(--panel, #6a7e9b)`, `#3b82f6`, `#2f6fe0`, `#f87171`, and five `rgba(255,255,255,…)` values), which pinned it permanently dark.
+
+It is now **0 hardcoded hex, 0 fallbacks, 0 raw `rgba`, 19 semantic tokens**. Notable changes:
+
+- `.test-access-btn` uses `--accent-strong` + `--accent-contrast`, the same pairing as `.btn-primary` — the previous `#3b82f6` blue was off-system entirely;
+- the input focus ring follows the app convention (`--focus-ring` border, `--accent-soft` halo) instead of a hardcoded `rgba(90,156,255,0.6)` outline;
+- `.test-access-error` is `--danger`, so it lightens correctly in Night instead of staying `#f87171`.
+
+A first pass reintroduced `var(--shadow-lg, 0 10px 40px rgba(...))` — a fallback, which this migration spent effort *removing* elsewhere. `--shadow-lg` already exists in the token layer, so the fallback was dropped.
+
+This also removes the last "own palette" entry from the known-exceptions list in `TOKEN_REFERENCE.md` §6.
+
+### Verification (Batch D)
+
+- Build ✓ 375ms · eslint 90 (baseline) · all stylesheets brace-balanced
+- Full vitest: **69 failed (identical proven-pre-existing baseline) / 1458 passed**
+- Playwright smoke: **10/10 passing**
