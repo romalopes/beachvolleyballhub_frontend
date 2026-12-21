@@ -32,7 +32,14 @@ test.describe("app shell", () => {
 
     for (const theme of THEMES) {
       await startApp(page, { theme, token });
-      expect(await resolvedTheme(page), `${theme} theme`).toBe(expected[theme]);
+      // Wait for the provider to settle. Reading the attribute immediately
+      // after `goto` races React's effect that applies it: the day case then
+      // passes vacuously (attribute absent either way) and the night case fails
+      // intermittently, which is exactly how it behaved when this ran after
+      // other tests rather than alone.
+      await expect
+        .poll(() => resolvedTheme(page), { timeout: 10_000 })
+        .toBe(expected[theme]);
     }
   });
 

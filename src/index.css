@@ -384,6 +384,24 @@ button {
   transition: all var(--transition);
 }
 
+/*
+ * Global keyboard focus ring (Phase 5 — shared-component contract).
+ *
+ * Measured in a real browser on the Night theme: `.mobile-menu-btn` and
+ * `.sidebar-close-btn--mobile` resolved to `outline: none` — no indicator at
+ * all — while `.auth-submit` fell through to the user-agent ring, a 1px
+ * `rgb(0, 95, 204)` blue that is both off-system and low contrast against the
+ * amber button fill.
+ *
+ * Defining it once here gives every button a consistent themed ring. Component
+ * rules that declare their own `:focus-visible` still win on specificity, so
+ * the inset variants (`.modal-tab`, the tab strips) are unaffected.
+ */
+button:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
 input, textarea, select {
   font-family: var(--font-sans);
   font-size: 0.9375rem;
