@@ -268,4 +268,30 @@ describe("CSS structural integrity", () => {
     }
     expect(failures).toEqual([]);
   });
+
+  it("keeps a global reduced-motion baseline", () => {
+    // The app declares ~111 animation/transition properties and 13 keyframes.
+    // Chasing each one is not viable, so the baseline collapses them
+    // app-wide; the two narrow opt-outs (impersonation dot, social skeleton)
+    // sit on top of it and cover only `animation-name`.
+    const css = stripComments(
+      readFileSync(resolve(process.cwd(), "src/index.css"), "utf8"),
+    );
+    const block = /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{([\s\S]*)/.exec(
+      css,
+    );
+    expect(block, "index.css must contain a prefers-reduced-motion block").not.toBeNull();
+    if (!block) return;
+
+    const body = block[1];
+    // Applied to everything, not a hand-picked list of selectors.
+    expect(body).toMatch(/\*/);
+    expect(body).toMatch(/\*::before/);
+    // Duration AND loop count — a capped duration still lets an infinite
+    // spinner loop thousands of times per second.
+    expect(body).toMatch(/animation-duration:\s*[\d.]+m?s\s*!important/);
+    expect(body).toMatch(/animation-iteration-count:\s*1\s*!important/);
+    expect(body).toMatch(/transition-duration:\s*[\d.]+m?s\s*!important/);
+    expect(body).toMatch(/scroll-behavior:\s*auto\s*!important/);
+  });
 });

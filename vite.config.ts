@@ -152,6 +152,10 @@ export default defineConfig(({ mode }) => {
     test: {
       environment: "jsdom",
       setupFiles: ["./src/test/setup.ts"],
+      // The Playwright suite lives in e2e/ and is driven by `npm run
+      // test:e2e`. Vitest's default include would otherwise swallow its
+      // *.spec.ts files and try to run them under jsdom.
+      exclude: ["e2e/**", "node_modules/**", "dist/**"],
       // Tests assert relative API URLs ("/api/v1/..."), the same default the
       // build uses behind the Vercel proxy. A developer's .env.local pointing at
       // http://localhost:3001/api/v1 (absolute, for direct dev access) must not

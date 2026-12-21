@@ -3549,7 +3549,12 @@
 
 .appearance-toggle-options {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  /* minmax(0, 1fr), not 1fr: a bare 1fr resolves to minmax(auto, 1fr), so the
+     tracks refuse to shrink below their content. In the ~231px sidebar the four
+     options needed 273px and the fourth was clipped away by the sidebar's
+     `overflow: hidden` — present in the accessibility tree, unreachable by
+     pointer. Letting the tracks shrink keeps all four options clickable. */
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.25rem;
   padding: 0.2rem;
   border: 1px solid var(--border);

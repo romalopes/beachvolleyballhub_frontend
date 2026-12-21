@@ -110,8 +110,42 @@ Worse, the existing "never references an undefined custom property" guard had **
 
 | File | Tests |
 |---|---|
-| `appShellTokens.test.ts` | 21 |
-| `cssStructureGuard.test.ts` | 6 |
+| `appShellTokens.test.ts` | 22 |
+| `cssStructureGuard.test.ts` | 7 |
 | `designTokens.test.ts` | 12 |
 | `nightSurfaceGuard.test.ts` | 1 |
-| **`src/styles/` total** | **40** |
+| **`src/styles/` total** | **42** |
+
+### 2026-12-21 — Remaining criteria: reduced motion, images, focus, breakpoints
+
+**Reduced motion — fixed.** Only two selectors opted out (the impersonation pulse dot and the social skeleton) against **~111** `animation`/`transition` declarations and **13** keyframes, including the `fadeIn` that plays on *every* route change (`.page`, `App.css:41`) and the hover `translateY` lifts. A user asking the OS for less motion received all of it.
+
+Added a global baseline to `src/index.css` after the `body` rule: it collapses `animation-duration`, `transition-duration` and `transition-delay`, caps `animation-iteration-count` at 1, and forces `scroll-behavior: auto`. Colour and background hover feedback still applies — it simply stops being animated. No layout changes, nothing hidden.
+
+`0.01ms` rather than `0s`: some engines drop a zero-duration animation event entirely, and components that listen for `animationend` would never fire.
+
+The guard also pins `animation-iteration-count` separately from duration — a capped duration alone would still let an infinite spinner loop thousands of times per second. **Verified to fail** by disabling the block.
+
+**Image alternatives — already compliant, no change.** All 20 `<img>` tags are correct: decorative ones carry `alt=""` (`PlacesToPlay`, `OrganisationIdentity`, `WeatherShareCard`, the share-dialog logo via `aria-hidden`) and meaningful ones describe their content. The only no-`alt` hits are two `onerror=alert(1)` XSS fixtures in a test, not product UI.
+
+**Focus visibility — already compliant, no change.** Every `outline: none` on a `:focus` rule either supplies a replacement or is the deliberate pointer-suppression pattern paired with a `:focus-visible` rule. The one flagged case, `.modal-tab:focus`, is correct: `App.css:20281` gives `.modal-tab:focus-visible` a 2px `--focus-ring` outline. Keyboard focus is visible; only the mouse-click ring is suppressed.
+
+**Breakpoints and overflow — measured, two pre-existing findings.**
+
+CSS cannot answer "does this overflow", so the Playwright harness (`e2e/responsive.spec.ts`) drives six widths — 375, 430, 768, 1024, 1280, 1920 — across four routes and reports elements escaping the viewport.
+
+Fixed one **real defect** it surfaced: `.appearance-toggle-options` used `grid-template-columns: repeat(4, 1fr)`. A bare `1fr` resolves to `minmax(auto, 1fr)`, so the tracks refused to shrink below their content; in the ~231px sidebar the four options needed 273px and the **fourth was clipped away by `.sidebar { overflow: hidden }`** — present in the accessibility tree but unreachable by pointer. Now `repeat(4, minmax(0, 1fr))`.
+
+Two pre-existing overflows are recorded in `KNOWN_OVERFLOW` rather than silently allowlisted, per this phase's "report pre-existing issues separately" rule:
+
+- **Fixed-dark weather panel** — `.weather-now` wants `minmax(180px, 1fr)` and `.weather-day-strip` `3 × minmax(68px, 1fr)`; both exceed the column they are given at constrained widths and `.weather-box` clips them. Retuning means changing a panel that stays dark in both themes.
+- **`.drill-stats` on `/drills`** — 304px of content in a 291px track.
+
+**Also noted:** the `--breakpoint-sm/md/lg/xl` tokens in `index.css` are documentary only. CSS custom properties are not available inside media queries, so they cannot drive breakpoints; the stylesheet uses literal widths (640, 900, 768, 1024…). Not a defect, but the tokens should not be mistaken for a live source of truth.
+
+### Verification (this batch)
+
+- Build ✓ 394ms · eslint 90 (baseline) · all stylesheets brace-balanced
+- Full vitest: **69 failed (identical proven-pre-existing baseline) / 1458 passed** (+1 guard)
+- `src/styles/`: **42 passed**
+- Playwright: **29 of 36 passing** — see `15-regression.md` for the open harness issues

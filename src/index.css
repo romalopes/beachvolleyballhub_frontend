@@ -325,6 +325,35 @@ body {
   line-height: 1.6;
 }
 
+/*
+ * Reduced-motion baseline (Phase 13).
+ *
+ * Only two selectors used to opt out — the impersonation pulse dot and the
+ * social skeleton — while the app declared ~111 animation/transition
+ * properties and 13 keyframes, including the `fadeIn` that plays on every
+ * route change (`.page`) and the hover `translateY` lifts. Someone asking the
+ * OS for less motion received all of it.
+ *
+ * Collapsing durations app-wide beats chasing each declaration. Colour and
+ * background hover feedback still applies, it just stops being animated;
+ * spinners and skeletons settle on their first frame instead of looping. No
+ * layout changes and nothing is hidden.
+ *
+ * 0.01ms rather than 0s: some engines drop a zero-duration animation event
+ * entirely, and a few components listen for animationend.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 a { color: inherit; text-decoration: none; transition: color var(--transition); }
 
 h1, h2, h3, h4, h5, h6 {
