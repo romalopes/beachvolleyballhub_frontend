@@ -5,17 +5,22 @@ import { join, resolve } from "node:path";
 /**
  * CSS structural guard.
  *
- * These are the three mistakes the token sweeps kept making, all of which the
+ * These are the mistakes the token sweeps kept making, all of which the
  * bundler silently tolerates (it recovers from broken input), so nothing
  * downstream would ever fail:
  *
  *   1. Unbalanced braces. A dropped `}` leaves a rule unterminated and swallows
  *      every following selector into its declaration block.
- *   2. `--focus-ring` as a box-shadow halo. It resolves to an *opaque*
+ *   2. A declaration terminated with `.` instead of `;`. The browser drops the
+ *      whole declaration silently — four were live in the `.friends-page`
+ *      block (`pointer-events`, `transition`, a hover colour and a border).
+ *   3. `--focus-ring` as a box-shadow halo. It resolves to an *opaque*
  *      amber-500/400, so as a spread shadow it reads as a harsh solid block.
  *      The halo token is `--accent-soft`; the focus-ring stays on the border.
- *   3. A `:hover` background identical to the resting background, which
+ *   4. A `:hover` background identical to the resting background, which
  *      silently deletes the hover affordance.
+ *   5. Light text on a light fill. `--white` on `--amber-500` measured 2.15:1,
+ *      below even the 3:1 non-text bar, in *both* themes.
  */
 const root = resolve(process.cwd(), "src");
 
@@ -162,6 +167,103 @@ describe("CSS structural integrity", () => {
             `${file.split(/src[/\\]/)[1]} » ${leg.trim()} — no change from resting`,
           );
         }
+      }
+    }
+    expect(failures).toEqual([]);
+  });
+
+  it("terminates every declaration with a semicolon, never a stray period", () => {
+    const failures: string[] = [];
+    // A `prop: value.` on its own line is invalid CSS — the browser drops the
+    // whole declaration. Multi-line values (gradients, shadows) legitimately
+    // continue a line, so only flag a period that closes a `var()` or a
+    // bare keyword/number.
+    const stray = /([a-z-]+)\s*:\s*[^;{}]*?\b(var\(--[a-z0-9-]+\)|none|inherit|initial)\.\s*$/;
+    for (const file of cssFiles(root)) {
+      const css = readFileSync(file, "utf8");
+      const lines = stripComments(css).split("\n");
+      lines.forEach((text, i) => {
+        const m = stray.exec(text);
+        if (!m) return;
+        failures.push(
+          `${file.split(/src[/\\]/)[1]}:${i + 1} — "${text.trim()}"`,
+        );
+      });
+    }
+    expect(failures).toEqual([]);
+  });
+
+  it("uses theme-aware tokens for danger/warning text, not fixed dark primitives", () => {
+    const failures: string[] = [];
+    // Every primitive dark enough for Day collapses on Night's ocean-900:
+    //   orange-900 1.55:1 · red-800 1.74:1 · red-700 2.24:1 · red-600 3.00:1
+    // Only the flipping --danger / --warning tokens clear 4.5:1 in both themes.
+    // Rules that declare their own light fill (--red-50/100 …) are exempt: the
+    // fill stays light in Night, so dark text remains readable there.
+    const darkPrimitive = /(?<![-\w])color:\s*var\(--(red|orange)-(600|700|800|900|950)\)/;
+    const ownLightFill = /background(?:-color)?:\s*var\(--(red|orange|amber|green|blue|teal|sand)-(50|100|200)\)/;
+
+    for (const file of cssFiles(root)) {
+      const css = stripComments(readFileSync(file, "utf8"));
+      const all = rules(css);
+
+      // Classes painted by an explicit Night override are covered by that
+      // override even when the base rule still names a dark primitive.
+      const nightScoped = new Set<string>();
+      for (const m of css.matchAll(/html\[data-theme="night"\][^{]*\{[^}]*\}/g)) {
+        for (const c of m[0].matchAll(/\.([a-z][a-z0-9_-]*)/g)) {
+          nightScoped.add(c[1]);
+        }
+      }
+
+      // Classes whose own rule (or a sibling rule sharing the class) declares a
+      // light fill stay readable in Night, because those fills are fixed
+      // primitives that do not darken with the theme.
+      const lightFillClass = new Set<string>();
+      for (const { sel, body } of all) {
+        if (!ownLightFill.test(body)) continue;
+        for (const c of sel.matchAll(/\.([a-z][a-z0-9_-]*)/g)) {
+          lightFillClass.add(c[1]);
+        }
+      }
+
+      for (const { sel, body } of all) {
+        if (!darkPrimitive.test(body)) continue;
+        if (ownLightFill.test(body)) continue;
+        // Documented exceptions: fixed-dark panels re-pin their own surface.
+        if (/weather-share-card|weather-share-dialog__card/.test(sel)) continue;
+
+        const classes = [...sel.matchAll(/\.([a-z][a-z0-9_-]*)/g)].map((m) => m[1]);
+        // Covered if this class, or any class it nests under, has a light fill.
+        const ancestorLit = classes.some((c) => lightFillClass.has(c));
+        if (ancestorLit) continue;
+        // Covered if a Night override re-pins this exact rule.
+        const covered = classes.some((c) => nightScoped.has(c));
+        if (covered) continue;
+
+        const selClean = sel.split("\n").pop()!.trim();
+        failures.push(`${file.split(/src[/\\]/)[1]} » ${selClean}`);
+      }
+    }
+    expect(failures).toEqual([]);
+  });
+
+  it("never sets light text on a light amber fill", () => {
+    const failures: string[] = [];
+    // --amber-500 (#F59E0B) with --white is 2.15:1 — fails the 3:1 non-text
+    // bar in both themes. Filled accent surfaces use --accent-strong +
+    // --accent-contrast, which flips to dark text in Night.
+    const lightFill = /background:\s*var\(--(amber-[345]00|white)\)/;
+    const lightText = /(?<![-\w])color:\s*var\(--(white|ocean-[5-9]00)\)/;
+    for (const file of cssFiles(root)) {
+      const css = stripComments(readFileSync(file, "utf8"));
+      for (const { sel, body } of rules(css)) {
+        if (!lightFill.test(body)) continue;
+        if (!lightText.test(body)) continue;
+        // Fixed-dark panels and the fixed-white share card opt out deliberately.
+        if (/weather-share-card|weather-share-dialog__card/.test(sel)) continue;
+        const selClean = sel.split("\n").pop()!.trim();
+        failures.push(`${file.split(/src[/\\]/)[1]} » ${selClean}`);
       }
     }
     expect(failures).toEqual([]);

@@ -71,3 +71,46 @@ Writing the third check surfaced two bugs in the check itself, both fixed before
 - `src/styles/` + assessments: **79 passed**
 - All four stylesheets confirmed brace-balanced
 - Remaining `--amber-100` in `App.css` (5): three are `--hero-gradient` stops (design tokens for the library hero, not interactive surfaces) and one is `.profile-role-badge`, which already has an `html[data-theme='night']` override
+
+### 2026-12-21 — Batch C: two silent-defect classes found by audit (not by the sweeps)
+
+A survey of the 460 primitives still in `App.css` established that **most are self-consistent status tints, not defects** — the `nightSurfaceGuard` passing already proves no light-background + theme-text pair survives outside the documented exceptions. The remaining real problems were two classes the existing guards did not cover:
+
+**1. Declarations terminated with `.` instead of `;`** — four, all in the `.friends-page` block, all silently dropped by the browser:
+
+| Line | Declaration | Effect while broken |
+|---|---|---|
+| 21353 | `pointer-events: none.` | search-clear stayed clickable over the input |
+| 21383 | `transition: all var(--transition).` | no hover animation |
+| 21388 | `color: var(--text-primary).` | hover colour change lost |
+| 21398 | `border-top: 1px solid var(--border).` | pagination divider missing |
+
+Same class as the `outline: none.` found and fixed in Batch B — which is why it is now guarded rather than fixed in isolation.
+
+**2. Light text on a light fill.** `--white` on `--amber-500` (#F59E0B) measures **2.15:1**, below even the 3:1 non-text bar, and identically bad in *both* themes. Five sites hardcoded that pairing:
+
+- `.filter-btn.active`
+- **`.auth-submit`** — the primary login/signup CTA
+- `.analysis-form-progress .active b`
+- `.analysis-player-option.selected .analysis-check`
+- `.home-social__requests-badge` — an 11px unread-count badge, **found by the new guard, not by the manual audit**
+
+All five now use `--accent-strong` + `--accent-contrast`: **5.02:1** in Day (clears the 4.5:1 text bar) and it flips to dark text on bright amber in Night (**11.92:1**). The codebase already had these tokens — `.btn-primary` uses `--accent`/`--accent-contrast` — these sites simply bypassed them.
+
+**A follow-on regression avoided:** `.auth-submit:hover` was `--amber-600`, which after the fill change would have *lightened* the button in Day and dropped Night's dark text onto a darker fill (5.40:1). It is now `--accent`, which holds ≥3:1 in both themes (Day 3.19:1, Night 10.30:1).
+
+### Guards extended to 5 (`cssStructureGuard.test.ts`)
+
+Two added, **each proven to fail when its defect is re-injected**:
+
+- every declaration is terminated with `;` — flags a `.` closing a `var()`/keyword, line-anchored so multi-line gradients and shadows are unaffected;
+- no light text on a light amber fill (`--amber-[345]00`/`--white` background + `--white`/light text colour), with the fixed-white share-card scopes excluded.
+
+This batch is the argument for the guard-first approach: the contrast check caught a **fifth** real defect that the manual audit had missed.
+
+### Verification (Batch C)
+
+- Build ✓ 399ms · eslint 90 (baseline) · all stylesheets brace-balanced
+- Full vitest: **69 failed (identical pre-existing baseline) / 1448 passed** (+2 new guards)
+- `src/styles/` + assessments: **81 passed**
+- No `var(--…)` stray periods and no white-on-amber-500 pairings remain anywhere under `src/`

@@ -179,6 +179,13 @@
   --surface-active: var(--surface-hover);
   --danger: var(--red-600);
   --danger-soft: var(--red-100);
+  /* Safety/caution text on a theme-aware surface. No fixed primitive works in
+     both themes here: every shade dark enough for Day (orange-900 = 9.37:1 on
+     white) collapses on Night's ocean-900 (orange-900 = 1.55:1), and every
+     shade light enough for Night (orange-300 = 8.59:1) collapses on Day
+     (1.69:1). So the choice has to be per-theme. */
+  --warning: var(--orange-900);
+  --warning-border: var(--amber-500);
 
   /* Semantic aliases */
   --border: var(--sand-300);
@@ -302,6 +309,9 @@ html[data-theme="night"] {
   /* Legacy alias overrides for contrast on dark surfaces. */
   --danger: var(--red-400);
   --danger-soft: var(--red-900);
+  /* Lightens so the caution text clears 4.5:1 on ocean-900 (8.59:1). */
+  --warning: var(--orange-300);
+  --warning-border: var(--amber-500);
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -715,7 +725,8 @@ ul { list-style: none; }
 }
 
 .account-location-search-error {
-  color: var(--red-700);
+  /* --danger, not red-700: on a Night surface that was 2.24:1. */
+  color: var(--danger);
   font-size: 0.8125rem;
   margin: 0;
 }
