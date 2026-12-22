@@ -70,7 +70,7 @@ const blankInput = (): LocationInput => ({
   timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
   latitude: null,
   longitude: null,
-  is_place_to_play: false,
+  is_place_to_play: true,
 });
 
 const editInput = (location: Location): LocationInput => ({
@@ -83,7 +83,7 @@ const editInput = (location: Location): LocationInput => ({
   timezone: location.timezone ?? "",
   latitude: toCoordinate(location.latitude),
   longitude: toCoordinate(location.longitude),
-  is_place_to_play: location.is_place_to_play ?? false,
+  is_place_to_play: location.is_place_to_play ?? true,
 });
 
 export default function LocationForm({
