@@ -131,9 +131,10 @@ describe("Sidebar", () => {
   });
 
   describe("the Organisations link", () => {
-    it.each(["coach", "curator", "admin"])("appears for a %s", (role) => {
-      // The page requires a training manager, so the link belongs to the staff
-      // group and must not be offered to somebody who would only get a 403.
+    // `/organisations` is an unguarded public route (route inventory #31), so
+    // the link is offered to everyone — a player or a signed-out visitor who
+    // clicks it lands on the read-only directory, not a 403.
+    it.each(["coach", "curator", "admin", "player"])("appears for a %s", (role) => {
       signInAs([role]);
 
       renderSidebar();
@@ -152,18 +153,18 @@ describe("Sidebar", () => {
       );
     });
 
-    it("is hidden from a player", () => {
+    it("is offered to a player", () => {
       signInAs(["player"]);
 
       renderSidebar();
 
-      expect(screen.queryByRole("link", { name: /organisations/i })).not.toBeInTheDocument();
+      expect(screen.getByRole("link", { name: /organisations/i })).toBeInTheDocument();
     });
 
-    it("is hidden from a signed-out visitor", () => {
+    it("is offered to a signed-out visitor", () => {
       renderSidebar();
 
-      expect(screen.queryByRole("link", { name: /organisations/i })).not.toBeInTheDocument();
+      expect(screen.getByRole("link", { name: /organisations/i })).toBeInTheDocument();
     });
 
     it("keeps the community catalogues together with a People link", () => {
@@ -179,7 +180,33 @@ describe("Sidebar", () => {
       expect(at("Coaches")).toBeGreaterThanOrEqual(0);
       expect(at("Organisations")).toBeGreaterThan(at("Coaches"));
       expect(at("Organisations")).toBeLessThan(at("Groups"));
-      expect(screen.queryByRole("link", { name: /^people$/i })).toBeInTheDocument();
+      expect(at("Discover People")).toBeGreaterThanOrEqual(0);
+    });
+  });
+
+  describe("the staff catalogue links", () => {
+    // `/players` and `/coaches` sit behind ManagerRoute (coach + curator +
+    // admin). They were gated at platform-staff level, which hid them from a
+    // coach who could in fact open the page.
+    it.each(["coach", "curator", "admin"])(
+      "offers Players and Coaches to a %s",
+      (role) => {
+        signInAs([role]);
+
+        renderSidebar();
+
+        expect(screen.getByRole("link", { name: /players/i })).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: /coaches/i })).toBeInTheDocument();
+      },
+    );
+
+    it("hides them from a player", () => {
+      signInAs(["player"]);
+
+      renderSidebar();
+
+      expect(screen.queryByRole("link", { name: /players/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: /coaches/i })).not.toBeInTheDocument();
     });
   });
 
@@ -190,7 +217,7 @@ describe("Sidebar", () => {
       renderSidebar();
 
       expect(groupToggle("Development")).toHaveAttribute("aria-expanded", "true");
-      expect(groupToggle("Community")).toHaveAttribute("aria-expanded", "true");
+      expect(groupToggle("Community & Events")).toHaveAttribute("aria-expanded", "true");
       expect(groupToggle("Assessments")).toHaveAttribute("aria-expanded", "true");
     });
 
@@ -228,12 +255,12 @@ describe("Sidebar", () => {
       const user = userEvent.setup();
 
       const first = renderSidebar();
-      await user.click(groupToggle("Community"));
+      await user.click(groupToggle("Community & Events"));
       first.unmount();
 
       renderSidebar();
 
-      expect(groupToggle("Community")).toHaveAttribute("aria-expanded", "false");
+      expect(groupToggle("Community & Events")).toHaveAttribute("aria-expanded", "false");
       expect(
         screen.queryByRole("link", { name: /organisations/i }),
       ).not.toBeInTheDocument();
@@ -256,7 +283,7 @@ describe("Sidebar", () => {
       renderSidebarAt("/skills");
 
       expect(groupToggle("Development")).toHaveClass("active");
-      expect(groupToggle("Community")).not.toHaveClass("active");
+      expect(groupToggle("Community & Events")).not.toHaveClass("active");
     });
 
     it("shows Development but no staff group to a signed-out visitor", () => {

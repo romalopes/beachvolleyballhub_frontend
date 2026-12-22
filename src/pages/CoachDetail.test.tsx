@@ -226,7 +226,7 @@ describe("CoachDetail", () => {
     renderDetail();
 
     expect((await screen.findAllByRole("link", { name: "Sydney Beach Volleyball Club" }))[0]).toHaveAttribute("href", "/organisations/4");
-    expect(screen.getByRole("link", { name: "U19 squad" })).toHaveAttribute("href", "/groups/8");
+    expect(screen.getByRole("link", { name: "U19 squad" })).toHaveAttribute("href", "/groups/--u19-squad");
   });
 
   it("loads the coach by id", async () => {

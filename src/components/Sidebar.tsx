@@ -220,6 +220,7 @@ export default function Sidebar({
               >
                 {group.items
                   .filter((item) => !item.adminOnly || isAdmin)
+                  .filter((item) => !item.staffOnly || isStaff)
                   .filter((item) => !item.platformStaffOnly || isPlatformStaff)
                   .map((item) => {
                     const badge =

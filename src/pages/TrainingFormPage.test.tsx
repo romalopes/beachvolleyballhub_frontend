@@ -36,6 +36,8 @@ vi.mock("../api", async (importOriginal) => {
       drill: vi.fn(),
       organisations: vi.fn(),
       trainingTemplates: vi.fn(),
+      // The location picker loads the country list for its region select.
+      getCountries: vi.fn(),
     },
   };
 });
@@ -154,9 +156,12 @@ beforeEach(() => {
   mockedApi.locations.mockResolvedValue(paginated([]));
   mockedApi.locationCourts.mockResolvedValue([]);
   mockedApi.organisationLocations.mockResolvedValue({ locations: [] });
-  mockedApi.organisations.mockResolvedValue(paginated([]));
+  mockedApi.organisations.mockResolvedValue(
+    { data: [{ id: 1, name: "Northern Club", slug: "northern-club", acronym: null }], meta: {} } as never,
+  );
   mockedApi.trainingTemplates.mockResolvedValue(paginated([]));
   mockedApi.createTrainingSession.mockResolvedValue({ id: 99 } as never);
+  mockedApi.getCountries.mockResolvedValue({ countries: [] });
 });
 
 afterEach(cleanup);
@@ -183,6 +188,14 @@ const addSkillFocus = async (skillId = "5") => {
   );
   await userEvent.click(
     focusSection().getByRole("button", { name: "Add focus" }),
+  );
+};
+
+/** The training form requires an organisation before it will save. */
+const selectOrganisation = async () => {
+  await userEvent.selectOptions(
+    await screen.findByLabelText(/^Organisation/i),
+    "1",
   );
 };
 
@@ -495,6 +508,7 @@ describe("TrainingFormPage — new training", () => {
     await userEvent.type(screen.getByLabelText(/start time/i), "09:00");
     await userEvent.selectOptions(screen.getByLabelText(/^Duration$/i), "120");
     await userEvent.type(screen.getByLabelText(/location/i), "Coogee Beach");
+    await selectOrganisation();
     await addSkillFocus();
     await userEvent.click(
       drillSection().getByRole("button", { name: /^Add$/i }),
@@ -546,6 +560,7 @@ describe("TrainingFormPage — new training", () => {
     await screen.findByLabelText(/^Title$/i);
     await userEvent.type(screen.getByLabelText(/^Title$/i), "Private session");
     await userEvent.type(screen.getByLabelText(/^Date$/i), "2026-09-21");
+    await selectOrganisation();
     await userEvent.type(screen.getByLabelText(/start time/i), "09:00");
     await userEvent.selectOptions(
       screen.getByLabelText(/^Visibility$/i),
@@ -587,6 +602,7 @@ describe("TrainingFormPage — new training", () => {
     await userEvent.type(screen.getByLabelText(/^Title$/i), "New player");
     await userEvent.type(screen.getByLabelText(/^Date$/i), "2026-09-21");
     await userEvent.type(screen.getByLabelText(/start time/i), "09:00");
+    await selectOrganisation();
     await userEvent.click(
       screen.getByRole("button", { name: /Record a new player/ }),
     );
@@ -626,6 +642,7 @@ describe("TrainingFormPage — new training", () => {
     await userEvent.type(screen.getByLabelText(/^Title$/i), "Default length");
     await userEvent.type(screen.getByLabelText(/^Date$/i), "2026-09-21");
     await userEvent.type(screen.getByLabelText(/start time/i), "09:00");
+    await selectOrganisation();
     expect(screen.getByLabelText(/^Duration$/i)).toHaveValue("90");
 
     await userEvent.click(
@@ -760,6 +777,7 @@ describe("TrainingFormPage — editing an existing training", () => {
     status: "scheduled",
     visibility: "shared",
     created_by_id: 2,
+    organisation_id: 1,
     training_focuses: [
       {
         id: 7,

@@ -8,7 +8,7 @@ import IdentityPage from "./Identity";
 
 vi.mock("../api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../api")>();
-  return { ...actual, api: { ...actual.api, playerProfileCandidates: vi.fn(), searchProfileCandidates: vi.fn(), receivedClaimInvitations: vi.fn(), acceptReceivedClaimInvitation: vi.fn(), declineReceivedClaimInvitation: vi.fn(), claimInvitations: vi.fn(), managementPlayerClaims: vi.fn(), managementClaimInvitations: vi.fn(), managementClaimables: vi.fn(), playerClaims: vi.fn(), requestPlayerClaim: vi.fn(), approvePlayerClaim: vi.fn(), rejectPlayerClaim: vi.fn(), redeemClaimInvitation: vi.fn(), people: vi.fn(), personConsolidationPreview: vi.fn(), createPlayer: vi.fn(), organisations: vi.fn(), groups: vi.fn(), joinOrganisation: vi.fn(), joinGroup: vi.fn(), leaveOrganisation: vi.fn(), leaveGroup: vi.fn(), locations: vi.fn(), verifyLocation: vi.fn(), rejectLocation: vi.fn() } };
+  return { ...actual, api: { ...actual.api, playerProfileCandidates: vi.fn(), searchProfileCandidates: vi.fn(), receivedClaimInvitations: vi.fn(), acceptReceivedClaimInvitation: vi.fn(), declineReceivedClaimInvitation: vi.fn(), claimInvitations: vi.fn(), managementPlayerClaims: vi.fn(), managementClaimInvitations: vi.fn(), managementClaimables: vi.fn(), playerClaims: vi.fn(), requestPlayerClaim: vi.fn(), approvePlayerClaim: vi.fn(), rejectPlayerClaim: vi.fn(), redeemClaimInvitation: vi.fn(), people: vi.fn(), personConsolidationPreview: vi.fn(), createPlayer: vi.fn(), organisations: vi.fn(), groups: vi.fn(), joinOrganisation: vi.fn(), joinGroup: vi.fn(), leaveOrganisation: vi.fn(), leaveGroup: vi.fn(), locations: vi.fn(), verifyLocation: vi.fn(), rejectLocation: vi.fn(), accountDetail: vi.fn() } };
 });
 
 const mockedApi = vi.mocked(api, true);
@@ -85,6 +85,17 @@ beforeEach(() => {
   mockedApi.organisations.mockResolvedValue({ data: [], meta: { page: 1, per_page: 20, total: 0, total_pages: 0 } });
   mockedApi.groups.mockResolvedValue({ data: [], meta: { page: 1, per_page: 20, total: 0, total_pages: 0 } });
   mockedApi.locations.mockResolvedValue({ data: [], meta: { page: 1, per_page: 100, total: 0, total_pages: 0 } });
+  // The Account context card loads the account by id and links to it.
+  mockedApi.accountDetail.mockResolvedValue({
+    id: 9,
+    first_name: "Alex",
+    last_name: "Player",
+    full_name: "Alex Player",
+    email: "alex@example.com",
+    phone: null,
+    date_of_birth: null,
+    address: {},
+  } as never);
 });
 
 describe("Identity", () => {
@@ -127,7 +138,9 @@ describe("Identity", () => {
     const { unmount } = renderPage("/identity", curator);
     await userEvent.click(await screen.findByRole("button", { name: "Verify Pending Beach" }));
     await waitFor(() => expect(screen.queryByText("Pending Beach")).not.toBeInTheDocument());
-    expect(mockedApi.verifyLocation).toHaveBeenCalledWith(45);
+    // The verify endpoint also accepts an optional "is this a place to play?"
+    // flag; with the checkbox untouched it is passed as undefined.
+    expect(mockedApi.verifyLocation).toHaveBeenCalledWith(45, undefined);
     unmount();
 
     renderPage("/identity", { ...user, roles: ["coach"] });
@@ -137,7 +150,13 @@ describe("Identity", () => {
   it("keeps account and profile context distinct and explains empty suggestions", async () => {
     renderPage();
     expect(await screen.findByRole("heading", { name: "Account" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "View account #9" })).toHaveAttribute("href", "/accounts/9");
+    // The account card links to the account detail by the account's name;
+    // scope it to the Account section because the profile list links the same
+    // name.
+    const accountSection = screen
+      .getByRole("heading", { name: "Account" })
+      .closest("section") as HTMLElement;
+    expect(within(accountSection).getByRole("link", { name: "Alex Player" })).toHaveAttribute("href", "/accounts/9");
     expect(screen.getByText("Player profiles")).toBeInTheDocument();
     expect(await screen.findByText(/no eligible profiles found/i)).toBeInTheDocument();
     expect(screen.getByText("You have no claim requests.")).toBeInTheDocument();

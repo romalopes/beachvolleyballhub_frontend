@@ -78,6 +78,13 @@ export default function TrainingFilterForm({
               {option.label}
             </option>
           ))}
+          {/* A deep link can name a series the catalogue no longer contains.
+              Without a matching option the native select silently falls back
+              to "Any series" while the filter is still applied. */}
+          {seriesFilter != null &&
+            !seriesOptions.some((option) => option.value === seriesFilter) && (
+              <option value={seriesFilter}>Series #{seriesFilter}</option>
+            )}
         </select>
       </div>
 

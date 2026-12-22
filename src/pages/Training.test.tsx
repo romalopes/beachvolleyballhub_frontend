@@ -10,7 +10,15 @@ vi.mock("../api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../api")>();
   return {
     ...actual,
-    api: { me: vi.fn(), trainingSessions: vi.fn(), trainingSeriesList: vi.fn() },
+    api: {
+      me: vi.fn(),
+      trainingSessions: vi.fn(),
+      trainingSeriesList: vi.fn(),
+      // The unified calendar hook fetches tournaments and training sessions in
+      // parallel; leaving tournaments undefined made Promise.all reject before
+      // either list could render.
+      tournaments: vi.fn(),
+    },
   };
 });
 
@@ -83,6 +91,10 @@ beforeEach(() => {
     data: [series(3, "Monday Skills"), series(4, "Beach Camp", "stopped")],
     meta: { page: 1, per_page: 100, total: 2, total_pages: 1 },
   });
+  mockedApi.tournaments.mockResolvedValue({
+    data: [],
+    meta: { page: 1, per_page: 100, total: 0, total_pages: 0 },
+  });
 });
 
 afterEach(cleanup);
@@ -98,9 +110,10 @@ describe("Training page", () => {
     expect(document.querySelector(".training-cards-grid")).not.toBeNull();
     expect(mockedApi.trainingSessions).toHaveBeenCalledWith(
       expect.objectContaining({
-        starts_at_from: "2026-09-28",
-        starts_at_to: "2026-11-02",
+        starts_at_from: "2026-09-27",
+        starts_at_to: "2026-11-08",
       }),
+      expect.anything(),
     );
   });
 
@@ -113,9 +126,10 @@ describe("Training page", () => {
 
     expect(mockedApi.trainingSessions).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        starts_at_from: "2026-10-26",
-        starts_at_to: "2026-12-07",
+        starts_at_from: "2026-11-01",
+        starts_at_to: "2026-12-06",
       }),
+      expect.anything(),
     );
   });
 
@@ -130,9 +144,10 @@ describe("Training page", () => {
     expect(screen.getByRole("button", { name: "Previous month" })).toBeInTheDocument();
     expect(mockedApi.trainingSessions).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        starts_at_from: "2026-09-28",
-        starts_at_to: "2026-11-02",
+        starts_at_from: "2026-09-27",
+        starts_at_to: "2026-11-08",
       }),
+      expect.anything(),
     );
   });
 
@@ -146,8 +161,8 @@ describe("Training page", () => {
     renderPage();
 
     expect(await screen.findByText("Week One Monday")).toBeInTheDocument();
-    expect(screen.getByText("Week from Sep 7 to Sep 13")).toBeInTheDocument();
-    expect(screen.getByText("Week from Sep 14 to Sep 20")).toBeInTheDocument();
+    expect(screen.getByText("Sep 7 - Sep 13, 2026")).toBeInTheDocument();
+    expect(screen.getByText("Sep 14 - Sep 20, 2026")).toBeInTheDocument();
 
     const weeks = document.querySelectorAll(".training-week");
     expect(weeks).toHaveLength(2);
@@ -184,11 +199,12 @@ describe("Training page", () => {
 
     await user.click(screen.getByRole("tab", { name: /calendar/i }));
 
-    const calendar = document.querySelector(".training-calendar-month");
+    const calendar = document.querySelector(".month-agenda-calendar");
     expect(calendar).not.toBeNull();
     expect(within(calendar as HTMLElement).getByText("Morning Session")).toBeInTheDocument();
     expect(mockedApi.trainingSessions).toHaveBeenCalledWith(
       expect.objectContaining({ starts_at_from: expect.any(String), starts_at_to: expect.any(String) }),
+      expect.anything(),
     );
 
     await user.click(screen.getByRole("tab", { name: /^list$/i }));
@@ -211,7 +227,9 @@ describe("Training page", () => {
     await user.click(screen.getByRole("tab", { name: "Week" }));
 
     expect(screen.getByText(/Week of /)).toBeInTheDocument();
-    const calendar = document.querySelector(".training-calendar-week");
+    // Week and month share the same MonthAgendaCalendar shell; only the data
+    // window and the toolbar title change.
+    const calendar = document.querySelector(".month-agenda-calendar");
     expect(calendar).not.toBeNull();
     expect(within(calendar as HTMLElement).getByText("Morning Session")).toBeInTheDocument();
   });
@@ -237,6 +255,7 @@ describe("Training page", () => {
 
     expect(mockedApi.trainingSessions).toHaveBeenCalledWith(
       expect.objectContaining({ status: "scheduled" }),
+      expect.anything(),
     );
   });
 
@@ -250,6 +269,7 @@ describe("Training page", () => {
     await waitFor(() =>
       expect(mockedApi.trainingSessions).toHaveBeenLastCalledWith(
         expect.objectContaining({ organisation: "FIVB" }),
+        expect.anything(),
       ),
     );
   });
@@ -263,6 +283,7 @@ describe("Training page", () => {
     await waitFor(() =>
       expect(mockedApi.trainingSessions).toHaveBeenLastCalledWith(
         expect.objectContaining({ organisation: "FIVB" }),
+        expect.anything(),
       ),
     );
 
@@ -271,6 +292,7 @@ describe("Training page", () => {
     await waitFor(() =>
       expect(mockedApi.trainingSessions).toHaveBeenLastCalledWith(
         expect.objectContaining({ organisation: "FIVB", status: "scheduled" }),
+        expect.anything(),
       ),
     );
   });
@@ -301,6 +323,7 @@ describe("Training page", () => {
     await waitFor(() =>
       expect(mockedApi.trainingSessions).toHaveBeenLastCalledWith(
         expect.objectContaining({ training_series_id: 3 }),
+        expect.anything(),
       ),
     );
   });
@@ -316,6 +339,7 @@ describe("Training page", () => {
     ).toBeInTheDocument();
     expect(mockedApi.trainingSessions).toHaveBeenCalledWith(
       expect.objectContaining({ training_series_id: 9 }),
+      expect.anything(),
     );
   });
 });

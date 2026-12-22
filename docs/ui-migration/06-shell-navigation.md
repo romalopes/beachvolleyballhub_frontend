@@ -100,7 +100,12 @@ Added `src/hooks/useDrawerFocus.ts` and wired it into `Layout()` in `src/App.tsx
 | `npx vitest run src/theme/ src/styles/designTokens.test.ts src/components/AppearanceToggle.test.tsx src/hooks/useDrawerFocus.test.tsx` | 44 passed (44) |
 | `App.test.tsx` / `Sidebar.test.tsx` | 16 failed / 17 passed — identical to baseline (pre-existing) |
 
-**Known remaining (Phase 6 full):** the pre-existing Sidebar/App navigation tests are still failing at baseline and are not provider-aware; a rewrite of those into passing navigation-regression tests is tracked for a later batch.
+**Known remaining (Phase 6 full):** ~~the pre-existing Sidebar/App navigation tests are still failing at baseline and are not provider-aware~~ — **closed (2026-12-22).** All 69 baseline test failures were remediated (see `test-strategy.md` §7); the full suite is now `173 files / 1537 tests passed`.
+
+While remediating those tests, two shell/navigation defects surfaced and were fixed:
+
+- **`window.matchMedia` was called unguarded in `OfflineStatus.tsx`.** Every `App.test.tsx` test crashed at mount (`window.matchMedia is not a function`), so none of the shell tests (`open/close drawer`, `collapse preference`, `signed-out route visibility`) had ever actually asserted anything. Guarded the same way as `ThemeProvider`/`applyEarlyTheme`; all 8 `App.test.tsx` tests now pass.
+- **The sidebar disagreed with the route gates.** `Players` / `Coaches` were `platformStaffOnly` (curator+admin) while their routes are `ManagerRoute` (coach+), and `Contact Messages` (a `PlatformStaffRoute` inbox at `/settings/contact-messages`) had no sidebar entry at all. Added an item-level `staffOnly` flag to `SidebarLink`/`Sidebar` and wired `Players`/`Coaches` to it; added the `Contact Messages` link under the user group (`platformStaffOnly`). `Sidebar.test.tsx` grew a "staff catalogue links" group covering both. Also corrected the tests that assumed `/organisations` was staff-only — route inventory #31 records it as **Public**.
 
 ---
 *This document is a draft and will be updated after Phase 1 review.*

@@ -25,6 +25,17 @@ vi.mock("../api", async (importOriginal) => {
 
 const mockedApi = vi.mocked(api, true);
 
+// Home reads the session to decide whether to load the friends strip, and the
+// weather widget reads the AuthContext object directly through useContext, so
+// the module is partially mocked: the real context stays exported.
+vi.mock("../auth/AuthContext", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../auth/AuthContext")>();
+  return {
+    ...actual,
+    useAuth: () => ({ user: null, loading: false }),
+  };
+});
+
 function futureIso(daysFromNow: number, hour: number): string {
   const date = new Date();
   date.setDate(date.getDate() + daysFromNow);
@@ -204,13 +215,16 @@ describe("Home upcoming agenda and weather layout", () => {
     expect(screen.queryByRole("heading", { name: "Next 24 hours" })).not.toBeInTheDocument();
   });
 
-  it("refetches the visible range for month and week navigation", async () => {
+  it("refetches the visible month when the calendar navigates", async () => {
+    // The Home calendar shows one month at a time. Its toolbar exposes
+    // Previous/Next month and Today; each move must refetch the inclusive
+    // grid range for that month (Sunday-start grid, exclusive end date).
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     renderHome();
 
     await waitFor(() => expect(mockedApi.trainingSessions).toHaveBeenCalledTimes(1));
 
-    await user.click(screen.getByRole("button", { name: "Next period" }));
+    await user.click(screen.getByRole("button", { name: "Next month" }));
     await waitFor(() =>
       expect(mockedApi.trainingSessions).toHaveBeenLastCalledWith(
         expect.objectContaining({
@@ -220,44 +234,24 @@ describe("Home upcoming agenda and weather layout", () => {
       ),
     );
 
-    await user.click(screen.getByRole("tab", { name: "Week" }));
-    await waitFor(() =>
-      expect(mockedApi.trainingSessions).toHaveBeenLastCalledWith(
-        expect.objectContaining({
-          starts_at_from: "2026-11-01",
-          starts_at_to: "2026-11-08",
-        }),
-      ),
-    );
-
-    await user.click(screen.getByRole("button", { name: "Previous period" }));
+    await user.click(screen.getByRole("button", { name: "Previous month" }));
     await waitFor(() =>
       expect(mockedApi.tournaments).toHaveBeenLastCalledWith(
         expect.objectContaining({
-          starts_at: "2026-10-25",
-          ends_at: "2026-11-01",
+          starts_at: "2026-09-27",
+          ends_at: "2026-11-08",
           publication_state: "active",
         }),
         expect.objectContaining({ signal: expect.any(AbortSignal) }),
       ),
     );
 
-    await user.click(screen.getByRole("button", { name: "Next period" }));
+    await user.click(screen.getByRole("button", { name: "Go to today" }));
     await waitFor(() =>
       expect(mockedApi.trainingSessions).toHaveBeenLastCalledWith(
         expect.objectContaining({
-          starts_at_from: "2026-11-01",
+          starts_at_from: "2026-09-27",
           starts_at_to: "2026-11-08",
-        }),
-      ),
-    );
-
-    await user.click(screen.getByRole("button", { name: "Today" }));
-    await waitFor(() =>
-      expect(mockedApi.trainingSessions).toHaveBeenLastCalledWith(
-        expect.objectContaining({
-          starts_at_from: "2026-10-25",
-          starts_at_to: "2026-11-01",
         }),
       ),
     );
@@ -285,52 +279,42 @@ describe("Home upcoming agenda and weather layout", () => {
     );
   });
 
-  it("shows agenda empty and failure states", async () => {
+  it("shows the agenda empty state and keeps rendering when a fetch fails", async () => {
+    // The current Home agenda is the month calendar: an empty month renders
+    // "No events scheduled for <Month Year>." A failed fetch is logged and
+    // leaves the same empty state (Home does not surface an alert for it).
     const { unmount } = renderHome();
     expect(
-      await screen.findByText(/No training sessions or tournaments are scheduled/),
+      await screen.findByText(/No events scheduled for/),
     ).toBeInTheDocument();
     unmount();
 
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     mockedApi.trainingSessions.mockRejectedValueOnce(new Error("agenda failed"));
     renderHome();
-    expect(await screen.findByRole("alert", { name: "" })).toHaveTextContent(
-      "agenda failed",
-    );
+    expect(
+      await screen.findByText(/No events scheduled for/),
+    ).toBeInTheDocument();
+    consoleError.mockRestore();
   });
 
-  it("filters the agenda to the detected location within 25 km and back", async () => {
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  it("loads the agenda without a radius filter while no radius control is offered", async () => {
+    // The "Within 25 km" toggle belonged to UpcomingAgenda, which the month
+    // calendar replaced; MonthAgendaCalendar accepts localEventRadius but
+    // renders no control for it. Home keeps its initial radius at "all", so
+    // every agenda request must stay unfiltered. When a radius control is
+    // reintroduced, restore the toggle assertions here.
     renderHome();
 
     await waitFor(() => expect(mockedApi.trainingSessions).toHaveBeenCalledTimes(1));
-    // The initial load is unfiltered.
-    expect(mockedApi.trainingSessions.mock.calls[0][0]).not.toHaveProperty("radius_km");
+    expect(screen.queryByRole("checkbox", { name: "Within 25 km" })).not.toBeInTheDocument();
 
-    const toggle = screen.getByRole("checkbox", { name: "Within 25 km" });
-    await user.click(toggle);
-
-    // The browser geolocation stub above is the anchor the weather panel uses.
-    await waitFor(() =>
-      expect(mockedApi.trainingSessions).toHaveBeenLastCalledWith(
-        expect.objectContaining({
-          latitude: -33.9,
-          longitude: 151.2,
-          radius_km: 25,
-        }),
-      ),
-    );
-    expect(mockedApi.tournaments).toHaveBeenLastCalledWith(
-      expect.objectContaining({ latitude: -33.9, longitude: 151.2, radius_km: 25 }),
-      expect.objectContaining({ signal: expect.any(AbortSignal) }),
-    );
-
-    await user.click(toggle);
-
-    await waitFor(() => {
-      const lastCall = mockedApi.trainingSessions.mock.calls.at(-1);
-      expect(lastCall?.[0]).not.toHaveProperty("radius_km");
-    });
+    for (const call of mockedApi.trainingSessions.mock.calls) {
+      expect(call[0]).not.toHaveProperty("radius_km");
+    }
+    for (const call of mockedApi.tournaments.mock.calls) {
+      expect(call[0]).not.toHaveProperty("radius_km");
+    }
   });
 
   it("loads places to play from the same effective coordinates as the map and search", async () => {

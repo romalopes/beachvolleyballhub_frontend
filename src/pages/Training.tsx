@@ -53,6 +53,10 @@ export default function Training() {
   const view: TrainingView = viewParam === "calendar" ? "calendar" : "list";
   const rangeParam = searchParams.get("range");
   const range: CalendarRange = rangeParam === "week" ? "week" : "month";
+  // The list view always shows whole months, so the range the toolbar labels
+  // and the data window both follow the view rather than the raw URL param.
+  // A URL that still carries range=week while view=list must not fetch a week.
+  const navigationRange: CalendarRange = view === "list" ? "month" : range;
   const cursorParam = searchParams.get("cursor");
   const cursor = useMemo(
     () => parseCursor(cursorParam),
@@ -70,17 +74,24 @@ export default function Training() {
 
   // Calendar days for the current view
   const days = useMemo(
-    () => (range === "month" ? monthGridDays(cursor) : weekGridDays(cursor)),
-    [range, cursor],
+    () =>
+      navigationRange === "month"
+        ? monthGridDays(cursor)
+        : weekGridDays(cursor),
+    [navigationRange, cursor],
   );
 
-  // Calendar range filters
+  // Calendar range filters. The training-only filters from the URL travel with
+  // the range so the hook can pass them to the training-sessions request.
   const rangeFilters = useMemo(
     () => ({
       starts_at: toISODate(days[0]),
       ends_at: toISODate(addDays(days[days.length - 1], 1)),
+      status: status || undefined,
+      organisation: organisation || undefined,
+      training_series_id: seriesFilter ?? undefined,
     }),
-    [days],
+    [days, status, organisation, seriesFilter],
   );
 
   // *** Phase 5 Change: Use unified event hook ***
@@ -110,8 +121,6 @@ export default function Training() {
       cancelled = true;
     };
   }, []);
-
-  const navigationRange: CalendarRange = view === "list" ? "month" : range;
 
   // The list view groups events into calendar weeks (Monday–Sunday).
   // We need a unified grouping function for CalendarEventItem[]

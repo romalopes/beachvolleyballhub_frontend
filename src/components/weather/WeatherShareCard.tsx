@@ -1,6 +1,10 @@
 import type { FC } from "react";
 import type { WeatherVolleyball } from "../../api";
-import { comfortFactorName, formatViolationValue, formatViolationLimit } from "../../utils/weatherComfortRange";
+import {
+  comfortFactorName,
+  formatViolationValue,
+  formatViolationLimit,
+} from "../../utils/weatherComfortRange";
 import { formatForecastMoment } from "../../utils/weatherTimeSelection";
 
 interface WeatherSnapshot {
@@ -283,11 +287,9 @@ export const WeatherShareCard: FC<WeatherShareCardProps> = ({ snapshot }) => {
               <ul className="weather-share-card__comfort-range-list">
                 {volleyball.comfort_range_violations.map((violation) => (
                   <li key={`${violation.factor}-${violation.value}`}>
-                    {comfortFactorName(violation.factor)} {formatViolationValue(
-                      violation,
-                    )} exceeds {violation.limit_type} of {formatViolationLimit(
-                      violation,
-                    )}
+                    {comfortFactorName(violation.factor)}{" "}
+                    {formatViolationValue(violation)} exceeds{" "}
+                    {violation.limit_type} of {formatViolationLimit(violation)}
                   </li>
                 ))}
               </ul>

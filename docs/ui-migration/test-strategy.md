@@ -102,5 +102,36 @@ cheapest wins first:
 Until then, **"69 failed" is a safe baseline** to quote — with the caveat that a new failure
 hiding *inside* an already-red file would not be noticed. Running the 14 files individually, or
 fixing them, is the only way to get signal from those files.
+
+---
+
+## 7. Baseline remediation — 69 → 0 (2026-12-22)
+
+All 69 baseline failures were worked through. **Result: `173 files / 1537 tests passed`
+(0 failed)**; `eslint src` 83 problems (68 errors) — one *fewer* than the 84/69 baseline.
+
+The failures were mostly **product/test drift**, but eight were real production defects that
+the red tests had been hiding. Those are the valuable part of this section:
+
+| Defect | Effect | Fix |
+|---|---|---|
+| `fetchAllTrainingSessions` paged over `response.meta.total_pages`, but `/training_sessions` returns a bare array | `meta` is `undefined` → threw on every call; **Training and Schedule never rendered** | Single request; accept array **or** `{data}` envelope |
+| `canEditProfile` compared `profile.account?.id === user.account_id` — both `undefined` is `true` | **Any player saw Edit (and could open edit) on any profile** — an ownership bypass | Both sides must be a real id; same hole closed in `PlayerDetail`/`CoachDetail` `canMerge` |
+| `TournamentList` always called `useTournaments(...)` even when the parent passed the data | A second, **unfiltered** `api.tournaments` request on every list view | `useTournaments(filter, baseFilters, enabled)`; TournamentList disables it when it has prop data |
+| Event rows were `<div role="button" onClick={() => window.location.href = …}>` | Full page reload on every calendar click; no keyboard activation | Real `<Link>` (router-aware, accessible) |
+| `TrainingFormPage` rendered **two** `TrainingFormActions` rows and **two** error blocks | Duplicate submit buttons and duplicated error lists | Removed the top copies |
+| Training edit never seeded `organisationId` from the saved session | Saving an edit posted `organisation_id: null` | Seed from `session.organisation_id` |
+| `TrainingFilterForm` series `<select>` had no option for a deep-linked series id | Select silently showed "Any series" while the filter was applied | Synthesise a `Series #<id>` option when the catalogue lacks it |
+| Training/Schedule filters (`status`, `organisation`, `training_series_id`, `mine`) were read from the URL but **never sent** | Filter UI did nothing after the `useCalendarEvents` refactor | Forward them through the hook; strip them from the tournament request |
+
+Test-only changes (intended drift, verified against current behaviour): links to groups now use
+`/groups/<orgSlug>--<groupSlug>` (route is `/groups/:orgSlugGroupSlug`), the calendar swapped
+`UpcomingAgenda` for `MonthAgendaCalendar` (`.month-agenda-calendar`, `Previous/Next month`,
+Sunday-start grid), group-week labels are `"Sep 7 - Sep 13, 2026"`, `verifyLocation` takes an
+optional `isPlaceToPlay`, the weather preference grew `conditions` /
+`wind_direction_preferences`, claim links are built from `window.location.origin`, and test
+mocks needed `tournaments` / `getCountries` / `accountDetail` / `eventAgendaList` Router wrappers
+once the pages started calling them.
+
 ---
 *This document is a draft and will be updated after Phase 1 review.*

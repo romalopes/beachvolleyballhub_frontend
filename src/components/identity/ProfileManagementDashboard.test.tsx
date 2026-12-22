@@ -216,7 +216,7 @@ describe("ProfileManagementDashboard", () => {
     );
     expect(
       await screen.findByLabelText("New invitation link for Alex Example"),
-    ).toHaveValue("http://localhost:3001/identity#claim_token=one-time-token");
+    ).toHaveValue(`${window.location.origin}/identity#claim_token=one-time-token`);
     expect(mocked.createClaimInvitation).toHaveBeenCalledWith(
       "PlayerProfile",
       9,

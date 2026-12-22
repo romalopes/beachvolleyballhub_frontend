@@ -8,6 +8,7 @@ import {
   FileText,
   GraduationCap,
   Home,
+  Inbox,
   Layers,
   LayoutTemplate,
   Mail,
@@ -37,6 +38,9 @@ export type SidebarLink = {
   label: string;
   icon: LucideIcon;
   adminOnly?: boolean;
+  /** coach + curator + admin — mirrors the app's ManagerRoute gate. */
+  staffOnly?: boolean;
+  /** curator + admin only — mirrors PlatformStaffRoute (the platform inbox). */
   platformStaffOnly?: boolean;
   badge?: React.ReactNode;
 };
@@ -87,13 +91,15 @@ export const navGroups: SidebarGroup[] = [
         path: "/players",
         label: "Players",
         icon: Users,
-        platformStaffOnly: true,
+        // ManagerRoute lets a coach manage the catalogue, so the link must
+        // follow the route gate rather than the narrower platform-staff gate.
+        staffOnly: true,
       },
       {
         path: "/coaches",
         label: "Coaches",
         icon: Volleyball,
-        platformStaffOnly: true,
+        staffOnly: true,
       },
       { path: "/organisations", label: "Organisations", icon: Building2 },
       { path: "/groups", label: "Groups", icon: UsersRound },
@@ -185,6 +191,15 @@ export const userGroup: SidebarGroup = {
     { path: "/public-profile/edit", label: "Edit public profile", icon: Pencil },
     { path: "/profiles/:slug", label: "View public profile", icon: Eye },
     { path: "/settings", label: "Settings", icon: Settings, adminOnly: true },
+    {
+      // The inbox route is gated by PlatformStaffRoute (curator + admin), one
+      // step wider than the admin-only Settings dashboard, so it gets its own
+      // entry rather than living behind a Settings link a curator cannot open.
+      path: "/settings/contact-messages",
+      label: "Contact Messages",
+      icon: Inbox,
+      platformStaffOnly: true,
+    },
     { path: "/account", label: "Account", icon: UserCircle },
     { path: "/subscribe", label: "Plans & pricing", icon: Sparkles },
     { path: "/billing", label: "Billing", icon: CreditCard },

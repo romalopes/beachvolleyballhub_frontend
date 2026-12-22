@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { Link } from "react-router-dom";
 import {
   sortEventsWithinDay,
   eventToGridDates,
@@ -157,12 +158,10 @@ export default function EventAgendaList({
                   const isTraining = ev.type === "training";
 
                   return (
-                    <div
+                    <Link
                       key={evIndex}
+                      to={ev.href}
                       className="agenda-event-row"
-                      onClick={() => (window.location.href = ev.href)}
-                      role="button"
-                      tabIndex={0}
                       aria-label={
                         ev.title +
                         " " +
@@ -238,7 +237,7 @@ export default function EventAgendaList({
                             ? "Cancelled"
                             : "Active"}
                       </span>
-                    </div>
+                    </Link>
                   );
                 })}
               </div>

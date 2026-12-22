@@ -70,7 +70,7 @@ describe("ClaimInvitationPanel", () => {
       ),
     );
     expect(await screen.findByLabelText("Claim invitation link")).toHaveValue(
-      "http://localhost:3001/identity#claim_token=one-time-token",
+      `${window.location.origin}/identity#claim_token=one-time-token`,
     );
   });
 });

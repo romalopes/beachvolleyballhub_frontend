@@ -336,6 +336,9 @@ export default function TrainingFormPage() {
           );
         }
         setCourtId(session.court_id ?? null);
+        // The organisation is a required field on save, so an edit that does
+        // not re-pick it must still carry the session's current organisation.
+        setOrganisationId(session.organisation_id ?? null);
         if (session.location_id) {
           void api
             .locationCourts(session.location_id)
@@ -756,7 +759,10 @@ export default function TrainingFormPage() {
         description="Define the session, its focuses and its drills. The preview below updates as you type."
       />
       {referenceError && <div className="admin-error">{referenceError}</div>}
-      <form className="admin-form" onSubmit={handleSubmit}>
+      {/* Validation is handled in handleSubmit so every rule reports the same
+          inline error; native `required` would block submit first and swallow
+          the custom messages. */}
+      <form className="admin-form" onSubmit={handleSubmit} noValidate>
         <div className="training-editor-section">
           <h3>Basic Information</h3>
           <label>
@@ -985,24 +991,6 @@ export default function TrainingFormPage() {
             </span>
           </div>
         </div>
-
-        {errors.length > 0 && (
-          <div className="admin-error">
-            <ul>
-              {errors.map((message, index) => (
-                <li key={index}>{message}</li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        <TrainingFormActions
-          saving={saving}
-          isNew={isNew}
-          onCancel={() =>
-            navigate(isNew ? "/training" : `/training/${sessionId}`)
-          }
-        />
 
         <SkillFocusSelector
           disciplines={disciplines}
