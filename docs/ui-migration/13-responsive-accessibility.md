@@ -143,9 +143,45 @@ Two pre-existing overflows are recorded in `KNOWN_OVERFLOW` rather than silently
 
 **Also noted:** the `--breakpoint-sm/md/lg/xl` tokens in `index.css` are documentary only. CSS custom properties are not available inside media queries, so they cannot drive breakpoints; the stylesheet uses literal widths (640, 900, 768, 1024…). Not a defect, but the tokens should not be mistaken for a live source of truth.
 
+### 2026-12-21 — Responsive follow-up: two real overflows fixed, harness made fast
+
+**`.main` lacked `min-width: 0`.** As a flex item it defaulted to `min-width: auto`
+and refused to shrink below its content, so the page box was **4px wider than a
+375px viewport** on `/drills` — a horizontal scrollbar — even though no single
+child was wider than the viewport. Diagnostic sequence: no element reported its
+own content overflowing, and no element's right edge exceeded the viewport
+except the three layout containers at exactly 379. That combination points at a
+flex container, and `min-width: 0` fixed it.
+
+**`.drill-stats` did not wrap.** It is a flex row holding up to four items
+(player range, ideal count, training stage, difficulty chip). On a narrow card
+they needed **304px in a 291px track** and spilled out. Now `flex-wrap: wrap`.
+
+**The harness was measuring nothing on `/login`.** Those four tests "failed"
+after 45s each. The cause was not layout: `/login` embeds the Turnstile widget,
+whose request never goes idle, so `waitForLoadState("networkidle")` always
+burned its full 45s timeout. Replaced with a bounded wait on the layout being
+present. `startApp` also had a real flaw — it did `goto(path)` *before* seeding
+the test-access token, so the first boot ran unauthenticated, hit the gate and
+bounced through `/test-access?expired=1`; it now seeds storage from a neutral
+same-origin document first. Result: the responsive spec went from **14 passing
+in 4.5 minutes** to **26 passing in 31 seconds**.
+
+**Still open — recorded, not hidden.** The fixed-dark weather "now" panel
+overflows its own column by ~19px at every width (`div.weather-now` needs 189px
+in a 170px box; `.weather-day-strip` and its day buttons likewise).
+It holds a 2-column grid (copy + weather icon) *and* a 3-column metrics grid
+inside a `minmax(170px, 0.8fr)` column. **Four attempts were made and measured**
+— the column ratio, the icon size, the track minimums, and a narrower ratio —
+and none reduced the overflow, because the content genuinely does not fit the
+designed column. The last two speculative edits (icon clamp, column ratio) were
+reverted rather than left as untested churn. Fixing it means a visual redesign
+of that panel, which is not an audit-pass change. It is listed in
+`KNOWN_OVERFLOW` with that reasoning, so a *new* offender still fails.
+
 ### Verification (this batch)
 
-- Build ✓ 394ms · eslint 90 (baseline) · all stylesheets brace-balanced
-- Full vitest: **69 failed (identical proven-pre-existing baseline) / 1458 passed** (+1 guard)
+- Build ✓ 369ms · eslint **86** (baseline was 90) · all stylesheets brace-balanced
+- Full vitest: **69 failed (identical proven-pre-existing baseline) / 1461 passed**
 - `src/styles/`: **42 passed**
-- Playwright: **29 of 36 passing** — see `15-regression.md` for the open harness issues
+- Playwright: **37/37 passing in ~40s** (smoke + focus + responsive)

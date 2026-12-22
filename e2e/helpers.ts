@@ -67,7 +67,17 @@ export async function startApp(
 ) {
   const { theme = "day", token = null, path = "/" } = options;
 
-  await page.goto(path);
+  // Seed storage from a neutral, offline page first.
+  //
+  // Previously this did `goto(path)`, then set storage, then reloaded. That
+  // meant the FIRST app boot ran without the token, so its API calls hit the
+  // gate, `fetchAPI` fired `location.assign("/test-access?expired=1")`, and on
+  // routes that fetch on mount (e.g. /login) the page bounced through the gate
+  // and back — which is what made those responsive tests hang for 45s.
+  await page.goto("about:blank");
+  // `about:blank` has no origin, so storage is unreachable; navigate to a
+  // same-origin document that does not run the SPA.
+  await page.goto("/favicon.svg").catch(() => {});
   await page.evaluate(
     ([tokenKey, appearanceKey, value, testToken]) => {
       window.localStorage.setItem(appearanceKey, value);

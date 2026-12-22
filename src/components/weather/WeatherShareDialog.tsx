@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Share2, Download, Copy, Check, X, AlertCircle, Loader2 } from "lucide-react";
 import { api } from "../../api";
 import type { WeatherShareCreateResponse, WeatherShareMetadata } from "../../api";
+import { formatForecastMoment } from "../../utils/weatherTimeSelection";
 
 
 interface WeatherShareDialogProps {
@@ -20,23 +21,24 @@ interface ShareDialogState {
   error?: string;
 }
 
-function formatTime(
+/**
+ * The moment the share is for, in the same form the weather advisor uses
+ * ("Tue, 27 Oct · 3:00 PM").
+ *
+ * Previously this fell back to the literal word "Current" when there was no
+ * `forecast_target_time`, so a card made for current conditions said
+ * "Forecast for Current". Use the snapshot's `created_at` as that moment, which
+ * means the card always states an actual date/time.
+ */
+function formatShareTime(
   isoString: string | null | undefined,
-  timezone?: string | null,
+  timezone: string | null | undefined,
+  createdAt: string | null | undefined,
 ): string {
-  if (!isoString) return "Current";
-  try {
-    return new Date(isoString).toLocaleString(undefined, {
-      weekday: "short",
-      month: "short",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-      ...(timezone ? { timeZone: timezone } : {}),
-    });
-  } catch {
-    return isoString;
-  }
+  const iso = isoString ?? createdAt;
+  if (!iso) return "";
+  const epochSeconds = Math.floor(new Date(iso).getTime() / 1000);
+  return formatForecastMoment(epochSeconds, timezone ?? null);
 }
 
 function severityClass(label: string): string {
@@ -317,10 +319,10 @@ export function WeatherShareDialog({
                 <span>BeachVolleyballHub</span>
               </div>
               <span className="weather-share-dialog__card-time">
-                Forecast for{" "}
-                {formatTime(
+                {formatShareTime(
                   state.metadata.forecast_target_time,
                   state.metadata.timezone,
+                  state.metadata.created_at,
                 )}
               </span>
             </div>
