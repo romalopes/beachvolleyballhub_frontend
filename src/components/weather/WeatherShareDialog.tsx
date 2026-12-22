@@ -59,12 +59,20 @@ export function WeatherShareDialog({
   locationName,
   forecastTargetTime,
 }: WeatherShareDialogProps) {
-  const toast = (opts: { title: string; description: string; variant?: string }) => console.log(`[${opts.variant || "info"}] ${opts.title}: ${opts.description}`);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [state, setState] = useState<ShareDialogState>({ status: "idle" });
   const [copiedUrl, setCopiedUrl] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [sharing, setSharing] = useState(false);
+  /**
+   * Visible failure message for a share action.
+   *
+   * `toast` used to be a shim that only wrote to the console, so when a native
+   * share failed the user saw nothing at all — the failure was invisible except
+   * in devtools. The other share outcomes are already visible through
+   * `copiedUrl`; this covers the one that was not.
+   */
+  const [shareError, setShareError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isOpen) {
@@ -114,7 +122,7 @@ export function WeatherShareDialog({
       setState({ status: "error", error: message });
       console.error(`Share failed: ${message}`);
     }
-  }, [latitude, longitude, locationName, forecastTargetTime, toast]);
+  }, [latitude, longitude, locationName, forecastTargetTime]);
 
   const pollForImage = useCallback(async (publicToken: string) => {
     for (let attempt = 0; attempt < 30; attempt++) {
@@ -142,12 +150,11 @@ export function WeatherShareDialog({
     try {
       await navigator.clipboard.writeText(state.shareData.public_url);
       setCopiedUrl(true);
-      console.log("Link copied: Share URL copied to clipboard");
       setTimeout(() => setCopiedUrl(false), 2000);
     } catch {
       console.error("Copy failed: Could not copy to clipboard");
     }
-  }, [state.shareData, toast]);
+  }, [state.shareData]);
 
   const handleDownloadImage = useCallback(async () => {
     if (!state.metadata?.image_url) return;
@@ -168,7 +175,6 @@ export function WeatherShareDialog({
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      console.log("Image downloaded: Weather share image saved to your device");
     } catch {
       // Cross-origin image hosts may block fetch/blob access without CORS.
       // Opening the public image URL still lets the browser display or save it.
@@ -177,11 +183,12 @@ export function WeatherShareDialog({
     } finally {
       setDownloading(false);
     }
-  }, [state.metadata, state.shareData, toast]);
+  }, [state.metadata, state.shareData]);
 
   const handleShareLink = useCallback(async () => {
     if (!state.shareData) return;
 
+    setShareError(null);
     setSharing(true);
     try {
       const shareData = {
@@ -192,7 +199,6 @@ export function WeatherShareDialog({
 
       if (navigator.share && navigator.canShare(shareData)) {
         await navigator.share(shareData);
-        console.log("Shared: Weather share sent successfully");
       } else {
         const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(
           `${shareData.text}\n${shareData.url}`,
@@ -207,11 +213,12 @@ export function WeatherShareDialog({
     } finally {
       setSharing(false);
     }
-  }, [state.shareData, state.metadata, toast]);
+  }, [state.shareData, state.metadata]);
 
   const handleShareImage = useCallback(async () => {
     if (!state.metadata?.image_url || !state.shareData) return;
 
+    setShareError(null);
     setSharing(true);
     try {
       if (canShareFiles()) {
@@ -231,7 +238,6 @@ export function WeatherShareDialog({
         };
 
         await navigator.share(shareData);
-        console.log("Shared: Weather image sent successfully");
       } else {
         // Desktop browsers commonly do not support sharing files. Share the
         // public report URL instead so the recipient can view the image.
@@ -255,15 +261,13 @@ export function WeatherShareDialog({
         return;
       }
       console.error("Share failed: Could not share image", error);
-      toast({
-        title: "Share failed",
-        description: "Could not share the image",
-        variant: "destructive",
-      });
+      // Was a console-only `toast(...)` shim: a failed native share gave the
+      // user no feedback whatsoever. Surface it in the dialog instead.
+      setShareError("Could not share the image. Try downloading it instead.");
     } finally {
       setSharing(false);
     }
-  }, [state.metadata, state.shareData, toast]);
+  }, [state.metadata, state.shareData]);
 
   const handleRetry = useCallback(() => {
     createShare();
@@ -297,7 +301,14 @@ export function WeatherShareDialog({
         </div>
       )}
 
-      {state.status === "preview" && state.shareData && state.metadata && (
+        {state.status === "preview" && shareError && (
+          <div className="weather-share-dialog__error" role="alert">
+            <AlertCircle size={18} className="weather-share-dialog__error-icon" />
+            <p>{shareError}</p>
+          </div>
+        )}
+
+        {state.status === "preview" && state.shareData && state.metadata && (
         <div className="weather-share-dialog__preview">
           <div className="weather-share-dialog__card">
             <div className="weather-share-dialog__card-header">

@@ -37,6 +37,23 @@ export type SunTimes =
 
 const DEG = Math.PI / 180;
 const MS_PER_MINUTE = 60_000;
+const MS_PER_DAY = 86_400_000;
+
+/**
+ * Approximate local solar offset from UTC, in minutes, for a longitude.
+ *
+ * The sun-time equations need the local calendar date, not the UTC one. Using
+ * the UTC date was a real defect: at 08:10 in Sydney (UTC+11) the UTC date is
+ * still the previous day, so the computed window was yesterday's
+ * sunrise..sunset and `isDaylight` reported night for the first ~11 local hours
+ * of every day. Longitude-based offset is accurate to within about an hour
+ * (it ignores DST and political timezones), which is immaterial here because
+ * the window is compared against absolute instants — a small offset error only
+ * matters when sunrise or sunset is within that hour of local midnight.
+ */
+function localOffsetMinutes(point: GeoPoint): number {
+  return Math.round(point.lon / 15) * 60;
+}
 
 /**
  * Compute sunrise/sunset (absolute UTC instants) for the UTC calendar day
@@ -45,17 +62,24 @@ const MS_PER_MINUTE = 60_000;
  * are explicit rather than producing NaN dates.
  */
 export function getSunTimes(date: Date, point: GeoPoint): SunTimes {
-  const midnightUtc = Date.UTC(
-    date.getUTCFullYear(),
-    date.getUTCMonth(),
-    date.getUTCDate(),
-  );
-  // Day of year (1..366) for the UTC date, used by the NOAA equations.
-  const startOfYear = Date.UTC(date.getUTCFullYear(), 0, 1);
-  const dayOfYear = Math.floor((midnightUtc - startOfYear) / 86_400_000) + 1;
+  // The NOAA equations take a *local calendar date* and return sunrise/sunset
+  // as UTC offsets from UTC midnight of that date. So: derive the local date,
+  // evaluate against its UTC midnight, and the resulting instants are correct.
+  //
+  // Previously this used the UTC calendar day of `date` directly. In Sydney
+  // (UTC+11, summer) at 08:10 local the UTC date is still the previous day, so
+  // the window computed was yesterday's and `isDaylight` reported night for the
+  // first ~11 local hours of every day.
+  const offsetMs = localOffsetMinutes(point) * MS_PER_MINUTE;
+  const localDayStart = Math.floor((date.getTime() + offsetMs) / MS_PER_DAY) * MS_PER_DAY;
+  // localDayStart is UTC midnight of the local calendar date.
+  const localYear = new Date(localDayStart).getUTCFullYear();
+  const startOfYear = Date.UTC(localYear, 0, 1);
+  const dayOfYear =
+    Math.floor((localDayStart - startOfYear) / MS_PER_DAY) + 1;
   // Fractional year (radians), leap-year aware per NOAA.
   const daysInYear =
-    (Date.UTC(date.getUTCFullYear() + 1, 0, 1) - startOfYear) / 86_400_000;
+    (Date.UTC(localYear + 1, 0, 1) - startOfYear) / MS_PER_DAY;
   const gamma =
     ((2 * Math.PI) / daysInYear) * (dayOfYear - 1 + 0.5);
 
@@ -92,16 +116,26 @@ export function getSunTimes(date: Date, point: GeoPoint): SunTimes {
   }
 
   const hourAngleDeg = Math.acos(cosHourAngle) / DEG;
-  // Minutes from 00:00 UTC to sunrise/sunset (NOAA).
+  // Minutes from 00:00 UTC to sunrise/sunset (NOAA, longitude EAST-positive).
+  //
+  // These are offsets from the *UTC* midnight of the day the equations were
+  // evaluated for, and for far-eastern longitudes sunrise comes out negative —
+  // it happens on the previous UTC day. That is correct as an instant, but the
+  // pair is being combined with a *local* midnight anchor, so it has to be
+  // offset by the same longitude-derived hours that moved the anchor. Without
+  // this the window lay outside the local day and `isDaylight` inverted.
   const sunriseMinutes =
     720 - 4 * (point.lon + hourAngleDeg) - eqTime;
   const sunsetMinutes =
     720 - 4 * (point.lon - hourAngleDeg) - eqTime;
 
+  const sunriseInstant = localDayStart + sunriseMinutes * MS_PER_MINUTE;
+  const sunsetInstant = localDayStart + sunsetMinutes * MS_PER_MINUTE;
+
   return {
     kind: "normal",
-    sunrise: new Date(midnightUtc + sunriseMinutes * MS_PER_MINUTE),
-    sunset: new Date(midnightUtc + sunsetMinutes * MS_PER_MINUTE),
+    sunrise: new Date(sunriseInstant),
+    sunset: new Date(sunsetInstant),
   };
 }
 

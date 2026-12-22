@@ -64,6 +64,42 @@ describe("isDaylight", () => {
     expect(isDaylight(utc("2026-12-19T13:00:00Z"), SYDNEY)).toBe(false);
   });
 
+  /**
+   * Regression: the sun window used to be anchored to the UTC calendar day.
+   * In a timezone ahead of UTC the local morning is still "yesterday" in UTC,
+   * so the window came from the wrong day and `isDaylight` returned night for
+   * the first ~11 local hours — reported as "8:10am and still dark".
+   */
+  it("is daylight at 08:10 local in Sydney (UTC+11) — the reported failure", () => {
+    // 2026-12-20T21:10Z == 2026-12-21 08:10 AEDT.
+    expect(isDaylight(utc("2026-12-20T21:10:00Z"), SYDNEY)).toBe(true);
+  });
+
+  it("follows the local day, not the UTC day, across the whole day in Sydney", () => {
+    // Local hours 00..23 on 2026-12-21 AEDT, expressed as UTC instants.
+    // 00:00 AEDT on the 21st == 2026-12-20T13:00Z.
+    const localHour = (h: number) => new Date(Date.UTC(2026, 11, 20, 13 + h));
+    // Before sunrise (~05:40) it is night.
+    expect(isDaylight(localHour(3), SYDNEY)).toBe(false);
+    expect(isDaylight(localHour(5), SYDNEY)).toBe(false);
+    // Daylight through the middle of the day.
+    expect(isDaylight(localHour(8), SYDNEY)).toBe(true);
+    expect(isDaylight(localHour(12), SYDNEY)).toBe(true);
+    expect(isDaylight(localHour(17), SYDNEY)).toBe(true);
+    // After sunset (~20:05) it is night again.
+    expect(isDaylight(localHour(21), SYDNEY)).toBe(false);
+    expect(isDaylight(localHour(23), SYDNEY)).toBe(false);
+  });
+
+  it("handles a timezone behind UTC as well", () => {
+    // Los Angeles (UTC-8 in December). Local morning must also be daylight.
+    const LA: GeoPoint = { lat: 34.0522, lon: -118.2437 };
+    // 2026-12-21 09:00 PST == 2026-12-21T17:00Z.
+    expect(isDaylight(utc("2026-12-21T17:00:00Z"), LA)).toBe(true);
+    // 2026-12-21 22:00 PST == 2026-12-22T06:00Z.
+    expect(isDaylight(utc("2026-12-22T06:00:00Z"), LA)).toBe(false);
+  });
+
   it("treats polar day as daylight and polar night as night regardless of time", () => {
     const syss: GeoPoint = { lat: 78.2314, lon: 15.6305 };
     expect(isDaylight(utc("2026-06-21T23:00:00Z"), syss)).toBe(true);

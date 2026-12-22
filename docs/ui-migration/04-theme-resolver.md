@@ -220,5 +220,36 @@ User report: heroes were **light yellow / light green with white text** in Night
 
 **Verification:** build ✓, eslint 92 (baseline), style/theme suites 58 pass, full suite 69 failed / 1425 passed — identical pre-existing baseline.
 
+### 2026-12-21 — Fix: Automatic resolved to Night for the first hours of the local day
+
+**Reported:** "It is 8:10am, but the auto is still showing dark appearance."
+
+**Criteria (as implemented):** `automatic` is not a clock schedule. It compares the current instant against sunrise/sunset for the shared location (`isDaylight`), computed with NOAA solar equations. `light` and `dark` are fixed; `system` follows `prefers-color-scheme`. With **no** stored coordinate (`bvb.appearance.location`) `automatic` falls back to `system` — that is documented behaviour and a common reason "auto" appears to ignore the clock.
+
+**The bug.** `getSunTimes` anchored the sun window to the **UTC** calendar day:
+
+```ts
+const midnightUtc = Date.UTC(
+  date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(),
+);
+```
+
+In Sydney (UTC+11 in December) at 08:10 local the UTC date is still the *previous* day, so the window came from yesterday's sunrise/sunset and `isDaylight` reported night. **Effect: in any timezone ahead of UTC, Automatic reported Night for the first ~local hours of every day** (and the reverse behind UTC). Verified with the app's own fallback venue: sunrise 05:40, sunset 20:05, and 08:10 was returning `false`.
+
+**The fix.** Derive the *local* calendar date from the location's longitude and evaluate the equations against that date's UTC midnight, so the returned instants are absolute and correct:
+
+```ts
+const offsetMs = localOffsetMinutes(point) * MS_PER_MINUTE;
+const localDayStart = Math.floor((date.getTime() + offsetMs) / MS_PER_DAY) * MS_PER_DAY;
+```
+
+`dayOfYear` and the fractional-year `gamma` are derived from the same local date, so a southern-hemisphere summer evening near New Year is no longer placed in the wrong year.
+
+The longitude-derived offset ignores DST and political timezones, so it is accurate to about an hour. That is acceptable here: the window is compared against absolute instants, so a small offset only matters when sunrise or sunset falls within that hour of local midnight.
+
+**Tests.** The existing suite only probed UTC midnight and local midday, which is exactly why this slipped through. Three added: the reported 08:10 Sydney case, a local-hour sweep across the whole day (dark 00–05, light 06–20, dark 21–23), and a UTC−8 case for symmetry. **Both Sydney tests fail when the UTC-day anchor is restored** — verified by re-injection.
+
+**Verification:** build ✓ 452ms, theme suite 39 pass (was 36), full suite **69 failed (identical pre-existing baseline) / 1461 passed**.
+
 ---
 *This document is a draft and will be updated after Phase 1 review.*
