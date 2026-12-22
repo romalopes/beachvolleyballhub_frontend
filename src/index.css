@@ -194,6 +194,10 @@
   --border-dark: var(--sand-400);
 
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  /* Referenced by the code/log viewers and the share-modal input. Was
+     undefined with an inline fallback at every use site — the fallback hid it
+     from the undefined-token guard, which is why it survived three sweeps. */
+  --font-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, monospace;
 
   --text-primary: var(--charcoal);
   --text-secondary: var(--slate-500);

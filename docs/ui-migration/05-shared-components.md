@@ -78,5 +78,31 @@
 
 **Known remaining (Phase 5 full):** other shared patterns (buttons/links/tables/menus/modals/metrics) not yet migrated; many feature-level CSS declarations still use raw primitives — tracked for later batches per the phase order.
 
+### 2026-12-21 — Batch C: modals/confirmations — audit found two broken modals
+
+The plan says to *audit existing components before creating anything*, so this batch audited the modal category (8 of the 13) instead of writing a shared `Modal` component. Result: two modals were using hardcoded colour utility names that rendered as light islands inside Night, and one had no Escape handling.
+
+**Findings:**
+
+| Modal | Problem |
+|---|---|
+| `assessments/ShareModal.tsx` | 12 hardcoded colour classes (`bg-white`, `text-gray-900`, `bg-red-50`, `bg-blue-600`, `bg-green-600`…), **no Escape handling**, inline SVG instead of the Lucide icons used elsewhere, `err: any` catch |
+| `pages/AdminUsers.tsx` create-user modal | 4 hardcoded colour classes (`bg-white`, `bg-green-100`, `text-gray-500`, `text-gray-400`), plus a typo `display: "iflex"` and a **duplicate close button** |
+| `weather/WeatherForecastModal.tsx` | Fine — documented fixed-dark panel |
+| `profile/PhotoGallery.tsx`, `NotificationBell.tsx`, `OfflineStatus.tsx` | Fine — semantic tokens + Escape handling |
+
+**Fixes:**
+
+- Added scoped `.share-modal` and `.admin-modal` blocks to `App.css` on semantic tokens (`--bg-secondary`, `--border`, `--danger`, `--accent`, `--font-mono`).
+- Rewrote `ShareModal.tsx` to those classes; added a `useEffect` Escape handler matching the other modals; replaced the inline SVGs with Lucide `Link2`/`Share2`; replaced the `document.execCommand("copy")` fallback with an inline error.
+- Rewrote the `AdminUsers` create-user modal; removed the duplicate close button; fixed the `display: "iflex"` typo (a rule the browser was silently dropping, which left the form layout to the browser default).
+- Zero hardcoded colour utility classes now remain in `src/**/*.tsx` (was 16 across two files).
+
+**A latent defect the change surfaced:** `--font-mono` was referenced by three files and defined nowhere — every use site carried an inline fallback (`var(--font-mono, ui-monospace, monospace)`), which is exactly why the undefined-token guard never caught it. Defined in `index.css` so it is a real token.
+
+**Deliberately not done:** a universal `<Modal>` component. The audited modals differ structurally — fixed-dark showcase panels, a portal-based dialog, an inline overlay — so a shared wrapper would need the flag-heavy API the plan warns against. The scoped CSS approach standardises the *styling*, which is the part that was actually broken.
+
+**Verification:** build ✓ 380ms, eslint **84** (was 86), full suite **69 failed (proven pre-existing) / 1463 passed**, `src/styles` 42 pass.
+
 ---
 *This document is a draft and will be updated after Phase 1 review.*
