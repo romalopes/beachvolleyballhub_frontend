@@ -128,12 +128,12 @@ export default function AssessmentSessionSharePage() {
     }
   };
 
-  const getInclusionColor = (inclusion: string) => {
+  const getInclusionClass = (inclusion: string) => {
     switch (inclusion) {
-      case "included": return "text-green-700 bg-green-100";
-      case "incomplete": return "text-amber-700 bg-amber-100";
-      case "excluded": return "text-red-700 bg-red-100";
-      default: return "text-gray-700 bg-gray-100";
+      case "included": return "assessment-share-report__inclusion--included";
+      case "incomplete": return "assessment-share-report__inclusion--incomplete";
+      case "excluded": return "assessment-share-report__inclusion--excluded";
+      default: return "assessment-share-report__inclusion--default";
     }
   };
 
@@ -223,7 +223,7 @@ export default function AssessmentSessionSharePage() {
                   {participant.result && (
                     <>
                       <span className="assessment-share-report__score">{participant.result.overall_score}%</span>
-                      <span className={`assessment-share-report__inclusion ${getInclusionColor(participant.inclusion)}`}>
+                      <span className={`assessment-share-report__inclusion ${getInclusionClass(participant.inclusion)}`}>
                         {getInclusionLabel(participant.inclusion)}
                       </span>
                     </>

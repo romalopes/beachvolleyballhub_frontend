@@ -52,5 +52,23 @@
 
 **Remaining (Phase 11):** rankings/consolidation views and the share page have not yet had a dedicated visual pass; responsive behaviour of the grid on small mobile belongs to the Phase 13 sweep.
 
+### 2026-12-22 - Batch B: share page styled, consolidation pass
+
+**The share page had no CSS at all.** An audit of every className in src/pages and src/components against the stylesheets found `AssessmentSessionSharePage.tsx` with 32 unstyled classes (`assessment-share-report__*`) and, worse, the inclusion chips returned Tailwind utility names (`text-green-700 bg-green-100`, `text-amber-700`, `text-red-700`, `text-gray-700`) - the project has no Tailwind, so the chip was literally unstyled.
+
+**Fixed:**
+- Added a tokenised `.assessment-share-report` block to `App.css` (loading/error/success, header, sticky top bar, action buttons with a primary variant, session header, participant cards grid, inclusion chips, disciplines list, disclaimer, 640px media query). All colours are semantic (`--bg-primary`, `--bg-secondary`, `--bg-card`, `--border`, `--accent`, `--accent-contrast`, `--text-*`, `--danger-soft`) so it follows Day and Night; focus-visible rings use `--focus-ring`.
+- Replaced the Tailwind-string `getInclusionColor` with a semantic `getInclusionClass` returning `assessment-share-report__inclusion--{included,incomplete,excluded,default}`.
+- Styled the previously-missing `.incomplete-disciplines-badge` (used in SessionRankingTable and RankingConsolidationDetail).
+- `VisibilityBadge` / `VisibilityIcon` (`components/assessments/VisibilityBadge.tsx`) were written entirely in Tailwind utility classes (`text-green-700`, `bg-green-100`, `rounded-full`, `w-4 h-4`) on two live pages, so every visibility chip was unstyled. Rewritten to semantic `.visibility-badge--{public,unlisted,internal,private}` chips + `--sm/--lg` sizes, with a tokenised block in App.css, a guard in appShellTokens and a new `VisibilityBadge.test.tsx`.
+
+**Tests:** new `assessment-share-report` guard in `appShellTokens.test.ts` (block uses tokens; every inclusion variant has a colour; the source has no Tailwind utility strings) and a badge guard; new `AssessmentSessionSharePage.test.tsx` (2 tests - success render with inclusion classes and error state).
+
+**Consolidation pass:** `RankingConsolidations` / `RankingConsolidationDetail` classes are otherwise tokenised (`.consolidation-status.published` teal-50/teal-600 self-consistent light chip; `.consolidation-withdrawn-banner` on semantic `--bg-secondary`); no raw-primitive defect found.
+
+**Verification:** build OK, eslint 83 (68 errors) unchanged, full vitest **175 files / 1543 tests passed**, styles 45 passed, CSS brace-balanced.
+
+**Remaining (Phase 11):** responsive sweep of the score grid on small mobile (Phase 13).
+
 ---
 *This document is a draft and will be updated after Phase 1 review.*

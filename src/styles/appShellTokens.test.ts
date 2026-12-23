@@ -404,5 +404,44 @@ describe("App.css — shell & Home/weather token usage", () => {
     // file wins the cascade silently reverts the fix.
     expect(testAccessCss).not.toMatch(/\.test-access-exit\s*\{/);
   });
-});
 
+  it("styles the assessment share report with theme-aware tokens", () => {
+    // The page had no CSS at all: its 32 classes were undefined and the
+    // inclusion chips emitted Tailwind utility names (text-green-700) that
+    // mean nothing here. Guard the block and the chips now resolve.
+    expect(selectorBody(".assessment-share-report {")).toMatch(/--bg-primary/);
+    expect(selectorBody(".assessment-share-report__header {")).toMatch(/--bg-secondary/);
+    expect(selectorBody(".assessment-share-report__participant-card {")).toMatch(/--bg-card/);
+    expect(selectorBody(".assessment-share-report__action-btn {")).toMatch(/--border\)/);
+
+    for (const variant of [
+      ".assessment-share-report__inclusion--included",
+      ".assessment-share-report__inclusion--incomplete",
+      ".assessment-share-report__inclusion--excluded",
+      ".assessment-share-report__inclusion--default",
+    ]) {
+      expect(selectorBody(variant), variant).toMatch(/color:/);
+    }
+
+    const page = readFileSync(
+      resolve(process.cwd(), "src/pages/AssessmentSessionSharePage.tsx"),
+      "utf8",
+    );
+    // No Tailwind utility strings: the project has no Tailwind.
+    expect(page).not.toMatch(/text-(green|amber|red|gray)-[0-9]+/);
+    expect(page).toMatch(/assessment-share-report__inclusion--included/);
+  });
+
+  it("styles the incomplete-disciplines badge", () => {
+    const body = selectorBody(".incomplete-disciplines-badge {");
+    expect(body).toMatch(/--accent-soft/);
+    expect(body).toMatch(/--radius-full/);
+  });
+
+  it("styles every assessment visibility badge variant", () => {
+    expect(selectorBody(".visibility-badge {")).toMatch(/--radius-full/);
+    for (const variant of ["public", "unlisted", "internal", "private"]) {
+      expect(selectorBody(".visibility-badge--" + variant + " {"), variant).toMatch(/color:/);
+    }
+  });
+});
