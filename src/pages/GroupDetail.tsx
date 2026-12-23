@@ -10,6 +10,7 @@ import {
   type OrganisationMembership,
 } from "../api";
 import { useAuth } from "../auth/AuthContext";
+import LocationMap from "../components/locations/LocationMap";
 
 function roleLabel(role: GroupMember["role"]) {
   return role.charAt(0).toUpperCase() + role.slice(1);
@@ -512,6 +513,19 @@ export default function GroupDetail() {
           )}
         </dl>
       </section>
+
+      {(group.default_location || group.effective_default_location) && (
+        <section className="detail-section">
+          <h2>Location</h2>
+          <LocationMap
+            name={group.default_location?.name ?? group.effective_default_location?.name ?? "Group location"}
+            latitude={group.default_location?.latitude ?? group.effective_default_location?.latitude ?? null}
+            longitude={group.default_location?.longitude ?? group.effective_default_location?.longitude ?? null}
+            externalUrl={group.default_location?.map_url ?? group.effective_default_location?.map_url ?? null}
+          />
+        </section>
+      )}
+
       <section className="detail-section">
         <h2>Members</h2>
         {user && !myMembership && group.status !== "archived" && (

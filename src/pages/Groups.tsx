@@ -1,7 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import type { FormEvent } from "react";
-import { AlertCircle, Archive, Plus, Search, Trash2, UserPlus, Users, X, Zap } from "lucide-react";
+import {
+  AlertCircle,
+  Archive,
+  Plus,
+  Search,
+  Trash2,
+  UserPlus,
+  Users,
+  X,
+  Zap,
+} from "lucide-react";
 import {
   api,
   type Group as GroupRecord,
@@ -19,6 +29,7 @@ import { useAuth } from "../auth/AuthContext";
 import EmptyState from "../components/EmptyState";
 import LibraryHero from "../components/LibraryHero";
 import LocationForm from "../components/locations/LocationForm";
+import LocationMap from "../components/locations/LocationMap";
 
 /** Owner / Coach / Member, as the roster screen spells it. */
 const memberRoleLabel = (role: GroupMember["role"]) =>
@@ -50,7 +61,9 @@ const sameSubject = (
  * polymorphic memberable plus, when the row is account-backed, the account
  * itself (a claimed player may sit on the roster via either subject).
  */
-const membershipSubjectKeys = (membership: OrganisationMembership): string[] => {
+const membershipSubjectKeys = (
+  membership: OrganisationMembership,
+): string[] => {
   const keys: string[] = [];
   if (membership.memberable_type && membership.memberable_id != null) {
     keys.push(`${membership.memberable_type}:${membership.memberable_id}`);
@@ -75,8 +88,7 @@ const candidateSubjectKeys = (
 const sharesSubjectWith = (
   keys: Set<string>,
   candidate: OrganisationMemberCandidate,
-): boolean =>
-  candidateSubjectKeys(candidate).some((key) => keys.has(key));
+): boolean => candidateSubjectKeys(candidate).some((key) => keys.has(key));
 
 /** The organisation's active roster as one flat set of subject keys. */
 const activeRosterSubjectKeys = (
@@ -141,18 +153,28 @@ export default function Groups() {
   // subject; falls back to account, membership id, then position so legacy or
   // sparse rows still get a unique key.
   const orgMemberKey = (member: OrganisationMembership, index: number) => {
-    const subject = subjectKey(member.memberable_type ?? member.member_type, member.memberable_id ?? member.member_id);
-    if (!subject.startsWith("Unknown") && !subject.endsWith(":?")) return subject;
-    if (member.account_id != null) return subjectKey("Account", member.account_id);
+    const subject = subjectKey(
+      member.memberable_type ?? member.member_type,
+      member.memberable_id ?? member.member_id,
+    );
+    if (!subject.startsWith("Unknown") && !subject.endsWith(":?"))
+      return subject;
+    if (member.account_id != null)
+      return subjectKey("Account", member.account_id);
     return `Membership:${member.id}:${index}`;
   };
 
   // Stable key for one existing group roster row, same scheme as the org rows
   // so edit mode can pre-tick from the loaded group.
-  const groupMemberKey = (member: GroupDetail["members"][number], index: number) => {
+  const groupMemberKey = (
+    member: GroupDetail["members"][number],
+    index: number,
+  ) => {
     const subject = subjectKey(member.memberable_type, member.memberable_id);
-    if (!subject.startsWith("Unknown") && !subject.endsWith(":?")) return subject;
-    if (member.account_id != null) return subjectKey("Account", member.account_id);
+    if (!subject.startsWith("Unknown") && !subject.endsWith(":?"))
+      return subject;
+    if (member.account_id != null)
+      return subjectKey("Account", member.account_id);
     return `GroupMember:${member.id}:${index}`;
   };
   const [myOrganisations, setMyOrganisations] = useState<Organisation[]>([]);
@@ -194,7 +216,9 @@ export default function Groups() {
   const [joiningGroupId, setJoiningGroupId] = useState<number | null>(null);
   const [leavingGroupId, setLeavingGroupId] = useState<number | null>(null);
   const [joinedGroupIds, setJoinedGroupIds] = useState<Set<number>>(new Set());
-  const [pendingGroupIds, setPendingGroupIds] = useState<Set<number>>(new Set());
+  const [pendingGroupIds, setPendingGroupIds] = useState<Set<number>>(
+    new Set(),
+  );
   const [memberQuery, setMemberQuery] = useState("");
   const [memberCandidates, setMemberCandidates] = useState<
     OrganisationMemberCandidate[]
@@ -209,7 +233,9 @@ export default function Groups() {
   // when the modal opens. The search stays disabled until this lands, so
   // candidates can never be offered outside the group's organisation — the
   // global candidate endpoint searches everybody, the intersection narrows it.
-  const [orgSubjectKeys, setOrgSubjectKeys] = useState<Set<string> | null>(null);
+  const [orgSubjectKeys, setOrgSubjectKeys] = useState<Set<string> | null>(
+    null,
+  );
 
   const load = useCallback(() => {
     // The management catalogue, not the joinable discovery list: `joinable`
@@ -261,8 +287,6 @@ export default function Groups() {
     [groups, organisationFilter],
   );
 
-  
-
   const loadAvailableOrganisations = async () => {
     if (myOrganisations.length > 0) return;
     setLoadingOrgs(true);
@@ -297,7 +321,9 @@ export default function Groups() {
       setOrgMembers(activeMembers);
     } catch (err) {
       setFormError(
-        err instanceof Error ? err.message : "Failed to load organisation members.",
+        err instanceof Error
+          ? err.message
+          : "Failed to load organisation members.",
       );
     } finally {
       setLoadingOrgMembers(false);
@@ -309,7 +335,8 @@ export default function Groups() {
   // organisation are filtered out rather than offered and then refused.
   const selectableLocations = (rows: OrganisationLocation[]) =>
     rows.filter(
-      (row) => row.status === "active" && row.verification_status === "verified",
+      (row) =>
+        row.status === "active" && row.verification_status === "verified",
     );
 
   const loadOrganisationLocations = async (organisationId: number) => {
@@ -408,9 +435,7 @@ export default function Groups() {
         setLocationResults([]);
         setLoadedLocationQuery(locationQuery.trim());
         setLocationError(
-          err instanceof Error
-            ? err.message
-            : "Failed to search locations.",
+          err instanceof Error ? err.message : "Failed to search locations.",
         );
       });
     return () => {
@@ -494,7 +519,10 @@ export default function Groups() {
   // account subjects go as `account_ids`, accountless profiles as memberables.
   const selectedMembersPayload = () => {
     const accountIds: number[] = [];
-    const memberables: { type: "PlayerProfile" | "CoachProfile"; id: number }[] = [];
+    const memberables: {
+      type: "PlayerProfile" | "CoachProfile";
+      id: number;
+    }[] = [];
     for (const key of selectedKeys) {
       const [type, rawId] = key.split(":");
       const id = Number(rawId);
@@ -614,7 +642,14 @@ export default function Groups() {
         setGroups((current) =>
           current.map((item) =>
             item.id === group.id
-              ? { ...item, my_membership: { id: membership.id, status: "pending", role: membership.role } }
+              ? {
+                  ...item,
+                  my_membership: {
+                    id: membership.id,
+                    status: "pending",
+                    role: membership.role,
+                  },
+                }
               : item,
           ),
         );
@@ -625,7 +660,11 @@ export default function Groups() {
             item.id === group.id
               ? {
                   ...item,
-                  my_membership: { id: membership.id, status: "active", role: membership.role },
+                  my_membership: {
+                    id: membership.id,
+                    status: "active",
+                    role: membership.role,
+                  },
                   player_count: item.player_count + 1,
                 }
               : item,
@@ -713,9 +752,7 @@ export default function Groups() {
       // Fail closed: with no roster the pool is empty, and the reason shows.
       setOrgSubjectKeys(new Set());
       setMemberError(
-        err instanceof Error
-          ? err.message
-          : "Failed to load the roster.",
+        err instanceof Error ? err.message : "Failed to load the roster.",
       );
     }
   };
@@ -835,7 +872,9 @@ export default function Groups() {
             : item,
         ),
       );
-      setMemberNotice(`${memberSelected.display_name} added to ${memberTarget.name}.`);
+      setMemberNotice(
+        `${memberSelected.display_name} added to ${memberTarget.name}.`,
+      );
       setMemberQuery("");
       setMemberCandidates([]);
       setMemberSelected(null);
@@ -896,11 +935,16 @@ export default function Groups() {
             }))
           }
         >
-          <option value="shared">Shared — every coach can pick this group</option>
-          <option value="private">Private — only me, curators and admins</option>
+          <option value="shared">
+            Shared — every coach can pick this group
+          </option>
+          <option value="private">
+            Private — only me, curators and admins
+          </option>
         </select>
         <p className="field-hint">
-          Visibility is presentation only. It never decides who may be scheduled.
+          Visibility is presentation only. It never decides who may be
+          scheduled.
         </p>
       </div>
 
@@ -910,7 +954,9 @@ export default function Groups() {
           id="group-organisation"
           value={form.organisation_id ?? ""}
           onChange={(e) =>
-            handleOrganisationChange(e.target.value ? Number(e.target.value) : null)
+            handleOrganisationChange(
+              e.target.value ? Number(e.target.value) : null,
+            )
           }
           disabled={loadingOrgs}
         >
@@ -1024,9 +1070,7 @@ export default function Groups() {
                         }}
                       />
                       <span className="session-option-body">
-                        <span className="session-option-name">
-                          {loc.name}
-                        </span>
+                        <span className="session-option-name">{loc.name}</span>
                         <span className="session-option-meta">
                           {locationLabel(loc)}
                         </span>
@@ -1079,13 +1123,19 @@ export default function Groups() {
       </div>
 
       <div className="admin-field">
-        <label className="organisations-approval-toggle" htmlFor="group-requires-approval">
+        <label
+          className="organisations-approval-toggle"
+          htmlFor="group-requires-approval"
+        >
           <input
             id="group-requires-approval"
             type="checkbox"
             checked={form.requires_approval ?? false}
             onChange={(e) =>
-              setForm((prev) => ({ ...prev, requires_approval: e.target.checked }))
+              setForm((prev) => ({
+                ...prev,
+                requires_approval: e.target.checked,
+              }))
             }
           />
           <span>
@@ -1140,9 +1190,7 @@ export default function Groups() {
                       onChange={() => toggleMember(key)}
                     />
                     <span className="session-option-body">
-                      <span className="session-option-name">
-                        {name}
-                      </span>
+                      <span className="session-option-name">{name}</span>
                       <span className="session-option-meta">
                         {member.role_label}
                       </span>
@@ -1158,7 +1206,9 @@ export default function Groups() {
       <div className="form-actions">
         <button
           type="submit"
-          disabled={saving || !form.name.trim() || form.default_location_id == null}
+          disabled={
+            saving || !form.name.trim() || form.default_location_id == null
+          }
         >
           {saving ? "Saving..." : editing ? "Save changes" : "Create group"}
         </button>
@@ -1172,7 +1222,6 @@ export default function Groups() {
       </div>
     </form>
   );
-
 
   return (
     <div className="page groups-page">
@@ -1251,7 +1300,12 @@ export default function Groups() {
           {visibleGroups.map((group) => (
             <li key={group.id} className="group-row">
               <div className="group-row-main">
-                <Link className="group-name" to={`/groups/${group.organisation?.slug ? `${group.organisation.slug}--` : `--`}${group.slug}`}>{group.name}</Link>
+                <Link
+                  className="group-name"
+                  to={`/groups/${group.organisation?.slug ? `${group.organisation.slug}--` : `--`}${group.slug}`}
+                >
+                  {group.name}
+                </Link>
                 {group.visibility === "private" && (
                   <span className="tag">Private</span>
                 )}
@@ -1264,7 +1318,9 @@ export default function Groups() {
                   {group.organisation && (
                     <>
                       {" · "}
-                      <span className="group-org">{group.organisation.name}</span>
+                      <span className="group-org">
+                        {group.organisation.name}
+                      </span>
                     </>
                   )}
                 </span>
@@ -1316,7 +1372,9 @@ export default function Groups() {
                           }
                           onClick={() => void leaveGroup(group)}
                         >
-                          {leavingGroupId === group.id ? "Leaving…" : "Leave group"}
+                          {leavingGroupId === group.id
+                            ? "Leaving…"
+                            : "Leave group"}
                         </button>
                       )}
                       {membershipStatus === "active" && (
@@ -1328,36 +1386,44 @@ export default function Groups() {
                     </>
                   );
                 })()}
-                {canAddMembersTo(group) && <button
-                  type="button"
-                  className="admin-btn admin-btn-secondary"
-                  onClick={() => void openAddMember(group)}
-                >
-                  <UserPlus size={14} />
-                  Add member
-                </button>}
-                {group.can_edit && <button
-                  type="button"
-                  className="admin-btn admin-btn-secondary"
-                  onClick={() => void openEdit(group)}
-                >
-                  Edit
-                </button>}
-                {group.can_archive && <button
-                  type="button"
-                  className="admin-btn admin-btn-secondary"
-                  onClick={() => void handleArchiveToggle(group)}
-                >
-                  {group.status === "archived" ? "Restore" : "Archive"}
-                </button>}
-                {group.can_delete && <button
-                  type="button"
-                  className="admin-btn admin-btn-remove"
-                  onClick={() => void handleDelete(group)}
-                >
-                  <Trash2 size={14} />
-                  Delete
-                </button>}
+                {canAddMembersTo(group) && (
+                  <button
+                    type="button"
+                    className="admin-btn admin-btn-secondary"
+                    onClick={() => void openAddMember(group)}
+                  >
+                    <UserPlus size={14} />
+                    Add member
+                  </button>
+                )}
+                {group.can_edit && (
+                  <button
+                    type="button"
+                    className="admin-btn admin-btn-secondary"
+                    onClick={() => void openEdit(group)}
+                  >
+                    Edit
+                  </button>
+                )}
+                {group.can_archive && (
+                  <button
+                    type="button"
+                    className="admin-btn admin-btn-secondary"
+                    onClick={() => void handleArchiveToggle(group)}
+                  >
+                    {group.status === "archived" ? "Restore" : "Archive"}
+                  </button>
+                )}
+                {group.can_delete && (
+                  <button
+                    type="button"
+                    className="admin-btn admin-btn-remove"
+                    onClick={() => void handleDelete(group)}
+                  >
+                    <Trash2 size={14} />
+                    Delete
+                  </button>
+                )}
               </div>
             </li>
           ))}
@@ -1417,7 +1483,10 @@ export default function Groups() {
                 {!memberRoster ? (
                   <p className="candidate-empty">Loading roster…</p>
                 ) : memberRoster.members.length > 0 ? (
-                  <ul className="identity-link-list" aria-labelledby="member-roster-label">
+                  <ul
+                    className="identity-link-list"
+                    aria-labelledby="member-roster-label"
+                  >
                     {memberRoster.members.map((member) => (
                       <li key={member.id}>
                         <span>{member.name || "Member"}</span>
@@ -1479,12 +1548,13 @@ export default function Groups() {
                       })}
                     </ul>
                   )}
-                  {memberSearchActive && memberCandidatesVisible.length === 0 && (
-                    <p className="candidate-empty">
-                      No members of {memberTarget.organisation.name} match “
-                      {memberQuery.trim()}”.
-                    </p>
-                  )}
+                  {memberSearchActive &&
+                    memberCandidatesVisible.length === 0 && (
+                      <p className="candidate-empty">
+                        No members of {memberTarget.organisation.name} match “
+                        {memberQuery.trim()}”.
+                      </p>
+                    )}
                   {memberSelected && (
                     <p className="field-hint">
                       Adding {memberSelected.display_name}.
@@ -1530,4 +1600,3 @@ export default function Groups() {
     </div>
   );
 }
-

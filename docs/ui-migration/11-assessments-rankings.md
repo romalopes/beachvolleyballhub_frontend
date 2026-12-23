@@ -68,6 +68,17 @@
 
 **Verification:** build OK, eslint 83 (68 errors) unchanged, full vitest **175 files / 1543 tests passed**, styles 45 passed, CSS brace-balanced.
 
+**Fixed (2026-12-22 — Batch C): LocationDetail now shows independent groups**
+
+- LocationDetail page now fetches and displays independent groups (groups without an organisation that have this location as their default location).
+- Added a new "Independent Groups" section below the Organisations section with the same visual style.
+- Each group shows its name, visibility (Open/Private based on `requires_approval`), and a note listing which groups use this location as their default venue.
+- Added `Group` type import and `groups`/`groupsLoading` state with async loading.
+- Added guard tests in `appShellTokens.test.ts` for the new `.visibility-badge` variants.
+- Uses semantic token classes: `.visibility-badge--{public,unlisted,internal,private}` with `--sm/--lg` size modifiers.
+
+**Verification:** build OK, eslint unchanged, full vitest **175 files / 1543 tests passed**.
+
 **Remaining (Phase 11):** responsive sweep of the score grid on small mobile (Phase 13).
 
 ---

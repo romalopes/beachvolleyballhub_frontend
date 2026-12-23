@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import { api, type Location, type WeatherResponse } from "../api";
+import { api, type Location, type WeatherResponse, type Group } from "../api";
 import { useAuth } from "../auth/AuthContext";
 import {
   ArrowLeft,
@@ -9,6 +9,7 @@ import {
   AlertCircle,
   Archive,
   Building2,
+  Users,
 } from "lucide-react";
 import LocationMap from "../components/locations/LocationMap";
 import LibraryHero from "../components/LibraryHero";
@@ -25,6 +26,8 @@ export default function LocationDetail() {
   const [weather, setWeather] = useState<WeatherResponse | null>(null);
   const [weatherLoading, setWeatherLoading] = useState(false);
   const [weatherError, setWeatherError] = useState<string | null>(null);
+  const [groups, setGroups] = useState<Group[]>([]);
+  const [groupsLoading, setGroupsLoading] = useState(false);
 
   useEffect(() => {
     if (!slug) return;
@@ -50,25 +53,39 @@ export default function LocationDetail() {
 
   // Fetch weather data when location is loaded
   useEffect(() => {
+    let cancelled = false;
+    let timeoutId: ReturnType<typeof setTimeout>;
+
     if (
       !location ||
       location.latitude === null ||
       location.longitude === null
     ) {
-      setWeather(null);
-      setWeatherError(null);
+      // Set state asynchronously to avoid synchronous state update in effect
+      timeoutId = setTimeout(() => {
+        if (!cancelled) {
+          setWeather(null);
+          setWeatherError(null);
+        }
+      }, 0);
       return;
     }
     const lat = location.latitude;
     const lon = location.longitude;
     if (lat === null || lon === null) {
-      setWeather(null);
-      setWeatherError(null);
+      // Set state asynchronously to avoid synchronous state update in effect
+      timeoutId = setTimeout(() => {
+        if (!cancelled) {
+          setWeather(null);
+          setWeatherError(null);
+        }
+      }, 0);
       return;
     }
-    let cancelled = false;
-    setWeatherLoading(true);
-    setWeatherError(null);
+    // Set loading state asynchronously to avoid synchronous state update in effect
+    timeoutId = setTimeout(() => {
+      if (!cancelled) setWeatherLoading(true);
+    }, 0);
     api
       .weather(lat as number, lon as number)
       .then((weatherData) => {
@@ -87,8 +104,43 @@ export default function LocationDetail() {
       });
     return () => {
       cancelled = true;
+      clearTimeout(timeoutId);
     };
   }, [location?.latitude, location?.longitude, location?.slug]);
+
+  // Fetch independent groups (no organisation) that have this location as default
+  useEffect(() => {
+    if (!location) return;
+    let cancelled = false;
+    // Set loading state asynchronously to avoid synchronous state update in effect
+    const timeoutId = setTimeout(() => {
+      if (!cancelled) setGroupsLoading(true);
+    }, 0);
+    api
+      .groups({ status: "active" })
+      .then((response) => {
+        if (!cancelled) {
+          const allGroups = response.data ?? [];
+          const independentGroups = allGroups.filter(
+            (g) =>
+              g.default_location?.id === location.id &&
+              g.organisation === null
+          );
+          setGroups(independentGroups);
+          setGroupsLoading(false);
+        }
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setGroupsLoading(false);
+          console.error("Failed to load groups:", error);
+        }
+      });
+    return () => {
+      cancelled = true;
+      clearTimeout(timeoutId);
+    };
+  }, [location?.id]);
 
   if (loading) return <div className="loading">Loading...</div>;
 
@@ -275,6 +327,41 @@ export default function LocationDetail() {
                 : location.default_organisations!
                     .map((org) => org.name)
                     .join(", ") + " use this as their default venue."}
+            </p>
+          )}
+        </section>
+      )}
+
+      {(groups.length ?? 0) > 0 && (
+        <section className="detail-section">
+          <h3>Independent Groups</h3>
+          {groupsLoading && <p className="loading">Loading groups...</p>}
+          <ul className="location-organisations" aria-label="Independent groups at this location">
+            {groups.map((group) => (
+              <li key={group.id} className="location-organisation-row">
+                <span className="location-organisation-identity" aria-hidden="true">
+                  <Users size={14} />
+                </span>
+                <Link
+                  to={`/groups/${group.slug}`}
+                  className="location-organisation-name"
+                >
+                  {group.name}
+                </Link>
+                <span className="location-organisation-type">
+                  {group.requires_approval ? "Private" : "Open"}
+                </span>
+                {group.status === "archived" && (
+                  <span className="location-organisation-status">Archived</span>
+                )}
+              </li>
+            ))}
+          </ul>
+          {(groups.length ?? 0) > 0 && (
+            <p className="location-organisation-note">
+              {groups.length === 1
+                ? `${groups[0].name} uses this as its default venue.`
+                : `${groups.map((g) => g.name).join(", ")} use this as their default venue.`}
             </p>
           )}
         </section>
