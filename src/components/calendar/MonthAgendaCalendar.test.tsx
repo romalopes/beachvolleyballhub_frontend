@@ -1,8 +1,13 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import MonthAgendaCalendar from "./MonthAgendaCalendar";
 import type { CalendarEventItem } from "../../utils/calendarEvent";
+
+/** Event rows are router links now, so the calendar needs a router in scope. */
+const renderCalendar = (ui: React.ReactElement) =>
+  render(<MemoryRouter>{ui}</MemoryRouter>);
 
 function tournamentOn(date: string, title: string): CalendarEventItem {
   return {
@@ -28,7 +33,7 @@ describe("MonthAgendaCalendar month navigation", () => {
     const user = userEvent.setup();
     const onCursorChange = vi.fn();
 
-    render(
+    renderCalendar(
       <MonthAgendaCalendar
         cursor={decemberCursor}
         events={[tournamentOn("2026-12-12", "NSW Championships")]}
@@ -48,7 +53,7 @@ describe("MonthAgendaCalendar month navigation", () => {
   });
 
   it("shows the new month's events after the parent refetches on navigation", () => {
-    const { rerender } = render(
+    const { rerender } = renderCalendar(
       <MonthAgendaCalendar
         cursor={decemberCursor}
         events={[tournamentOn("2026-12-12", "NSW Championships")]}
@@ -60,11 +65,13 @@ describe("MonthAgendaCalendar month navigation", () => {
 
     // Parent reacts to onCursorChange: updates cursor and fetches January events.
     rerender(
-      <MonthAgendaCalendar
-        cursor={new Date(2027, 0, 1)}
-        events={[tournamentOn("2027-01-09", "Sandstorm QBVT January")]}
-        onCursorChange={vi.fn()}
-      />,
+      <MemoryRouter>
+        <MonthAgendaCalendar
+          cursor={new Date(2027, 0, 1)}
+          events={[tournamentOn("2027-01-09", "Sandstorm QBVT January")]}
+          onCursorChange={vi.fn()}
+        />
+      </MemoryRouter>,
     );
 
     expect(screen.getByText("January 2027")).toBeInTheDocument();

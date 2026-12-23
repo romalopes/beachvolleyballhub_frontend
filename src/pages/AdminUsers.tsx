@@ -168,25 +168,35 @@ export default function AdminUsers() {
       {error && <div className="auth-flash auth-flash-error">{error}</div>}
 
       {createUserModal ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
+        <div className="admin-modal">
           <div
-            className="bg-white rounded-lg p-6 max-w-md w-full shadow-xl"
+            className="admin-modal__card"
             role="dialog"
             aria-modal="true"
             aria-labelledby="create-user-title"
           >
+            <button
+              type="button"
+              className="admin-modal__close"
+              onClick={() => setCreateUserModal(false)}
+              aria-label="Close"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
             <h3 id="create-user-title" className="text-lg font-medium mb-4">
               Create New User
             </h3>
             {createUserSuccess ? (
-              <div className="bg-green-100 text-green-800 p-3 rounded mb-4">
+              <div className="admin-modal__success">
                 User created successfully!
               </div>
             ) : (
               <form
                 onSubmit={(e) => handleCreateUser(e)}
                 className="space-y-4"
-                style={{ display: "iflex", gap: 4 }}
+                
               >
                 {createUserError && (
                   <div className="auth-flash auth-flash-error" role="alert">
@@ -228,7 +238,7 @@ export default function AdminUsers() {
                       setCreateUserData({ ...createUserData, password: e.target.value })
                     }
                   />
-                  <p className="text-sm text-gray-500">
+                  <p className="admin-modal__muted">
                     Minimum 8 characters
                   </p>
                 </div>
@@ -288,25 +298,6 @@ export default function AdminUsers() {
                 </div>
               </form>
             )}
-            <button
-              type="button"
-              className="absolute right-2 top-2 text-gray-400 hover:text-gray-600"
-              onClick={() => setCreateUserModal(false)}
-            >
-              <svg
-                className="h-6 w-6"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M6 18L18 6M6 6l12 12"
-                />
-              </svg>
-            </button>
           </div>
         </div>
       ) : ""}

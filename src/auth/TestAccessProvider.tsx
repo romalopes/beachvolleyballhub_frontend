@@ -20,6 +20,15 @@ import { TestAccessContext } from './TestAccessContext';
  * hook cannot be fast-refreshed (see `eslint-plugin-react-refresh`): the
  * context + `useTestAccess` stay in `TestAccessContext.tsx`.
  */
+
+/**
+ * Placeholder stored when the server-side gate is disabled, so the boot-time
+ * verification keeps the app unlocked without inventing a signed token.
+ * Distinguishing it from a real token is what lets the UI hide "exit" when
+ * there is no gate session to leave.
+ */
+const GATE_DISABLED_TOKEN = "gate-disabled";
+
 export function TestAccessProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(() =>
     getTestAccessToken(),
@@ -84,7 +93,7 @@ export function TestAccessProvider({ children }: { children: ReactNode }) {
       // A real signed token — or, while the server-side gate is disabled
       // (no TEST_ACCESS_PASSWORD configured), a session sentinel so the
       // boot-time verification keeps the app unlocked.
-      const stored = result.token || 'gate-disabled';
+      const stored = result.token || GATE_DISABLED_TOKEN;
       setTestAccessToken(stored);
       setToken(stored);
       setAuthenticated(true);
@@ -100,7 +109,16 @@ export function TestAccessProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ token, authenticated, verifying, submit, exit }),
+    () => ({
+      token,
+      authenticated,
+      verifying,
+      // A real signed token is stored (not the gate-disabled sentinel), so
+      // there is a gate session for `exit` to clear.
+      hasActiveSession: Boolean(token) && token !== GATE_DISABLED_TOKEN,
+      submit,
+      exit,
+    }),
     [token, authenticated, verifying, submit, exit],
   );
 

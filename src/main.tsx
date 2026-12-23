@@ -8,6 +8,10 @@ import SentryFallback from "./components/SentryFallback";
 import { registerSW } from "virtual:pwa-register";
 import { featureFlags } from "./config/featureFlags";
 import { initializeCapacitor } from "./services/capacitor";
+import { applyEarlyTheme } from "./theme/applyEarlyTheme";
+
+// Apply the persisted appearance theme before first paint to avoid a flash.
+applyEarlyTheme();
 
 const FRONTEND_RECOVERY_KEY = "bvb_frontend_recovery_attempt";
 

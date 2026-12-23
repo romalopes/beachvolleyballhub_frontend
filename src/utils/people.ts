@@ -111,12 +111,17 @@ export function canEditProfile(
     | null
     | undefined,
 ): boolean {
+  const accountId = profile?.account?.id;
   return Boolean(
     user &&
     profile &&
     (user.roles.some((role) => role === "admin" || role === "curator") ||
       profile.created_by?.id === user.id ||
-      profile.account?.id === user.account_id),
+      // Both sides must be a real account id: comparing undefined to
+      // undefined made every viewer the owner of every profile they opened.
+      (accountId !== undefined &&
+        accountId !== null &&
+        accountId === user.account_id)),
   );
 }
 

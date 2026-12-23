@@ -28,11 +28,15 @@ export default function TournamentList({
 }: TournamentListProps) {
   const navigate = useNavigate();
   
-  // Only use the hook for fetching when propTournaments is NOT provided
+  // Only use the hook for fetching when propTournaments is NOT provided.
+  // The hook is still called (rules of hooks) but disabled, so a parent that
+  // supplies its own page of tournaments does not trigger a second, unfiltered
+  // request in the background.
   const useInternalFetch = propTournaments === undefined;
   const { tournaments, loading, error, reload } = useTournaments(
     filter,
-    useInternalFetch ? baseFilters : ({} as TournamentFilters),
+    baseFilters,
+    useInternalFetch,
   );
 
   // If a parent supplies tournaments (e.g. admin with pagination), use those instead of fetching.

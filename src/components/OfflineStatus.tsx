@@ -79,9 +79,13 @@ export function InstallPrompt() {
     window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt as EventListener);
     window.addEventListener("appinstalled", handleAppInstalled);
 
-    // Also check if running in standalone mode (already installed)
-    const isStandalone = window.matchMedia("(display-mode: standalone)").matches || 
-                         (window.navigator as any).standalone === true;
+    // Also check if running in standalone mode (already installed). matchMedia
+    // is guarded the same way as ThemeProvider: environments without the API
+    // (jsdom, embedded webviews) must not crash the whole tree.
+    const isStandalone =
+      (typeof window.matchMedia === "function" &&
+        window.matchMedia("(display-mode: standalone)").matches) ||
+      (window.navigator as { standalone?: boolean }).standalone === true;
     if (isStandalone) {
       setShowPrompt(false);
     }

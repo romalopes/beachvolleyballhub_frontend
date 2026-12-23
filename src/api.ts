@@ -2690,6 +2690,8 @@ export interface AppConfiguration {
   bank_account_name: string;
   bank_bsb: string;
   bank_account: string;
+  /** Appearance preferences users may choose (subset of the four prefs). */
+  allowed_appearances: string[];
 }
 
 export interface AppSettingRow {
@@ -5348,6 +5350,12 @@ export const api = {
   getConfiguration: () => fetchAPI<AppConfiguration>("/admin/configuration"),
   updateConfiguration: (data: Partial<AppConfiguration>) =>
     postJSON<AppConfiguration>("/admin/configuration", data, "PATCH"),
+
+  // Public read of the appearance preferences users are allowed to select.
+  // Admin curates the subset on the Configuration page; every client
+  // (including logged-out visitors) needs it to honour the restriction.
+  appearanceOptions: () =>
+    fetchAPI<{ allowed: string[] }>("/appearance"),
 
   // Generic app_settings rows (admin-only key/value pairs) for the
   // Configuration page's custom-settings table.

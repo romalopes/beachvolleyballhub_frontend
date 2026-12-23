@@ -81,7 +81,8 @@ export default function WeatherShareReportPage() {
     timezone, 
     volleyball, 
     image_url, 
-    canonical_url 
+    canonical_url,
+    created_at 
   } = state.data;
 
   const handleCopyLink = async () => {
@@ -217,6 +218,7 @@ export default function WeatherShareReportPage() {
           location_name,
           forecast_target_time,
           timezone,
+          created_at,
           current: (state.data.current ?? {}) as any,
           forecast: state.data.forecast ?? [],
           volleyball,

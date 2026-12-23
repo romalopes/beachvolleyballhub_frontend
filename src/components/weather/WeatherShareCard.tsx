@@ -1,11 +1,23 @@
 import type { FC } from "react";
 import type { WeatherVolleyball } from "../../api";
-import { comfortFactorName, formatViolationValue, formatViolationLimit } from "../../utils/weatherComfortRange";
+import {
+  comfortFactorName,
+  formatViolationValue,
+  formatViolationLimit,
+} from "../../utils/weatherComfortRange";
+import { formatForecastMoment } from "../../utils/weatherTimeSelection";
 
 interface WeatherSnapshot {
   location_name: string;
   forecast_target_time: string | null;
   timezone: string | null;
+  /**
+   * When the snapshot was produced. Used as the "current" moment for the
+   * heading when `forecast_target_time` is null, so the card can show an
+   * actual date/time instead of the words "Current conditions".
+   * Optional: older callers do not pass it.
+   */
+  created_at?: string | null;
   current: {
     temperature_c: number | null;
     feels_like_c: number | null;
@@ -40,23 +52,6 @@ interface WeatherShareCardProps {
 
 const BOM_WARNINGS_URL = "https://www.bom.gov.au/";
 
-function formatTime(isoString: string | null, timezone: string | null): string {
-  if (!isoString) return "Current";
-  try {
-    const date = new Date(isoString);
-    return date.toLocaleString(undefined, {
-      timeZone: timezone || undefined,
-      weekday: "short",
-      month: "short",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  } catch {
-    return isoString;
-  }
-}
-
 function metric(
   value: number | null | undefined,
   format: (value: number) => string,
@@ -76,6 +71,7 @@ export const WeatherShareCard: FC<WeatherShareCardProps> = ({ snapshot }) => {
     location_name,
     forecast_target_time,
     timezone,
+    created_at,
     current,
     forecast,
     volleyball,
@@ -102,9 +98,24 @@ export const WeatherShareCard: FC<WeatherShareCardProps> = ({ snapshot }) => {
   const humidity = current?.humidity_percent ?? null;
   const uv = current?.uv_index ?? null;
 
-  const timeLabel = forecast_target_time
-    ? formatTime(forecast_target_time, timezone)
-    : "Current conditions";
+  // When the share targets "current conditions" there is no
+  // `forecast_target_time`, so this used to render the literal words
+  // "Current conditions". That reads as a label rather than a moment, and it
+  // disagreed with the weather advisor on the page, which shows the actual
+  // moment via `formatForecastMoment` ("Tue, 27 Oct · 3:00 PM").
+  //
+  // Use the same formatter the advisor uses, falling back to the moment the
+  // snapshot was taken so the image always says *when* the reading is for.
+  // If neither timestamp exists we render nothing rather than borrowing
+  // `Date.now()` — reading the clock during render is impure and the card
+  // would show a different moment on every re-render.
+  const momentIso = forecast_target_time ?? created_at ?? null;
+  const timeLabel = momentIso
+    ? formatForecastMoment(
+        Math.floor(new Date(momentIso).getTime() / 1000),
+        timezone,
+      )
+    : "";
 
   return (
     <div className="weather-share-card">
@@ -276,11 +287,9 @@ export const WeatherShareCard: FC<WeatherShareCardProps> = ({ snapshot }) => {
               <ul className="weather-share-card__comfort-range-list">
                 {volleyball.comfort_range_violations.map((violation) => (
                   <li key={`${violation.factor}-${violation.value}`}>
-                    {comfortFactorName(violation.factor)} {formatViolationValue(
-                      violation,
-                    )} exceeds {violation.limit_type} of {formatViolationLimit(
-                      violation,
-                    )}
+                    {comfortFactorName(violation.factor)}{" "}
+                    {formatViolationValue(violation)} exceeds{" "}
+                    {violation.limit_type} of {formatViolationLimit(violation)}
                   </li>
                 ))}
               </ul>

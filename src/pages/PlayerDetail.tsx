@@ -51,7 +51,9 @@ export default function PlayerDetail() {
     player != null &&
     Boolean(
       user?.roles.some((role) => role === "admin" || role === "curator") ||
-      player.account?.id === user?.account_id ||
+      // Guard the account comparison: two undefined ids are not an ownership
+      // match.
+      (player.account?.id != null && player.account?.id === user?.account_id) ||
       player.created_by?.id === user?.id,
     );
   const numericId = Number(id);

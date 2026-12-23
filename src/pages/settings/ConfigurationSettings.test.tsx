@@ -36,6 +36,7 @@ const config = {
   bank_account_name: "Beach Volleyball Hub",
   bank_bsb: "062-000",
   bank_account: "12345678",
+  allowed_appearances: ["light", "dark", "system", "automatic"],
 };
 
 const renderPage = () =>
@@ -94,8 +95,39 @@ describe("ConfigurationSettings page", () => {
       bank_account_name: "Beach Volleyball Hub",
       bank_bsb: "062-000",
       bank_account: "12345678",
+      allowed_appearances: ["light", "dark", "system", "automatic"],
     });
     expect(await screen.findByText(/saved at/i)).toBeInTheDocument();
+  });
+
+  it("restricts allowed appearances to the checked options", async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    const dark = await screen.findByLabelText("Dark");
+    expect(dark).toBeChecked();
+    await user.click(dark);
+    expect(dark).not.toBeChecked();
+
+    await user.click(screen.getByRole("button", { name: /save changes/i }));
+
+    expect(mockedApi.updateConfiguration).toHaveBeenCalledWith(
+      expect.objectContaining({
+        allowed_appearances: ["light", "system", "automatic"],
+      }),
+    );
+  });
+
+  it("prevents clearing the last allowed appearance", async () => {
+    mockedApi.getConfiguration.mockResolvedValue({
+      ...config,
+      allowed_appearances: ["light"],
+    });
+    renderPage();
+
+    const light = await screen.findByLabelText("Light");
+    expect(light).toBeChecked();
+    expect(light).toBeDisabled();
   });
 
   it("disables save when nothing changed", async () => {

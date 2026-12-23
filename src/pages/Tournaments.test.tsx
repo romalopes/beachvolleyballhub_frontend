@@ -56,7 +56,9 @@ describe("Tournaments directory", () => {
     expect(await screen.findByText("Sand Series")).toBeInTheDocument();
     expect(screen.getByTitle("1 tournament")).toBeInTheDocument();
     expect(mockedApi.tournaments).toHaveBeenCalledWith(expect.objectContaining({ starts_at: "2026-03-01", ends_at: "2026-04-05", page: 1, per_page: 100 }), expect.objectContaining({ signal: expect.any(AbortSignal) }));
-    await user.click(screen.getByRole("button", { name: /sand series/i }));
+    // Calendar event rows are router links; the accessible name includes the
+    // event title plus its type/date/location summary.
+    await user.click(screen.getByRole("link", { name: /sand series/i }));
     expect(await screen.findByText("Tournament detail")).toBeInTheDocument();
   });
 
@@ -70,7 +72,14 @@ describe("Tournaments directory", () => {
     expect(screen.getByTestId("location")).toHaveTextContent("view=list");
     await user.type(screen.getByLabelText("Search"), "open");
     await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("search=open"));
-    expect(mockedApi.tournaments).toHaveBeenLastCalledWith(expect.objectContaining({ search: "open" }), expect.anything());
+    // The URL updates first; the refetch that carries the new search term is
+    // the next effect, so it is awaited rather than asserted synchronously.
+    await waitFor(() =>
+      expect(mockedApi.tournaments).toHaveBeenLastCalledWith(
+        expect.objectContaining({ search: "open" }),
+        expect.anything(),
+      ),
+    );
   });
 
   it("shows month and week controls after the view controls in calendar mode", async () => {
@@ -104,7 +113,9 @@ describe("Tournaments directory", () => {
     expect(screen.getByTestId("location")).toHaveTextContent("range=week");
     expect(screen.getByTestId("location")).toHaveTextContent("cursor=2026-03-01");
     expect(screen.getByText("Week of Mar 1, 2026")).toBeInTheDocument();
-    expect(document.querySelector(".tournament-calendar.calendar--week")).not.toBeNull();
+    // Week and month share the MonthAgendaCalendar shell; only the data window
+    // and the toolbar title change.
+    expect(document.querySelector(".month-agenda-calendar")).not.toBeNull();
     expect(mockedApi.tournaments).toHaveBeenLastCalledWith(
       expect.objectContaining({
         starts_at: "2026-03-01",

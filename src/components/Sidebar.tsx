@@ -22,6 +22,7 @@ import {
 import { useTestAccess } from "../auth/TestAccessContext";
 import NotificationBell from "./NotificationBell";
 import FriendRequestBadge from "./FriendRequestBadge";
+import AppearanceToggle from "./AppearanceToggle";
 
 /**
  * Remembers which groups were folded away. Storage can be unavailable (private
@@ -106,7 +107,10 @@ export default function Sidebar({
   onExpandMenu?: () => void;
 } = {}) {
   const { user, logout, impersonation, stopImpersonating } = useAuth();
-  const { exit: exitTestAccess } = useTestAccess();
+  const {
+    exit: exitTestAccess,
+    hasActiveSession,
+  } = useTestAccess();
   const navigate = useNavigate();
   // The current path decides which group is marked as holding the open page.
   const { pathname } = useLocation();
@@ -145,15 +149,14 @@ export default function Sidebar({
 
   return (
     <>
-      <div className="sidebar-logo">
+      <NavLink to="/" className="sidebar-logo logo-text">
         <span className="sidebar-logo-icon">
           <img src="/ball.png" width="24" height="24" alt="" />
         </span>
-        <NavLink to="/" className="logo-text">
-          BVB Hub
-        </NavLink>
+        BVB Hub
         <NotificationBell collapsed={menuCollapsed} align="left" />
-      </div>
+      </NavLink>
+
       <nav className="sidebar-nav" aria-label="Main">
         <SidebarNavLink link={homeLink} menuCollapsed={menuCollapsed} />
         <SidebarNavLink link={hireAnalysisLink} menuCollapsed={menuCollapsed} />
@@ -217,6 +220,7 @@ export default function Sidebar({
               >
                 {group.items
                   .filter((item) => !item.adminOnly || isAdmin)
+                  .filter((item) => !item.staffOnly || isStaff)
                   .filter((item) => !item.platformStaffOnly || isPlatformStaff)
                   .map((item) => {
                     const badge =
@@ -237,20 +241,27 @@ export default function Sidebar({
           );
         })}
       </nav>
-      <div className="sidebar-test-access">
-        <button
-          type="button"
-          className="test-access-exit"
-          onClick={() => {
-            exitTestAccess();
-            navigate("/test-access");
-          }}
-          title="Clear private test access"
-        >
-          <ShieldOff size={14} />
-          Exit Test Mode
-        </button>
-      </div>
+      {/* Only offered when a real test-access token is stored. With the
+          server-side gate disabled (TEST_ACCESS_PASSWORD unset) the app is
+          simply open — this used to render unconditionally, so every user saw
+          an "Exit Test Mode" control that cleared nothing and bounced them to
+          a gate page that immediately returned them. */}
+      {hasActiveSession && (
+        <div className="sidebar-test-access">
+          <button
+            type="button"
+            className="test-access-exit"
+            onClick={() => {
+              exitTestAccess();
+              navigate("/test-access");
+            }}
+            title="Clear private test access"
+          >
+            <ShieldOff size={14} />
+            Exit Test Mode
+          </button>
+        </div>
+      )}
       {impersonation.active && impersonation.realAdmin && (
         <div
           className="sidebar-impersonation"
@@ -282,6 +293,7 @@ export default function Sidebar({
         </div>
       )}
       <div className="sidebar-user">
+        <AppearanceToggle collapsed={menuCollapsed} />
         {user ? (
           <>
             <span className="sidebar-user-email" title={user.email_address}>

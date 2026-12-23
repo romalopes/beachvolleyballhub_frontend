@@ -1,9 +1,15 @@
 import { useEffect, useState } from "react";
-import { FileText, Mail, Sliders, Banknote } from "lucide-react";
+import { FileText, Mail, Sliders, Banknote, Sun } from "lucide-react";
 import { api, type AppConfiguration, type AppSettingRow } from "../../api";
 import { useAuth } from "../../auth/AuthContext";
 import SettingsLayout from "../../components/settings/SettingsLayout";
 import CustomSettingsTable from "../../components/settings/CustomSettingsTable";
+import {
+  APPEARANCE_ALLOWED_CHANGED_EVENT,
+  APPEARANCE_PREFERENCES,
+  normalizeAllowedAppearances,
+  type AppearancePreference,
+} from "../../theme/appearance";
 
 const DEFAULT_FORM: AppConfiguration = {
   logs_saved_to_database: true,
@@ -13,6 +19,15 @@ const DEFAULT_FORM: AppConfiguration = {
   bank_account_name: "",
   bank_bsb: "",
   bank_account: "",
+  allowed_appearances: [...APPEARANCE_PREFERENCES],
+};
+
+/** Friendly labels for the appearance checkboxes (matches the user toggle). */
+const APPEARANCE_LABELS: Record<AppearancePreference, string> = {
+  light: "Light",
+  dark: "Dark",
+  system: "System",
+  automatic: "Automatic (sunrise/sunset)",
 };
 
 /**
@@ -61,6 +76,9 @@ export default function ConfigurationSettings() {
           bank_account_name: data?.bank_account_name ?? "",
           bank_bsb: data?.bank_bsb ?? "",
           bank_account: data?.bank_account ?? "",
+          allowed_appearances: normalizeAllowedAppearances(
+            data?.allowed_appearances,
+          ),
         };
         setForm(next);
         setSaved(next);
@@ -101,6 +119,7 @@ export default function ConfigurationSettings() {
         "bank_account_name",
         "bank_bsb",
         "bank_account",
+        "allowed_appearances",
       ].includes(row.key),
   );
 
@@ -121,10 +140,19 @@ export default function ConfigurationSettings() {
         bank_account_name: data?.bank_account_name ?? form.bank_account_name,
         bank_bsb: data?.bank_bsb ?? form.bank_bsb,
         bank_account: data?.bank_account ?? form.bank_account,
+        allowed_appearances: normalizeAllowedAppearances(
+          data?.allowed_appearances ?? form.allowed_appearances,
+        ),
       };
       setForm(next);
       setSaved(next);
       setSavedAt(new Date());
+      // Let any mounted ThemeProvider re-read the newly saved allowed set.
+      try {
+        window.dispatchEvent(new CustomEvent(APPEARANCE_ALLOWED_CHANGED_EVENT));
+      } catch {
+        // Non-fatal: the provider will also refresh on next mount.
+      }
       setRows((prev) =>
         prev.map((row) =>
           row.key === "logs_enabled"
@@ -143,6 +171,26 @@ export default function ConfigurationSettings() {
     } finally {
       setSaving(false);
     }
+  }
+
+  // Toggle one appearance option, keeping canonical order and refusing to
+  // clear the last remaining option (at least one appearance must stay valid).
+  function toggleAllowedAppearance(
+    value: AppearancePreference,
+    checked: boolean,
+  ) {
+    setForm((f) => {
+      const current = f.allowed_appearances;
+      if (checked) {
+        const next = APPEARANCE_PREFERENCES.filter(
+          (pref) => pref === value || current.includes(pref),
+        );
+        return { ...f, allowed_appearances: [...next] };
+      }
+      const next = current.filter((pref) => pref !== value);
+      if (next.length === 0) return f;
+      return { ...f, allowed_appearances: next };
+    });
   }
 
   async function handleAddRow(event: React.FormEvent) {
@@ -216,6 +264,7 @@ export default function ConfigurationSettings() {
         eyebrow: "System configuration",
         highlights: [
           { icon: Sliders, label: "Global settings" },
+          { icon: Sun, label: "Appearance options" },
           { icon: FileText, label: "Log persistence" },
           { icon: Mail, label: "Test email mode" },
           { icon: Banknote, label: "Bank information" },
@@ -228,6 +277,37 @@ export default function ConfigurationSettings() {
         <div className="loading">Loading configuration...</div>
       ) : (
         <form onSubmit={handleSave} className="config-form">
+          <section className="config-section">
+            <h2>Appearance</h2>
+            <p className="config-description">
+              Choose which appearance options users can select. Only the
+              checked options are offered in the appearance control; at least
+              one must remain enabled. For example, leaving only “Light”
+              checked restricts every user to the Day theme.
+            </p>
+            <fieldset className="config-checkbox-group">
+              <legend className="config-field-label">Allowed appearances</legend>
+              {APPEARANCE_PREFERENCES.map((value) => {
+                const checked = form.allowed_appearances.includes(value);
+                const isLastRemaining =
+                  checked && form.allowed_appearances.length === 1;
+                return (
+                  <label className="config-checkbox" key={value}>
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={(e) =>
+                        toggleAllowedAppearance(value, e.target.checked)
+                      }
+                      disabled={saving || isLastRemaining}
+                    />
+                    <span>{APPEARANCE_LABELS[value]}</span>
+                  </label>
+                );
+              })}
+            </fieldset>
+          </section>
+
           <section className="config-section">
             <h2>Logs</h2>
             <label className="config-checkbox">

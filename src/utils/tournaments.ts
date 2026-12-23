@@ -206,7 +206,17 @@ export function tournamentsByWeek(tournaments: Tournament[]): TournamentWeekGrou
 
 import type { TrainingSession } from "../api";
 
-/** Fetch all training session pages for the given filters. */
+/**
+ * Fetch the training sessions for the given filters.
+ *
+ * `/training_sessions` returns a bare `TrainingSession[]` (it has no page /
+ * per_page parameters and no paginated envelope — see `api.trainingSessions`),
+ * so this is a single request. It used to page over `response.meta.total_pages`
+ * as if the endpoint returned a `PaginatedResponse`; `meta` was undefined on
+ * every real response, which threw before the Training and Schedule pages could
+ * render. The `fetchPage` argument is kept so callers can pass the API function
+ * directly and tests can stub it.
+ */
 export async function fetchAllTrainingSessions(
   filters: {
     starts_at_from?: string;
@@ -219,15 +229,6 @@ export async function fetchAllTrainingSessions(
   signal: AbortSignal | undefined,
   fetchPage: (pageFilters: any, request?: { signal?: AbortSignal }) => Promise<any>,
 ): Promise<TrainingSession[]> {
-  const first = await fetchPage({ ...filters, page: 1, per_page: 100 }, { signal });
-  const pages = Array.from(
-    { length: Math.max(0, first.meta.total_pages - 1) },
-    (_, index) => index + 2
-  );
-  const remaining = await Promise.all(
-    pages.map((page) =>
-      fetchPage({ ...filters, page, per_page: 100 }, { signal })
-    )
-  );
-  return [first, ...remaining].flatMap((response) => response.data);
+  const response = await fetchPage(filters, { signal });
+  return Array.isArray(response) ? response : (response?.data ?? []);
 }

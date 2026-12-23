@@ -13,6 +13,22 @@
   --sand-800: #53544B;
   --sand-900: #41423A;
 
+  /* Ocean / Navy (deep cool) — Night theme primitive scale */
+/* Ocean / Navy (deep cool) primitive scale — Night theme.
+   A deep-navy *blue* ramp: the previous teal/cyan values read as green and
+   made the sidebar a bright teal surface. */
+  --ocean-50: #EAF2FB;
+  --ocean-100: #D3E4F6;
+  --ocean-200: #A9C8EC;
+  --ocean-300: #7FA9DF;
+  --ocean-400: #5B8BD0;
+  --ocean-500: #3F6FBA;
+  --ocean-600: #325A99;
+  --ocean-700: #284A7D;
+  --ocean-800: #1F3A63;
+  --ocean-900: #16294A;
+  --ocean-950: #0D1B33;
+
   /* Charcoal (dark) */
   --charcoal: #1A1A1A;
   --charcoal-light: #2D2D2D;
@@ -151,6 +167,26 @@
   /* White */
   --white: #FFFFFF;
 
+  /* Legacy aliases — older sections (install prompt, offline page, membership
+     errors) reference these names; they pre-date the semantic tokens and were
+     never defined, rendering transparent/unreadable. They now map onto the
+     design system so those surfaces work in both themes. */
+  --primary: var(--accent);
+  --primary-dark: var(--accent-strong);
+  --text: var(--text-primary);
+  --background: var(--bg-primary);
+  --surface: var(--bg-card);
+  --surface-active: var(--surface-hover);
+  --danger: var(--red-600);
+  --danger-soft: var(--red-100);
+  /* Safety/caution text on a theme-aware surface. No fixed primitive works in
+     both themes here: every shade dark enough for Day (orange-900 = 9.37:1 on
+     white) collapses on Night's ocean-900 (orange-900 = 1.55:1), and every
+     shade light enough for Night (orange-300 = 8.59:1) collapses on Day
+     (1.69:1). So the choice has to be per-theme. */
+  --warning: var(--orange-900);
+  --warning-border: var(--amber-500);
+
   /* Semantic aliases */
   --border: var(--sand-300);
   --border-light: var(--sand-200);
@@ -158,6 +194,10 @@
   --border-dark: var(--sand-400);
 
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  /* Referenced by the code/log viewers and the share-modal input. Was
+     undefined with an inline fallback at every use site — the fallback hid it
+     from the undefined-token guard, which is why it survived three sweeps. */
+  --font-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, monospace;
 
   --text-primary: var(--charcoal);
   --text-secondary: var(--slate-500);
@@ -166,11 +206,61 @@
   --bg-primary: var(--sand-50);
   --bg-secondary: var(--white);
   --bg-tertiary: var(--sand-100);
+  --bg-card: var(--sand-50);
+  /* Hover/selected surface for nav items and controls on the chrome. */
+  --surface-hover: var(--sand-100);
+
+  /* Accent (primary action / active nav / focus) */
+  --accent: var(--amber-600);
+  --accent-strong: var(--amber-700);
+  --accent-soft: var(--amber-50);
+  --accent-border: var(--amber-200);
+  --accent-contrast: var(--white);
+  --focus-ring: var(--amber-500);
+
+  /* Difficulty levels (used by .difficulty.* badges — text labels are also
+     rendered, so difficulty is never communicated by colour alone) */
+  --difficulty-beginner-bg: var(--teal-50);
+  --difficulty-beginner-text: var(--teal-600);
+  --difficulty-intermediate-bg: var(--amber-50);
+  --difficulty-intermediate-text: var(--amber-600);
+  --difficulty-advanced-bg: var(--charcoal);
+  --difficulty-advanced-text: var(--white);
 
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
   --radius-xl: 20px;
+  --radius-full: 9999px;
+
+  /* Text on accent/primary action surfaces */
+  --text-on-primary: var(--white);
+  /* Border for focused controls and disabled controls */
+  --border-focus: var(--amber-500);
+  --border-disabled: var(--sand-200);
+
+  /* Line heights, content widths and gutters */
+  --line-height-base: 1.6;
+  --line-height-heading: 1.2;
+  --max-width-container: 86rem;
+  --max-width-page: 114rem;
+  --gutter-vertical: 1.5rem;
+  --gutter-horizontal: 1.5rem;
+
+  /* Breakpoints */
+  --breakpoint-sm: 640px;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1280px;
+
+  /* Touch / control sizing */
+  --control-height: 3.5rem;
+  --touch-target-min: 48px;
+
+  /* Z-index scale */
+  --z-index-base: 1;
+  --z-index-overlay: 100;
+  --z-index-modal: 1100;
 
   --shadow-sm: 0 1px 2px rgba(26, 26, 26, 0.04);
   --shadow-md: 0 4px 12px rgba(26, 26, 26, 0.06);
@@ -181,6 +271,51 @@
   --sidebar-width: 280px;
   --sidebar-collapsed-width: 76px;
   --header-height: 72px;
+}
+
+/* ==========================================================================
+   Night theme — semantic overrides when html[data-theme="night"] is set
+   Applied by the Phase 4 theme resolver. Day theme is the :root default.
+   ========================================================================== */
+html[data-theme="night"] {
+  --bg-primary: var(--ocean-950);
+  --bg-secondary: var(--ocean-900);
+  --bg-tertiary: var(--ocean-800);
+  --bg-card: var(--ocean-900);
+  --surface-hover: var(--ocean-800);
+
+  --text-primary: var(--ocean-50);
+  --text-secondary: var(--slate-300);
+  --text-muted: var(--slate-400);
+
+  --border: var(--ocean-700);
+  --border-light: var(--ocean-800);
+  --border-dark: var(--ocean-500);
+
+  /* Restrained muted-gold accent that reads on deep-navy surfaces. */
+  --accent: var(--amber-400);
+  --accent-strong: var(--amber-300);
+  --accent-soft: var(--ocean-800);
+  --accent-border: var(--amber-500);
+  --accent-contrast: var(--ocean-950);
+  --focus-ring: var(--amber-400);
+  --text-on-primary: var(--ocean-950);
+  --border-focus: var(--amber-400);
+
+  /* Difficulty levels — distinct hues that work on dark surfaces */
+  --difficulty-beginner-bg: var(--teal-900);
+  --difficulty-beginner-text: var(--teal-300);
+  --difficulty-intermediate-bg: var(--amber-900);
+  --difficulty-intermediate-text: var(--amber-300);
+  --difficulty-advanced-bg: var(--ocean-500);
+  --difficulty-advanced-text: var(--white);
+
+  /* Legacy alias overrides for contrast on dark surfaces. */
+  --danger: var(--red-400);
+  --danger-soft: var(--red-900);
+  /* Lightens so the caution text clears 4.5:1 on ocean-900 (8.59:1). */
+  --warning: var(--orange-300);
+  --warning-border: var(--amber-500);
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -194,13 +329,42 @@ body {
   line-height: 1.6;
 }
 
+/*
+ * Reduced-motion baseline (Phase 13).
+ *
+ * Only two selectors used to opt out — the impersonation pulse dot and the
+ * social skeleton — while the app declared ~111 animation/transition
+ * properties and 13 keyframes, including the `fadeIn` that plays on every
+ * route change (`.page`) and the hover `translateY` lifts. Someone asking the
+ * OS for less motion received all of it.
+ *
+ * Collapsing durations app-wide beats chasing each declaration. Colour and
+ * background hover feedback still applies, it just stops being animated;
+ * spinners and skeletons settle on their first frame instead of looping. No
+ * layout changes and nothing is hidden.
+ *
+ * 0.01ms rather than 0s: some engines drop a zero-duration animation event
+ * entirely, and a few components listen for animationend.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 a { color: inherit; text-decoration: none; transition: color var(--transition); }
 
 h1, h2, h3, h4, h5, h6 {
   font-weight: 600;
   line-height: 1.2;
   letter-spacing: -0.02em;
-  color: var(--charcoal);
+  color: var(--text-primary);
 }
 
 h1 { font-size: 3.5rem; letter-spacing: -0.04em; font-weight: 700; }
@@ -215,8 +379,31 @@ button {
   cursor: pointer;
   border: none;
   background: none;
+  /* Without this, Firefox/Safari apply the UA `ButtonText` colour (black)
+     instead of inheriting, so an unstyled button rendered black text on the
+     dark blue Night background. Inherit keeps every button on the ambient
+     text token; explicit colours on component classes still win. */
+  color: inherit;
   font-size: 0.9375rem;
   transition: all var(--transition);
+}
+
+/*
+ * Global keyboard focus ring (Phase 5 — shared-component contract).
+ *
+ * Measured in a real browser on the Night theme: `.mobile-menu-btn` and
+ * `.sidebar-close-btn--mobile` resolved to `outline: none` — no indicator at
+ * all — while `.auth-submit` fell through to the user-agent ring, a 1px
+ * `rgb(0, 95, 204)` blue that is both off-system and low contrast against the
+ * amber button fill.
+ *
+ * Defining it once here gives every button a consistent themed ring. Component
+ * rules that declare their own `:focus-visible` still win on specificity, so
+ * the inset variants (`.modal-tab`, the tab strips) are unaffected.
+ */
+button:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 input, textarea, select {
@@ -228,13 +415,15 @@ input, textarea, select {
   outline: none;
   transition: all var(--transition);
   width: 100%;
-  background: var(--white);
-  color: var(--charcoal);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
 }
 
 input:focus, textarea:focus, select:focus {
-  border-color: var(--amber-500);
-  box-shadow: 0 0 0 3px var(--amber-100);
+  border-color: var(--focus-ring);
+  /* Token halo (was the fixed light --amber-100, which flared as a bright
+     ring around every focused field on the navy Night surface). */
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .training-selection-group {
@@ -249,10 +438,10 @@ input:focus, textarea:focus, select:focus {
 .training-selection-group legend {
   padding: 0 0.5rem;
   font-weight: 600;
-  color: var(--charcoal);
+  color: var(--text-primary);
 }
 
-input::placeholder { color: var(--slate-400); }
+input::placeholder { color: var(--text-muted); }
 
 img { max-width: 100%; display: block; }
 ul { list-style: none; }
@@ -328,7 +517,7 @@ ul { list-style: none; }
   margin: 0;
   font-size: 1.125rem;
   font-weight: 600;
-  color: var(--charcoal);
+  color: var(--text-primary);
 }
 
 /* Identity context improvements */
@@ -587,7 +776,8 @@ ul { list-style: none; }
 }
 
 .account-location-search-error {
-  color: var(--red-700);
+  /* --danger, not red-700: on a Night surface that was 2.24:1. */
+  color: var(--danger);
   font-size: 0.8125rem;
   margin: 0;
 }
@@ -735,8 +925,8 @@ ul { list-style: none; }
 }
 
 .visibility-badge.visibility-private {
-  background: var(--slate-100);
-  color: var(--slate-700);
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
 }
 
 .visibility-badge.visibility-public {
@@ -863,7 +1053,7 @@ ul { list-style: none; }
 .month-title {
   font-size: 1.125rem;
   font-weight: 600;
-  color: var(--charcoal);
+  color: var(--text-primary);
   white-space: nowrap;
 }
 
@@ -885,9 +1075,9 @@ ul { list-style: none; }
 
 .nav-btn:hover,
 .today-btn:hover {
-  background: var(--sand-100);
+  background: var(--surface-hover);
   border-color: var(--border-dark);
-  color: var(--charcoal);
+  color: var(--text-primary);
 }
 
 .today-btn {
@@ -935,35 +1125,44 @@ ul { list-style: none; }
   border: 1px solid var(--border-light);
   border-radius: var(--radius-md);
   background: var(--bg-secondary);
-  color: var(--charcoal);
+  color: var(--text-primary);
   font-size: 0.875rem;
   font-weight: 500;
   transition: all var(--transition);
   min-width: 0;
 }
 
+/* Hover uses the interactive-row token rather than --accent-soft (amber-50 in
+   Day is near-white on the white card, and identical to the selected fill). */
 .compact-day:hover:not(.outside-month):not(.selected) {
-  border-color: var(--amber-500);
-  background: var(--amber-100);
+  border-color: var(--focus-ring);
+  background: var(--surface-hover);
   transform: scale(1.02);
 }
 
 .compact-day.outside-month {
-  color: var(--slate-300);
+  /* Was --slate-300: a fixed light grey that all but vanished on the warm
+     Day surface. --text-secondary clears AA in both themes; the --bg-primary
+     fill and absent markers still read as de-emphasised. */
+  color: var(--text-secondary);
   background: var(--bg-primary);
   border-color: var(--border-light);
 }
 
 .compact-day.today:not(.outside-month) {
-  border-color: var(--amber-500);
-  background: var(--amber-50);
-  box-shadow: 0 0 0 2px var(--amber-100);
+  border-color: var(--focus-ring);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 2px var(--accent-border);
 }
 
+/* Selected date: the fill was the fixed light primitive --amber-100, which
+   stayed light in Night while --text-primary became near-white — the date
+   number disappeared into the yellow. --accent-soft resolves to a warm tint
+   in Day and a raised navy in Night, so the inherited text stays legible. */
 .compact-day.selected {
-  border-color: var(--amber-600);
-  background: var(--amber-100);
-  box-shadow: 0 0 0 2px var(--amber-200);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 2px var(--accent-border);
   z-index: 1;
 }
 
@@ -1004,31 +1203,34 @@ ul { list-style: none; }
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--amber-600);
+  color: var(--accent);
 }
 
 .agenda-title {
   font-size: 1rem;
   font-weight: 600;
-  color: var(--charcoal);
+  color: var(--text-primary);
   margin: 0;
 }
 
 .agenda-view-all-btn {
   font-size: 0.8125rem;
   font-weight: 600;
-  color: var(--amber-600);
+  /* --accent-strong rather than --accent: accent text on a soft accent fill
+     sat near 2.9:1 in Day and got worse in Night, where --accent lightens to
+     amber-400 on a still-light fill. --accent-strong clears AA in both. */
+  color: var(--accent-strong);
   padding: 0.375rem 0.75rem;
-  border: 1px solid var(--amber-300);
+  border: 1px solid var(--accent-border);
   border-radius: var(--radius-md);
-  background: var(--amber-100);
+  background: var(--accent-soft);
   transition: all var(--transition);
 }
 
 .agenda-view-all-btn:hover {
-  background: var(--amber-100);
-  border-color: var(--amber-500);
-  color: var(--amber-700);
+  background: var(--accent-soft);
+  border-color: var(--focus-ring);
+  color: var(--accent-strong);
 }
 
 .agenda-empty-state {
@@ -1046,8 +1248,11 @@ ul { list-style: none; }
   margin-bottom: 1.25rem;
 }
 
+/* Selected day: same fixed-light-amber trap as the compact grid. The accent
+   bar also gives the selection a shape cue that does not depend on hue. */
 .agenda-day-group.selected {
-  background: var(--amber-100);
+  background: var(--accent-soft);
+  border-left: 3px solid var(--accent);
   border-radius: var(--radius-md);
   padding: 0.75rem;
   margin: 0 -0.75rem;
@@ -1066,7 +1271,7 @@ ul { list-style: none; }
 .agenda-day-name {
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--charcoal);
+  color: var(--text-primary);
 }
 
 .agenda-day-event-count {
@@ -1096,16 +1301,22 @@ ul { list-style: none; }
   transition: all var(--transition);
 }
 
+/* Hover is deliberately NOT --accent-soft: that resolves to amber-50 (#FFFBEB)
+   in Day, which is all but invisible on the white --bg-secondary card, and it
+   is also what the *selected* day uses, so hover read as "nothing happened".
+   --surface-hover is the interactive-row token: a warmer/greyer surface change
+   in Day and a raised navy in Night. The amber border, shadow and slide carry
+   the affordance, keeping hover distinct from selection. */
 .agenda-event-row:hover,
 .agenda-event-row:focus-visible {
-  border-color: var(--amber-500);
-  background: var(--amber-100);
+  border-color: var(--focus-ring);
+  background: var(--surface-hover);
   box-shadow: var(--shadow-sm);
   transform: translateX(2px);
 }
 
 .agenda-event-row:focus-visible {
-  outline: 2px solid var(--amber-500);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -1124,11 +1335,18 @@ ul { list-style: none; }
 }
 
 .agenda-event-type-icon .training-icon {
-  color: var(--amber-600);
+  color: var(--accent);
 }
 
 .agenda-event-type-icon .tournament-icon {
   color: var(--teal-600);
+}
+
+/* teal-600 sits at ~2.6:1 on the navy card/row surfaces — below the 3:1 bar
+   for non-text content, so the marker all but vanished in Night. --teal-300
+   clears it (~10:1) while keeping the tournament/training distinction. */
+html[data-theme="night"] .agenda-event-type-icon .tournament-icon {
+  color: var(--teal-300);
 }
 /* Responsive adjustments */
 @media (max-width: 640px) {
@@ -1218,7 +1436,7 @@ ul { list-style: none; }
 .agenda-event-title {
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--charcoal);
+  color: var(--text-primary);
   overflow-wrap: anywhere;
 }
 
@@ -1330,14 +1548,14 @@ ul { list-style: none; }
 }
 
 .home-analysis-card-icon {
-  color: var(--amber-600);
+  color: var(--accent);
   flex-shrink: 0;
 }
 
 .home-analysis-card-header h3 {
   font-size: 1.125rem;
   font-weight: 600;
-  color: var(--charcoal);
+  color: var(--text-primary);
   margin: 0;
 }
 
@@ -1402,7 +1620,7 @@ ul { list-style: none; }
 .home-analysis-title {
   font-size: 1rem;
   font-weight: 600;
-  color: var(--charcoal);
+  color: var(--text-primary);
   margin: 0 0 0.5rem 0;
   overflow-wrap: anywhere;
 }
@@ -1472,15 +1690,15 @@ ul { list-style: none; }
 }
 
 .home-analysis-view-btn {
-  color: var(--amber-600);
-  background: var(--amber-100);
-  border: 1px solid var(--amber-300);
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
 }
 
 .home-analysis-view-btn:hover {
-  background: var(--amber-100);
-  border-color: var(--amber-500);
-  color: var(--amber-700);
+  background: var(--accent-soft);
+  border-color: var(--focus-ring);
+  color: var(--accent-strong);
 }
 
 .home-analysis-cta {
@@ -1491,7 +1709,7 @@ ul { list-style: none; }
 
 .home-analysis-cta:hover {
   background: var(--amber-700);
-  border-color: var(--amber-700);
+  border-color: var(--accent-strong);
 }
 
 /* Responsive */

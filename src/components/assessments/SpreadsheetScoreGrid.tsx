@@ -321,6 +321,10 @@ export default function SpreadsheetScoreGrid({
                     const cellVal = gridValues[p.player_profile_id]?.[cat.id] ?? "";
                     const isCellInvalid =
                       cellVal.trim() !== "" && !legalValue(Number(cellVal), selectedScale);
+                    // Score cells are a high-risk data-entry surface: an invalid
+                    // entry must never be communicated by colour alone, so each
+                    // flagged cell carries aria-invalid plus a text message.
+                    const invalidMessageId = `score-error-${p.player_profile_id}-${cat.id}`;
                     // Show the scale the value was actually entered on when it
                     // differs from the grid's selector, so a published read-only
                     // session can't imply the wrong maximum (D10).
@@ -348,7 +352,14 @@ export default function SpreadsheetScoreGrid({
                             }
                             onKeyDown={(e) => handleKeyDown(e, rIdx, cIdx)}
                             aria-label={`${profileDisplayName(p.account_name, p.player_name)} ${cat.label}`}
+                            aria-invalid={isCellInvalid || undefined}
+                            aria-describedby={isCellInvalid ? invalidMessageId : undefined}
                           />
+                          {isCellInvalid && (
+                            <span id={invalidMessageId} className="visually-hidden">
+                              {`Invalid score. Enter a whole number from 1 to ${SCALE_MAXIMA[selectedScale]} on the ${SCALE_LABELS[selectedScale]} scale.`}
+                            </span>
+                          )}
                           {scaleDiffers && cellVal.trim() !== "" && (
                             <span
                               className="score-cell-scale"

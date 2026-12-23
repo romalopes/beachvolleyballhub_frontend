@@ -1,8 +1,13 @@
 import { render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import EventAgendaList from "./EventAgendaList";
 import type { CalendarEventItem } from "../../utils/calendarEvent";
 import { toISODate } from "../../utils/calendar";
+
+/** Event rows are now real router links, so the list needs a router in scope. */
+const renderList = (ui: React.ReactElement) =>
+  render(<MemoryRouter>{ui}</MemoryRouter>);
 
 function tournamentOn(date: string): CalendarEventItem {
   return {
@@ -26,7 +31,7 @@ const events = [tournamentOn("2026-12-12")];
 
 describe("EventAgendaList status messaging", () => {
   it("shows the month summary instead of an empty state when no day is selected", () => {
-    render(
+    renderList(
       <EventAgendaList events={events} cursor={cursor} onViewAll={vi.fn()} />,
     );
 
@@ -40,7 +45,7 @@ describe("EventAgendaList status messaging", () => {
   });
 
   it("keeps the day groups visible for the view-all state", () => {
-    render(
+    renderList(
       <EventAgendaList
         events={events}
         cursor={cursor}

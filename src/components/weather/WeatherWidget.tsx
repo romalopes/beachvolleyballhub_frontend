@@ -12,7 +12,11 @@ import {
   shareTargetTime,
   weatherTimeOptions,
 } from "../../utils/weatherTimeSelection";
-import { comfortFactorName, formatViolationValue, formatViolationLimit } from "../../utils/weatherComfortRange";
+import {
+  comfortFactorName,
+  formatViolationValue,
+  formatViolationLimit,
+} from "../../utils/weatherComfortRange";
 import DailyForecast from "./DailyForecast";
 import WeatherForecastModal from "./WeatherForecastModal";
 import WeatherShareDialog from "./WeatherShareDialog";
@@ -93,24 +97,23 @@ function Advisor({
           ))}
         </ul>
       )}
-      {volleyball.outside_comfort_range && volleyball.comfort_range_violations.length > 0 && (
-        <div className="weather-advisor-comfort-range">
-          <p className="weather-advisor-comfort-range-title">
-            Outside comfort range:
-          </p>
-          <ul className="weather-advisor-comfort-range-list">
-            {volleyball.comfort_range_violations.map((violation) => (
-              <li key={`${violation.factor}-${violation.value}`}>
-                {comfortFactorName(violation.factor)} {formatViolationValue(
-                  violation,
-                )} exceeds {violation.limit_type} of {formatViolationLimit(
-                  violation,
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      {volleyball.outside_comfort_range &&
+        volleyball.comfort_range_violations.length > 0 && (
+          <div className="weather-advisor-comfort-range">
+            <p className="weather-advisor-comfort-range-title">
+              Outside comfort range:
+            </p>
+            <ul className="weather-advisor-comfort-range-list">
+              {volleyball.comfort_range_violations.map((violation) => (
+                <li key={`${violation.factor}-${violation.value}`}>
+                  {comfortFactorName(violation.factor)}{" "}
+                  {formatViolationValue(violation)} exceeds{" "}
+                  {violation.limit_type} of {formatViolationLimit(violation)}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
     </div>
   );
 }

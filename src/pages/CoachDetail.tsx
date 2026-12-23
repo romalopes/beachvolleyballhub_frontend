@@ -39,7 +39,9 @@ export default function CoachDetail() {
     coach != null &&
     Boolean(
       user?.roles.some((role) => role === "admin" || role === "curator") ||
-      coach.account?.id === user?.account_id ||
+      // Guard the account comparison: two undefined ids are not an ownership
+      // match.
+      (coach.account?.id != null && coach.account?.id === user?.account_id) ||
       coach.created_by?.id === user?.id,
     );
   const numericId = Number(id);

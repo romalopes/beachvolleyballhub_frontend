@@ -13,6 +13,10 @@ vi.mock("../api", async (importOriginal) => {
     api: {
       me: vi.fn(),
       trainingSessions: vi.fn(),
+      // The unified calendar hook fetches tournaments and training sessions in
+      // parallel; leaving tournaments undefined made Promise.all reject before
+      // either list could render.
+      tournaments: vi.fn(),
     },
   };
 });
@@ -25,12 +29,18 @@ const playerUser = {
   roles: ["player"],
 };
 
+/** Local wall-clock date-time on today's date, matching isoOnToday in Training.test.tsx. */
+function isoToday(hour: number): string {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour).toISOString();
+}
+
 const session = (overrides: Partial<TrainingSession>): TrainingSession => ({
   id: 1,
   title: "Morning Session",
   description: null,
-  starts_at: "2026-09-21T09:00:00.000Z",
-  ends_at: "2026-09-21T11:00:00.000Z",
+  starts_at: isoToday(9),
+  ends_at: isoToday(11),
   location: "Coogee Beach",
   status: "scheduled",
   visibility: "shared",
@@ -51,6 +61,10 @@ beforeEach(() => {
   vi.clearAllMocks();
   mockedApi.me.mockResolvedValue(playerUser);
   mockedApi.trainingSessions.mockResolvedValue([session({})]);
+  mockedApi.tournaments.mockResolvedValue({
+    data: [],
+    meta: { page: 1, per_page: 100, total: 0, total_pages: 0 },
+  });
 });
 
 afterEach(() => vi.clearAllMocks());
@@ -60,7 +74,17 @@ describe("Schedule — my schedule", () => {
     renderSchedule();
 
     expect(await screen.findByText("Morning Session")).toBeInTheDocument();
-    expect(mockedApi.trainingSessions).toHaveBeenCalledWith({ mine: false });
+    // The schedule now asks for the visible month's grid range, not an
+    // unfiltered list, so the request carries the window. "All" means no mine
+    // key at all; the hook only adds mine when the personal filter is selected.
+    const firstCall = mockedApi.trainingSessions.mock.calls[0][0];
+    expect(firstCall).toEqual(
+      expect.objectContaining({
+        starts_at_from: expect.any(String),
+        starts_at_to: expect.any(String),
+      }),
+    );
+    expect(firstCall).not.toHaveProperty("mine");
   });
 
   it("refetches with mine=1 for the signed-in player", async () => {
@@ -74,8 +98,13 @@ describe("Schedule — my schedule", () => {
       screen.getByRole("checkbox", { name: /My schedule only/ }),
     );
 
-    expect(mockedApi.trainingSessions).toHaveBeenLastCalledWith({ mine: true });
-    expect(await screen.findByText("My Own Session")).toBeInTheDocument();
+    expect(mockedApi.trainingSessions).toHaveBeenLastCalledWith(
+      expect.objectContaining({ mine: true, starts_at_from: expect.any(String), starts_at_to: expect.any(String) }),
+      expect.anything(),
+    );
+    expect(
+      (await screen.findAllByText("My Own Session")).length,
+    ).toBeGreaterThanOrEqual(1);
   });
 
   it("explains an empty personal schedule", async () => {
@@ -87,7 +116,10 @@ describe("Schedule — my schedule", () => {
       screen.getByRole("checkbox", { name: /My schedule only/ }),
     );
 
-    expect(mockedApi.trainingSessions).toHaveBeenLastCalledWith({ mine: true });
+    expect(mockedApi.trainingSessions).toHaveBeenLastCalledWith(
+      expect.objectContaining({ mine: true, starts_at_from: expect.any(String), starts_at_to: expect.any(String) }),
+      expect.anything(),
+    );
     expect(
       await screen.findByText("No sessions for you yet"),
     ).toBeInTheDocument();

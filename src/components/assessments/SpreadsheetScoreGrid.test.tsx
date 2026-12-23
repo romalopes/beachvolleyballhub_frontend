@@ -359,3 +359,58 @@ describe("SpreadsheetScoreGrid account-linked names", () => {
     expect(screen.getByLabelText("Ana Silva Attack")).toBeInTheDocument();
   });
 });
+
+describe("SpreadsheetScoreGrid invalid-entry accessibility", () => {
+  const renderDraft = async () => {
+    render(
+      <SpreadsheetScoreGrid
+        disciplines={disciplines}
+        participants={[participant()]}
+        isDraft
+        onSaveScores={vi.fn()}
+      />,
+    );
+    const attack = screen.getByLabelText("Ana Silva Attack");
+    await userEvent.type(attack, "99");
+    return attack;
+  };
+
+  it("flags an out-of-range score with aria-invalid, not colour alone", async () => {
+    // 99 is outside the default 1-10 scale, so the cell must announce itself.
+    const attack = await renderDraft();
+
+    expect(attack).toHaveAttribute("aria-invalid", "true");
+    const describedBy = attack.getAttribute("aria-describedby");
+    expect(describedBy).toBeTruthy();
+    // The message is real text in the a11y tree, not just a colour change.
+    const message = screen.getByText(/Invalid score/i);
+    expect(document.getElementById(describedBy as string)).toBe(message);
+  });
+
+  it("states the allowed range so the coach can correct it", async () => {
+    const attack = await renderDraft();
+
+    const describedBy = attack.getAttribute("aria-describedby") as string;
+    const message = document.getElementById(describedBy)?.textContent ?? "";
+    expect(message).toMatch(/1 to 10/);
+    expect(message).toMatch(/1-10/);
+  });
+
+  it("leaves a valid score unflagged", async () => {
+    render(
+      <SpreadsheetScoreGrid
+        disciplines={disciplines}
+        participants={[participant()]}
+        isDraft
+        onSaveScores={vi.fn()}
+      />,
+    );
+    const attack = screen.getByLabelText("Ana Silva Attack");
+    await userEvent.type(attack, "7");
+
+    expect(attack).not.toHaveAttribute("aria-invalid");
+    expect(attack).not.toHaveAttribute("aria-describedby");
+    expect(screen.queryByText(/Invalid score/i)).toBeNull();
+  });
+});
+

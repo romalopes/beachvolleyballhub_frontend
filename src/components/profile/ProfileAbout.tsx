@@ -119,11 +119,11 @@ export function ProfileAbout({
               </>
             )}
           </dl>
-          {profile.player_profiles?.length && (
+          {(profile.player_profiles?.length ?? 0) > 0 && (
             <section className="public-profile-player">
               <h2>Player</h2>
               <dl className="public-profile-details">
-                {profile.player_profiles.map((p) => (
+                {(profile.player_profiles ?? []).map((p) => (
                   <div key={p.id} className="public-profile-role-card">
                     <p className="public-profile-role-name">{p.display_name}</p>
                     {p.preferred_position && (
@@ -165,11 +165,11 @@ export function ProfileAbout({
               </dl>
             </section>
           )}
-          {profile.coach_profiles?.length && (
+          {(profile.coach_profiles?.length ?? 0) > 0 && (
             <section className="public-profile-coach">
               <h2>Coach</h2>
               <dl className="public-profile-details">
-                {profile.coach_profiles.map((p) => (
+                {(profile.coach_profiles ?? []).map((p) => (
                   <div key={p.id} className="public-profile-role-card">
                     <p className="public-profile-role-name">{p.display_name}</p>
                     {p.coaching_level && (
