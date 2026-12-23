@@ -105,6 +105,11 @@ export default function IdentityPage() {
   // When a signed-in user creates a profile on /identity, the email is already
   // known from the account, so the email field can be omitted from the form.
   const accountEmail = account?.email ?? user?.email_address ?? null;
+  // Self-service profile creation: a user can only create a profile matching
+  // their own role (a player creates a player profile, a coach creates a
+  // coach profile). Staff roles use ProfileManagementDashboard instead.
+  const canSelfCreatePlayer = user?.roles.includes("player") ?? false;
+  const canSelfCreateCoach = user?.roles.includes("coach") ?? false;
   const invitationReturnPath = `${location.pathname}${location.search}${location.hash}`;
 
   const profileIdentity = (
@@ -743,13 +748,15 @@ export default function IdentityPage() {
           ) : (
             <>
               <p>No player profiles are linked to this account.</p>
-              <button
-                className="auth-submit"
-                type="button"
-                onClick={() => setShowCreatePlayerModal(true)}
-              >
-                Create Player Profile
-              </button>
+              {canSelfCreatePlayer && (
+                <button
+                  className="auth-submit"
+                  type="button"
+                  onClick={() => setShowCreatePlayerModal(true)}
+                >
+                  Create Player Profile
+                </button>
+              )}
             </>
           )}
         </section>
@@ -803,13 +810,15 @@ export default function IdentityPage() {
           ) : (
             <>
               <p>No coach profiles are linked to this account.</p>
-              <button
-                className="auth-submit"
-                type="button"
-                onClick={() => setShowCreateCoachModal(true)}
-              >
-                Create Coach Profile
-              </button>
+              {canSelfCreateCoach && (
+                <button
+                  className="auth-submit"
+                  type="button"
+                  onClick={() => setShowCreateCoachModal(true)}
+                >
+                  Create Coach Profile
+                </button>
+              )}
             </>
           )}
         </section>

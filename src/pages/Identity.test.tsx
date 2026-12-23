@@ -49,6 +49,7 @@ const user = { id: 7, name: "Alex Player", email_address: "alex@example.com", ro
   player_profiles: [{ id: 12, display_name: "Alex Player", preferred_position: null, self_reported_level: "advanced", status: "active" as const, visibility: "shared" as const }],
   coach_profiles: [], organisation_memberships: [], group_memberships: [] };
 const userWithoutProfiles = { ...user, player_profiles: [] };
+const coachWithoutProfiles = { ...user, roles: ["coach"], player_profiles: [] };
 const authValue = { user, loading: false, login: vi.fn(), register: vi.fn(), resetPassword: vi.fn(), logout: vi.fn(), impersonation: { active: false, realAdmin: null }, startImpersonating: vi.fn(), stopImpersonating: vi.fn() } as unknown as AuthContextValue;
 const renderPage = (entry = "/identity", currentUser: AuthContextValue["user"] = user) => render(<AuthContext.Provider value={{ ...authValue, user: currentUser } as unknown as AuthContextValue}><MemoryRouter initialEntries={[entry]}><IdentityPage /></MemoryRouter></AuthContext.Provider>);
 const organisation = (overrides: Partial<Organisation> = {}): Organisation => ({
@@ -645,6 +646,11 @@ describe("Identity", () => {
       expect(await screen.findByText("API error")).toBeInTheDocument();
       expect(screen.getByRole("dialog", { name: "Create Player Profile" })).toBeInTheDocument();
     });
+
+    it("hides the create player button from a coach-only user", async () => {
+      renderPage("/identity", coachWithoutProfiles);
+      expect(screen.queryByRole("button", { name: "Create Player Profile" })).not.toBeInTheDocument();
+    });
   });
 
   describe("Create Coach Profile", () => {
@@ -655,7 +661,7 @@ describe("Identity", () => {
     });
 
     it("opens modal when create coach button is clicked", async () => {
-      renderPage("/identity", userWithoutProfiles);
+      renderPage("/identity", coachWithoutProfiles);
       await screen.findByRole("button", { name: "Create Coach Profile" });
       await userEvent.click(screen.getByRole("button", { name: "Create Coach Profile" }));
       expect(await screen.findByRole("dialog", { name: "Create Coach Profile" })).toBeInTheDocument();
@@ -679,7 +685,7 @@ describe("Identity", () => {
         updated_at: "2026-10-08T00:00:00.000Z",
       } as never);
 
-      renderPage("/identity", userWithoutProfiles);
+      renderPage("/identity", coachWithoutProfiles);
       await screen.findByRole("button", { name: "Create Coach Profile" });
       await userEvent.click(screen.getByRole("button", { name: "Create Coach Profile" }));
       const dialog = await screen.findByRole("dialog", { name: "Create Coach Profile" });
@@ -706,6 +712,11 @@ describe("Identity", () => {
 
       // Check for the notice
       expect(await screen.findByText("Coach profile created successfully!")).toBeInTheDocument();
+    });
+
+    it("hides the create coach button from a player-only user", async () => {
+      renderPage("/identity", userWithoutProfiles);
+      expect(screen.queryByRole("button", { name: "Create Coach Profile" })).not.toBeInTheDocument();
     });
   });
 });
