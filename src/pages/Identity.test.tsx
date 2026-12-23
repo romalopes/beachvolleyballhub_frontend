@@ -8,7 +8,40 @@ import IdentityPage from "./Identity";
 
 vi.mock("../api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../api")>();
-  return { ...actual, api: { ...actual.api, playerProfileCandidates: vi.fn(), searchProfileCandidates: vi.fn(), receivedClaimInvitations: vi.fn(), acceptReceivedClaimInvitation: vi.fn(), declineReceivedClaimInvitation: vi.fn(), claimInvitations: vi.fn(), managementPlayerClaims: vi.fn(), managementClaimInvitations: vi.fn(), managementClaimables: vi.fn(), playerClaims: vi.fn(), requestPlayerClaim: vi.fn(), approvePlayerClaim: vi.fn(), rejectPlayerClaim: vi.fn(), redeemClaimInvitation: vi.fn(), people: vi.fn(), personConsolidationPreview: vi.fn(), createPlayer: vi.fn(), organisations: vi.fn(), groups: vi.fn(), joinOrganisation: vi.fn(), joinGroup: vi.fn(), leaveOrganisation: vi.fn(), leaveGroup: vi.fn(), locations: vi.fn(), verifyLocation: vi.fn(), rejectLocation: vi.fn(), accountDetail: vi.fn() } };
+  return {
+    ...actual,
+    api: {
+      ...actual.api,
+      playerProfileCandidates: vi.fn(),
+      searchProfileCandidates: vi.fn(),
+      receivedClaimInvitations: vi.fn(),
+      acceptReceivedClaimInvitation: vi.fn(),
+      declineReceivedClaimInvitation: vi.fn(),
+      claimInvitations: vi.fn(),
+      managementPlayerClaims: vi.fn(),
+      managementClaimInvitations: vi.fn(),
+      managementClaimables: vi.fn(),
+      playerClaims: vi.fn(),
+      requestPlayerClaim: vi.fn(),
+      approvePlayerClaim: vi.fn(),
+      rejectPlayerClaim: vi.fn(),
+      redeemClaimInvitation: vi.fn(),
+      people: vi.fn(),
+      personConsolidationPreview: vi.fn(),
+      createPlayer: vi.fn(),
+      createCoach: vi.fn(),
+      organisations: vi.fn(),
+      groups: vi.fn(),
+      joinOrganisation: vi.fn(),
+      joinGroup: vi.fn(),
+      leaveOrganisation: vi.fn(),
+      leaveGroup: vi.fn(),
+      locations: vi.fn(),
+      verifyLocation: vi.fn(),
+      rejectLocation: vi.fn(),
+      accountDetail: vi.fn(),
+    },
+  };
 });
 
 const mockedApi = vi.mocked(api, true);
@@ -512,6 +545,8 @@ describe("Identity", () => {
       await userEvent.click(screen.getByRole("button", { name: "Create Player Profile" }));
       expect(await screen.findByRole("dialog", { name: "Create Player Profile" })).toBeInTheDocument();
       expect(screen.getByLabelText("Display name *")).toBeInTheDocument();
+      // Signed in: the email is taken from the account, so the field is hidden.
+      expect(screen.queryByLabelText("Email")).not.toBeInTheDocument();
       expect(screen.getByLabelText("Preferred position")).toBeInTheDocument();
       expect(screen.getByLabelText("Preferred function")).toBeInTheDocument();
       expect(screen.getByLabelText("Self-reported level")).toBeInTheDocument();
@@ -577,7 +612,7 @@ describe("Identity", () => {
       await waitFor(() => expect(mockedApi.createPlayer).toHaveBeenCalledWith({
         player_profile: {
           display_name: "New Player",
-          email: null,
+          email: "alex@example.com",
           preferred_position: "left",
           preferred_function: null,
           self_reported_level: "B",
@@ -609,6 +644,68 @@ describe("Identity", () => {
 
       expect(await screen.findByText("API error")).toBeInTheDocument();
       expect(screen.getByRole("dialog", { name: "Create Player Profile" })).toBeInTheDocument();
+    });
+  });
+
+  describe("Create Coach Profile", () => {
+    beforeEach(() => {
+      mockedApi.createCoach.mockReset();
+      mockedApi.playerClaims.mockResolvedValue([]);
+      mockedApi.receivedClaimInvitations.mockResolvedValue([]);
+    });
+
+    it("opens modal when create coach button is clicked", async () => {
+      renderPage("/identity", userWithoutProfiles);
+      await screen.findByRole("button", { name: "Create Coach Profile" });
+      await userEvent.click(screen.getByRole("button", { name: "Create Coach Profile" }));
+      expect(await screen.findByRole("dialog", { name: "Create Coach Profile" })).toBeInTheDocument();
+      expect(screen.getByLabelText("Display name *")).toBeInTheDocument();
+      // Signed in: the email is taken from the account, so the field is hidden.
+      expect(screen.queryByLabelText("Email")).not.toBeInTheDocument();
+      expect(screen.getByLabelText("Coaching level")).toBeInTheDocument();
+      expect(screen.getByLabelText("Qualifications")).toBeInTheDocument();
+    });
+
+    it("creates coach profile successfully using the account email", async () => {
+      mockedApi.createCoach.mockResolvedValue({
+        id: 100,
+        display_name: "New Coach",
+        email: "alex@example.com",
+        coaching_level: null,
+        qualifications: null,
+        status: "active",
+        visibility: "shared",
+        created_at: "2026-10-08T00:00:00.000Z",
+        updated_at: "2026-10-08T00:00:00.000Z",
+      } as never);
+
+      renderPage("/identity", userWithoutProfiles);
+      await screen.findByRole("button", { name: "Create Coach Profile" });
+      await userEvent.click(screen.getByRole("button", { name: "Create Coach Profile" }));
+      const dialog = await screen.findByRole("dialog", { name: "Create Coach Profile" });
+
+      await userEvent.type(screen.getByLabelText("Display name *"), "New Coach");
+      // Click the submit button in the modal (type="submit")
+      await userEvent.click(within(dialog).getByRole("button", { name: "Create Coach Profile" }));
+
+      await waitFor(() => expect(mockedApi.createCoach).toHaveBeenCalledWith({
+        coach_profile: {
+          display_name: "New Coach",
+          email: "alex@example.com",
+          coaching_level: null,
+          qualifications: null,
+          link_to_account: true,
+        },
+      }));
+
+      // Wait for the modal to close
+      expect(await screen.queryByRole("dialog", { name: "Create Coach Profile" })).not.toBeInTheDocument();
+
+      // Wait for loading to complete after reload
+      await screen.findByRole("heading", { name: "Identity" });
+
+      // Check for the notice
+      expect(await screen.findByText("Coach profile created successfully!")).toBeInTheDocument();
     });
   });
 });

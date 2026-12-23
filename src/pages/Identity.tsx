@@ -102,6 +102,9 @@ export default function IdentityPage() {
   );
   const userId = user?.id;
   const accountId = user?.account_id;
+  // When a signed-in user creates a profile on /identity, the email is already
+  // known from the account, so the email field can be omitted from the form.
+  const accountEmail = account?.email ?? user?.email_address ?? null;
   const invitationReturnPath = `${location.pathname}${location.search}${location.hash}`;
 
   const profileIdentity = (
@@ -145,7 +148,10 @@ export default function IdentityPage() {
 
     const formData = new FormData(event.currentTarget);
     const displayName = formData.get("display_name")?.toString().trim() ?? "";
-    const email = formData.get("email")?.toString().trim() ?? "";
+    // The email field is hidden for signed-in users; fall back to the account
+    // email so the profile is linked to the correct account.
+    const email =
+      (formData.get("email")?.toString().trim() ?? "") || accountEmail || null;
     const preferredPosition =
       formData.get("preferred_position")?.toString() ?? "";
     const preferredFunction =
@@ -197,7 +203,10 @@ export default function IdentityPage() {
 
     const formData = new FormData(event.currentTarget);
     const displayName = formData.get("display_name")?.toString().trim() ?? "";
-    const email = formData.get("email")?.toString().trim() ?? "";
+    // The email field is hidden for signed-in users; fall back to the account
+    // email so the profile is linked to the correct account.
+    const email =
+      (formData.get("email")?.toString().trim() ?? "") || accountEmail || null;
     const coachingLevel = formData.get("coaching_level")?.toString() ?? "";
     const qualifications = formData.get("qualifications")?.toString() ?? "";
 
@@ -1501,16 +1510,18 @@ export default function IdentityPage() {
                     disabled={createPlayerLoading}
                   />
                 </div>
-                <div className="auth-field">
-                  <label htmlFor="player_email">Email</label>
-                  <input
-                    id="player_email"
-                    name="email"
-                    type="email"
-                    autoComplete="email"
-                    disabled={createPlayerLoading}
-                  />
-                </div>
+                {!accountEmail && (
+                  <div className="auth-field">
+                    <label htmlFor="player_email">Email</label>
+                    <input
+                      id="player_email"
+                      name="email"
+                      type="email"
+                      autoComplete="email"
+                      disabled={createPlayerLoading}
+                    />
+                  </div>
+                )}
                 <div className="auth-field">
                   <label htmlFor="preferred_position">Preferred position</label>
                   <select
@@ -1627,16 +1638,18 @@ export default function IdentityPage() {
                     disabled={createCoachLoading}
                   />
                 </div>
-                <div className="auth-field">
-                  <label htmlFor="coach_email">Email</label>
-                  <input
-                    id="coach_email"
-                    name="email"
-                    type="email"
-                    autoComplete="email"
-                    disabled={createCoachLoading}
-                  />
-                </div>
+                {!accountEmail && (
+                  <div className="auth-field">
+                    <label htmlFor="coach_email">Email</label>
+                    <input
+                      id="coach_email"
+                      name="email"
+                      type="email"
+                      autoComplete="email"
+                      disabled={createCoachLoading}
+                    />
+                  </div>
+                )}
                 <div className="auth-field">
                   <label htmlFor="coaching_level">Coaching level</label>
                   <select
