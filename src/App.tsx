@@ -58,6 +58,8 @@ import AssessmentSessionDetail from "./pages/AssessmentSessionDetail";
 import RankingConsolidations from "./pages/RankingConsolidations";
 import Groups from "./pages/Groups";
 import GroupDetail from "./pages/GroupDetail";
+import Messages from "./pages/Messages";
+import Conversation from "./pages/Conversation";
 import Organisations from "./pages/Organisations";
 import OrganisationDetail from "./pages/OrganisationDetail";
 import RankingConsolidationDetail from "./pages/RankingConsolidationDetail";
@@ -550,6 +552,23 @@ export default function App() {
                   element={
                     <AuthenticatedRoute>
                       <GroupDetail />
+                    </AuthenticatedRoute>
+                  }
+                />
+                {/* Private messaging (IDENTITY-291): the inbox and one thread. */}
+                <Route
+                  path="/messages"
+                  element={
+                    <AuthenticatedRoute>
+                      <Messages />
+                    </AuthenticatedRoute>
+                  }
+                />
+                <Route
+                  path="/messages/:slug"
+                  element={
+                    <AuthenticatedRoute>
+                      <Conversation />
                     </AuthenticatedRoute>
                   }
                 />

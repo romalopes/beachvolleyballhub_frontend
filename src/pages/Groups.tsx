@@ -29,7 +29,6 @@ import { useAuth } from "../auth/AuthContext";
 import EmptyState from "../components/EmptyState";
 import LibraryHero from "../components/LibraryHero";
 import LocationForm from "../components/locations/LocationForm";
-import LocationMap from "../components/locations/LocationMap";
 
 /** Owner / Coach / Member, as the roster screen spells it. */
 const memberRoleLabel = (role: GroupMember["role"]) =>

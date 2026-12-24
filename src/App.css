@@ -9937,16 +9937,11 @@
   display: grid;
   gap: 1rem;
   margin: 1rem 0;
-  padding: 1rem;
-  border: 1px solid var(--teal-200);
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--teal-500);
   border-radius: var(--radius-lg);
-  background:
-    radial-gradient(
-      circle at 92% 8%,
-      rgba(255, 255, 255, 0.7),
-      transparent 24%
-    ),
-    linear-gradient(135deg, var(--teal-50), var(--teal-100));
+  background: var(--bg-secondary);
   box-shadow: 0 8px 22px rgba(36, 88, 74, 0.07);
 }
 

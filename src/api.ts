@@ -6298,6 +6298,58 @@ export const api = {
   unblockAccount: (blockedAccountId: number) =>
     postJSON<void>(`/account/blocks/${blockedAccountId}`, {}, "DELETE"),
 
+  // ---------- Messaging (IDENTITY-291) ----------
+  // Private one-to-one conversations and owner-published group announcements.
+  // Text-only by design: the API has no attachment endpoints and this client
+  // must not grow any.
+  getConversations: (params?: { page?: number; per_page?: number }) => {
+    const qs = new URLSearchParams();
+    if (params?.page) qs.set("page", String(params.page));
+    if (params?.per_page) qs.set("per_page", String(params.per_page));
+    const query = qs.toString();
+    return fetchAPI<ConversationListResponse>(`/conversations${query ? `?${query}` : ""}`);
+  },
+  getConversationUnreadTotal: () =>
+    fetchAPI<{ unread_total: number }>("/conversations/unread_total"),
+  startConversation: (recipientAccountId: number) =>
+    postJSON<{ conversation: ConversationPayload }>(
+      "/conversations",
+      { recipient_account_id: recipientAccountId },
+    ),
+  getConversation: (conversationId: number) =>
+    fetchAPI<{ conversation: ConversationPayload }>(`/conversations/${conversationId}`),
+  getConversationBySlug: (slug: string) =>
+    fetchAPI<{ conversation: ConversationPayload }>(`/conversations/by_slug/${slug}`),
+  markConversationRead: (conversationId: number) =>
+    postJSON<{ conversation: ConversationPayload }>(`/conversations/${conversationId}/mark_read`, {}, "PATCH"),
+  getConversationMessages: (conversationId: number, params?: { page?: number; per_page?: number }) => {
+    const qs = new URLSearchParams();
+    if (params?.page) qs.set("page", String(params.page));
+    if (params?.per_page) qs.set("per_page", String(params.per_page));
+    const query = qs.toString();
+    return fetchAPI<MessageListResponse>(`/conversations/${conversationId}/messages${query ? `?${query}` : ""}`);
+  },
+  sendMessage: (conversationId: number, body: string) =>
+    postJSON<{ message: MessagePayload }>(`/conversations/${conversationId}/messages`, { body }),
+  editMessage: (messageId: number, body: string) =>
+    postJSON<{ message: MessagePayload }>(`/messages/${messageId}`, { body }, "PATCH"),
+  deleteMessage: (messageId: number) =>
+    postJSON<{ message: MessagePayload }>(`/messages/${messageId}`, {}, "DELETE"),
+
+  getGroupAnnouncements: (groupId: number | string, params?: { page?: number; per_page?: number }) => {
+    const qs = new URLSearchParams();
+    if (params?.page) qs.set("page", String(params.page));
+    if (params?.per_page) qs.set("per_page", String(params.per_page));
+    const query = qs.toString();
+    return fetchAPI<AnnouncementListResponse>(`/groups/${groupId}/announcements${query ? `?${query}` : ""}`);
+  },
+  publishGroupAnnouncement: (groupId: number | string, body: string) =>
+    postJSON<{ announcement: AnnouncementPayload }>(`/groups/${groupId}/announcements`, { body }),
+  editGroupAnnouncement: (announcementId: number, body: string) =>
+    postJSON<{ announcement: AnnouncementPayload }>(`/group_announcements/${announcementId}`, { body }, "PATCH"),
+  deleteGroupAnnouncement: (announcementId: number) =>
+    postJSON<{ announcement: AnnouncementPayload }>(`/group_announcements/${announcementId}`, {}, "DELETE"),
+
   // ---------- Social: Relationship State ----------
   getRelationship: (accountId: number) =>
     fetchAPI<{ relationship: RelationshipState }>(`/accounts/${accountId}/relationship`),
@@ -6311,10 +6363,11 @@ export const api = {
     if (params?.role) qs.set("role", params.role);
     return fetchAPI<PeopleSuggestionResponse>(`/accounts/suggestions?${qs.toString()}`);
   },
-  searchPeople: (params?: { q?: string; role?: string; page?: number; per_page?: number }) => {
+  searchPeople: (params?: { q?: string; role?: string; page?: number; per_page?: number; friend_only?: boolean }) => {
     const qs = new URLSearchParams();
     if (params?.q) qs.set("q", params.q);
     if (params?.role) qs.set("role", params.role);
+    if (params?.friend_only) qs.set("friend_only", "true");
     if (params?.page) qs.set("page", String(params.page));
     if (params?.per_page) qs.set("per_page", String(params.per_page));
     const query = qs.toString();
@@ -6654,4 +6707,81 @@ export interface ProfileVideoInput {
     title?: string; description?: string; position?: number;
     start_seconds?: number | null; end_seconds?: number | null;
   };
+}
+
+// ---------- Messaging (IDENTITY-291) ----------
+// Text-only by design: none of these shapes carry an attachment field, and the
+// API exposes none. A soft-deleted message serializes as a tombstone (body:
+// null, deleted: true) so history stays explicable in place.
+
+export interface MessagingAccountSummary {
+  id: number;
+  slug: string | null;
+  display_name: string;
+  avatar_url: string | null;
+}
+
+export interface MessagePayload {
+  id: number;
+  conversation_id: number;
+  sender: MessagingAccountSummary | null;
+  body: string | null;
+  deleted: boolean;
+  edited: boolean;
+  edited_at: string | null;
+  created_at: string;
+}
+
+export interface ConversationPayload {
+  id: number;
+  participants: MessagingAccountSummary[];
+  other_participant: MessagingAccountSummary | null;
+  last_message_at: string;
+  last_read_at: string | null;
+  archived_at: string | null;
+  muted_at: string | null;
+  created_at: string;
+}
+
+export interface ConversationSummary extends ConversationPayload {
+  unread_count: number;
+  last_message: {
+    id: number;
+    body: string;
+    sender_id: number;
+    created_at: string;
+  } | null;
+}
+
+export interface PaginatedMeta {
+  page: number;
+  per_page: number;
+  total: number;
+  total_pages: number;
+}
+
+export interface ConversationListResponse {
+  data: ConversationSummary[];
+  meta: PaginatedMeta;
+}
+
+export interface MessageListResponse {
+  data: MessagePayload[];
+  meta: PaginatedMeta;
+}
+
+export interface AnnouncementPayload {
+  id: number;
+  group_id: number;
+  author: MessagingAccountSummary | null;
+  body: string | null;
+  deleted: boolean;
+  edited: boolean;
+  edited_at: string | null;
+  created_at: string;
+}
+
+export interface AnnouncementListResponse {
+  data: AnnouncementPayload[];
+  meta: PaginatedMeta;
 }

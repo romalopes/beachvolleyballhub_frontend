@@ -21,6 +21,12 @@ vi.mock("../api", async (importOriginal) => {
       updateGroupMember: vi.fn(),
       groupMemberCandidates: vi.fn(),
       organisationMembers: vi.fn(),
+      // The announcements area (IDENTITY-291) is part of the group page now;
+      // these member tests are about the roster, so it loads quietly empty.
+      getGroupAnnouncements: vi.fn().mockResolvedValue({
+        data: [],
+        meta: { page: 1, per_page: 20, total: 0, total_pages: 0 },
+      }),
     },
   };
 });

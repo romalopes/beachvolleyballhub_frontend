@@ -11,6 +11,7 @@ import {
 } from "../api";
 import { useAuth } from "../auth/AuthContext";
 import LocationMap from "../components/locations/LocationMap";
+import { GroupAnnouncements } from "../components/messaging/GroupAnnouncements";
 
 function roleLabel(role: GroupMember["role"]) {
   return role.charAt(0).toUpperCase() + role.slice(1);
@@ -525,6 +526,13 @@ export default function GroupDetail() {
           />
         </section>
       )}
+
+      {/* Owner-published announcements (IDENTITY-291). The API remains the
+          authority: a member who somehow reaches the composer still gets a 403. */}
+      <GroupAnnouncements
+        groupId={group.id}
+        isOwner={group.owner?.account_id != null && group.owner.account_id === user?.account_id}
+      />
 
       <section className="detail-section">
         <h2>Members</h2>

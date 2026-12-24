@@ -22,6 +22,7 @@ import {
 import { useTestAccess } from "../auth/TestAccessContext";
 import NotificationBell from "./NotificationBell";
 import FriendRequestBadge from "./FriendRequestBadge";
+import MessagesBadge from "./MessagesBadge";
 import AppearanceToggle from "./AppearanceToggle";
 
 /**
@@ -226,6 +227,8 @@ export default function Sidebar({
                     const badge =
                       item.path === "/friend-requests" ? (
                         <FriendRequestBadge />
+                      ) : item.path === "/messages" ? (
+                        <MessagesBadge />
                       ) : undefined;
                     return (
                       <SidebarNavLink

@@ -30,6 +30,7 @@ import {
   UserMinus,
   UserX,
   Volleyball,
+  MessageCircle,
   type LucideIcon,
 } from "lucide-react";
 
@@ -172,6 +173,7 @@ export const navGroups: SidebarGroup[] = [
     label: "Social",
     icon: Users,
     items: [
+      { path: "/messages", label: "Messages", icon: MessageCircle },
       { path: "/people", label: "Discover People", icon: Users },
       { path: "/friends", label: "Friends", icon: UserCheck },
       { path: "/friend-requests", label: "Friend Requests", icon: UserPlus },

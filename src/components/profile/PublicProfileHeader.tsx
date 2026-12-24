@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { MapPin, RotateCcw, Settings, User } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { MapPin, MessageCircle, RotateCcw, Settings, User } from "lucide-react";
 import type { PublicProfileData, RelationshipState, CountryRef } from "../../api";
 import { AuthorizedImage } from "./AuthorizedImage";
 import { SocialActions } from "./SocialActions";
@@ -34,8 +34,9 @@ export function PublicProfileHeader({
   isOwner: boolean;
 }) {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const isAuthenticated = !!user;
-  
+
   const [relationship, setRelationship] = useState<RelationshipState | null>(
     profile.viewer_relationship ?? null,
   );
@@ -43,6 +44,24 @@ export function PublicProfileHeader({
     !profile.viewer_relationship && isAuthenticated,
   );
   const [loadError, setLoadError] = useState(false);
+  const [startingChat, setStartingChat] = useState(false);
+
+  // Opens (or resumes) the private conversation with this account and deep-links
+  // to it by the OTHER participant's slug — the same slug as this profile page.
+  // The API enforces the friend-only rule; a forbidden response is surfaced as
+  // an error rather than a silent failure.
+  const handleMessage = async () => {
+    if (!profile.account_id || startingChat) return;
+    setStartingChat(true);
+    try {
+      const { conversation } = await api.startConversation(profile.account_id);
+      navigate(`/messages/${conversation.other_participant?.slug}`);
+    } catch (err: unknown) {
+      window.alert(err instanceof Error ? err.message : "Could not open the conversation");
+    } finally {
+      setStartingChat(false);
+    }
+  };
 
   // Fetch relationship state if not already loaded. The same loader is reused
   // for the retry button shown after a failed fetch.
@@ -116,6 +135,17 @@ export function PublicProfileHeader({
           <Link className="btn btn-secondary" to="/public-profile/edit">
             <Settings size={16} aria-hidden="true" /> Manage public profile
           </Link>
+        )}
+        {!isOwner && relationship?.is_friend && (
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={handleMessage}
+            disabled={startingChat || undefined}
+          >
+            <MessageCircle size={16} aria-hidden="true" />
+            {startingChat ? "Opening…" : "Message"}
+          </button>
         )}
         {!isOwner && !loading && relationship && (
           <SocialActions
