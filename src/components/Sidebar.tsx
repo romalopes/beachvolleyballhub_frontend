@@ -150,13 +150,19 @@ export default function Sidebar({
 
   return (
     <>
-      <NavLink to="/" className="sidebar-logo logo-text">
-        <span className="sidebar-logo-icon">
-          <img src="/ball.png" width="24" height="24" alt="" />
-        </span>
-        BVB Hub
+      {/* The notification bell must NOT live inside the logo link: a <button>
+          inside an <a> is invalid HTML, and the browser's native link
+          activation wins over React's handlers — every bell tap followed the
+          href and navigated to "/" instead of only opening the popup. */}
+      <div className="sidebar-logo logo-text">
+        <NavLink to="/" className="sidebar-logo-link">
+          <span className="sidebar-logo-icon">
+            <img src="/ball.png" width="24" height="24" alt="" />
+          </span>
+          BVB Hub
+        </NavLink>
         <NotificationBell collapsed={menuCollapsed} align="left" />
-      </NavLink>
+      </div>
 
       <nav className="sidebar-nav" aria-label="Main">
         <SidebarNavLink link={homeLink} menuCollapsed={menuCollapsed} />

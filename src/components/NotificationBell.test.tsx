@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider } from "../auth/AuthProvider";
 import { api } from "../api";
@@ -120,5 +120,49 @@ describe("NotificationBell", () => {
     const { container } = renderBell();
 
     await waitFor(() => expect(container.querySelector(".notification-bell")).toBeNull());
+  });
+
+  it("does not follow a surrounding link when the bell is clicked (sidebar logo nesting)", async () => {
+    // Regression (IDENTITY-291): the sidebar bell used to sit INSIDE the logo
+    // NavLink to "/". A click that opens the dropdown must never reach the
+    // surrounding link — React-bound handlers are stopped AND the native
+    // anchor activation is prevented.
+    let linkHandlerRan = false;
+
+    render(
+      <MemoryRouter initialEntries={["/bell-page"]}>
+        <AuthProvider>
+          <Routes>
+            <Route
+              path="/bell-page"
+              element={
+                <Link
+                  to="/home"
+                  data-testid="logo-link"
+                  onClick={() => {
+                    linkHandlerRan = true;
+                  }}
+                >
+                  BVB Hub
+                  <NotificationBell align="left" />
+                </Link>
+              }
+            />
+            <Route path="/home" element={<div data-testid="home-probe">HOME</div>} />
+          </Routes>
+        </AuthProvider>
+      </MemoryRouter>,
+    );
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Notifications, 3 unread" }),
+    );
+
+    // The popup opened…
+    expect(await screen.findByRole("dialog", { name: "Recent notifications" })).toBeInTheDocument();
+    // …the surrounding link's own handler never ran…
+    expect(linkHandlerRan).toBe(false);
+    // …and the SPA never navigated to the link target.
+    expect(screen.queryByTestId("home-probe")).toBeNull();
   });
 });

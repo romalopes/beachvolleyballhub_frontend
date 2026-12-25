@@ -207,7 +207,14 @@ export default function NotificationBell({
         aria-haspopup="true"
         aria-expanded={open}
         title={collapsed ? "Notifications" : undefined}
-        onClick={() => void toggle()}
+        onClick={(event) => {
+          // Defence in depth: if the bell is ever nested inside a link, stop
+          // the React bubbling AND the browser's native anchor activation —
+          // `stopPropagation` alone lets the anchor's default action navigate.
+          event.preventDefault();
+          event.stopPropagation();
+          void toggle();
+        }}
       >
         <Bell aria-hidden="true" />
         {unread > 0 && (
