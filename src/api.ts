@@ -1446,6 +1446,12 @@ export interface Organisation {
   /** Same value as `requires_approval`, named as the question it answers. */
   approval_required: boolean;
   /**
+   * Whether the signed-in caller follows this organisation on their watchlist.
+   * A follow is a bookmark, not a membership — it grants no authority and is
+   * only ever false for anonymous callers.
+   */
+  my_following: boolean;
+  /**
    * The organisation's default venue — the one its events and training
    * sessions start from. Null until one of the organisation's attached
    * locations is marked as the default.
@@ -2841,6 +2847,13 @@ export interface TournamentFilters {
    * "participating", "following". Requires authentication.
    */
   relationship?: TournamentRelationship[];
+  /**
+   * Only tournaments run by an organisation the caller follows. A separate
+   * concept from `relationship: ["following"]` — that tie is to a tournament,
+   * this one to its organiser — and the two compose server-side. Requires
+   * authentication.
+   */
+  following_organisations?: boolean;
   publication_state?: PublicationState;
   starts_at?: string; // ISO string
   ends_at?: string; // ISO string
@@ -4387,6 +4400,16 @@ export const api = {
       {},
       "DELETE",
     ),
+  /**
+   * The personal watchlist bookmark, mirroring followTournament. Following
+   * needs no membership — any signed-in account may follow an organisation —
+   * and the returned payload reports the refreshed `my_following` state.
+   */
+  followOrganisation: (id: number) =>
+    postJSON<Organisation>(`/organisations/${id}/follow`, {}),
+  /** Both directions are idempotent server-side; unfollowing returns no body. */
+  unfollowOrganisation: (id: number) =>
+    postJSON<void>(`/organisations/${id}/follow`, {}, "DELETE"),
 
   // ---------- Organisation locations -----------------------------------------
   // The venues an organisation uses. Attaching a location is what makes it
@@ -5426,6 +5449,7 @@ export const api = {
     if (filters?.temporal_status) params.set("temporal_status", filters.temporal_status);
     if (filters?.mine !== undefined) params.set("mine", filters.mine ? "1" : "0");
     filters?.relationship?.forEach((kind) => params.append("relationship[]", kind));
+    if (filters?.following_organisations) params.set("following_organisations", "1");
     if (filters?.publication_state) params.set("publication_state", filters.publication_state);
     if (filters?.starts_at) params.set("starts_at", filters.starts_at);
     if (filters?.ends_at) params.set("ends_at", filters.ends_at);

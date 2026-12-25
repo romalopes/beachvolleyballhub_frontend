@@ -225,6 +225,10 @@ export default function Organisations() {
   const [searchTerm, setSearchTermRaw] = useState("");
   const [showNew, setShowNew] = useState(false);
   const [typeFilter, setTypeFilter] = useState<OrganisationType | "all">("all");
+  // The watched-organisations view. Following is a personal bookmark rather
+  // than a membership, so it can include organisations the caller does not
+  // belong to; see OrganisationFollow on the API side.
+  const [followOnly, setFollowOnly] = useState(false);
   // Tree and List render the same dataset; switching views never refetches.
   const [viewMode, setViewMode] = useState<"tree" | "list">("tree");
   const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" }>({
@@ -333,7 +337,23 @@ export default function Organisations() {
 
 
   // --- directory sections (official tree / country groups / other) -----------
-  const sections = useMemo(() => buildSections(organisations), [organisations]);
+  // The followed-only view is a pure client-side slice of the tree the page
+  // already holds: the directory ships the whole hierarchy in one response, so
+  // narrowing by the personal bookmark never needs a refetch. A followed child
+  // whose parent is not followed simply re-roots — buildSections already treats
+  // a missing parent that way for an archived root filtered out of an
+  // active-only view.
+  const shownOrganisations = useMemo(
+    () =>
+      followOnly
+        ? organisations.filter((org) => org.my_following)
+        : organisations,
+    [organisations, followOnly],
+  );
+  const sections = useMemo(
+    () => buildSections(shownOrganisations),
+    [shownOrganisations],
+  );
 
   // Effective collapsed state: a node is collapsed if the user folded it AND
   // search hasn't temporarily reopened it.
@@ -528,7 +548,7 @@ export default function Organisations() {
 
   const collapseAll = useCallback(() => {
     const allWithChildren = new Set(
-      organisations.filter((org) => org.child_count > 0).map((org) => org.id)
+      shownOrganisations.filter((org) => org.child_count > 0).map((org) => org.id)
     );
     setUserCollapsedIds(allWithChildren);
     setSearchExpandedIds(new Set());
@@ -538,7 +558,7 @@ export default function Organisations() {
     if (sections.otherRoots.length > 0) groupKeys.add("section:other");
     setCollapsedGroupKeys(groupKeys);
     setSearchExpandedGroupKeys(new Set());
-  }, [organisations, sections]);
+  }, [shownOrganisations, sections]);
 
   const goToNextMatch = useCallback(() => {
     if (matches.length === 0) return;
@@ -694,7 +714,7 @@ export default function Organisations() {
   // filtering here never triggers an API call (issue #288 Plan 2).
   const listRows = useMemo(() => {
     const term = debouncedSearchTerm.toLowerCase().trim();
-    const rows = organisations.filter(
+    const rows = shownOrganisations.filter(
       (org) =>
         !term ||
         org.name.toLowerCase().includes(term) ||
@@ -711,7 +731,7 @@ export default function Organisations() {
       if (sort.key === "status") return direction * a.status.localeCompare(b.status);
       return direction * (a[sort.key] - b[sort.key]);
     });
-  }, [organisations, debouncedSearchTerm, sort]);
+  }, [shownOrganisations, debouncedSearchTerm, sort]);
 
   const toggleSort = (key: SortKey) =>
     setSort((current) =>
@@ -830,6 +850,19 @@ export default function Organisations() {
           </button>
         </div>
 
+        <div className="organisations-follow-filter" role="group" aria-label="Filter organisations by following">
+          {user && (
+            <label>
+              <input
+                type="checkbox"
+                checked={followOnly}
+                onChange={(event) => setFollowOnly(event.target.checked)}
+              />
+              Only organisations I follow
+            </label>
+          )}
+        </div>
+
         <div className="organisations-view-toggle" role="group" aria-label="Directory layout">
           <button
             type="button"
@@ -877,9 +910,10 @@ export default function Organisations() {
           <p>
             {searchTerm
               ? `${matchingOrganisationCount} matching organisation${matchingOrganisationCount === 1 ? "" : "s"}.`
-              : `${organisations.length} organisation${organisations.length === 1 ? "" : "s"} across the network.`}
+              : `${shownOrganisations.length} organisation${shownOrganisations.length === 1 ? "" : "s"} across the network.`}
           </p>
         </div>
+        {followOnly && <span className="organisations-filter-indicator">Followed only</span>}
         {showArchived && <span className="organisations-filter-indicator"><Archive size={13} /> Archived included</span>}
       </div>
 
@@ -925,6 +959,17 @@ export default function Organisations() {
           <p>No organisations match your search.</p>
           <button type="button" className="admin-btn" onClick={clearSearch}>
             Clear search
+          </button>
+        </div>
+      )}
+
+      {/* Same for the followed-only view: the directory is fine, the bookmark
+          list is simply still empty. */}
+      {followOnly && !searchTerm && organisations.length > 0 && shownOrganisations.length === 0 && (
+        <div className="organisations-no-results" role="status">
+          <p>You do not follow any organisations yet.</p>
+          <button type="button" className="admin-btn" onClick={() => setFollowOnly(false)}>
+            Show all organisations
           </button>
         </div>
       )}

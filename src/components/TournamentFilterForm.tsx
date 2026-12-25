@@ -6,6 +6,7 @@ import type {
   TournamentOptions,
   TournamentRelationship,
 } from "../api";
+import { useAuth } from "../auth/AuthContext";
 import OrganisationMultiSelect from "./OrganisationMultiSelect";
 
 const TEMPORAL_STATUSES: TemporalStatus[] = [
@@ -39,6 +40,9 @@ export default function TournamentFilterForm({
   options,
   organisations,
 }: TournamentFilterFormProps) {
+  // The organiser filter is per-account, so it only exists for a signed-in
+  // user; a guest ticking it would only earn a 401 from the server.
+  const { user } = useAuth();
   const handleChange = (
     field: keyof TournamentFilters,
     value: TournamentFilters[keyof TournamentFilters],
@@ -166,6 +170,30 @@ export default function TournamentFilterForm({
           ))}
         </div>
       </div>
+      {user && (
+        <div className="form-group tournament-filter-following-organisations">
+          <legend>Organisers</legend>
+          {/* Deliberately separate from "Your tournaments": this narrows by the
+              organisation *running* the event, not by any tie to the event
+              itself. A user can follow a tournament too, and the two filters
+              compose server-side rather than competing. */}
+          <div className="checkbox-group">
+            <label>
+              <input
+                type="checkbox"
+                checked={filters.following_organisations ?? false}
+                onChange={(e) =>
+                  handleChange(
+                    "following_organisations",
+                    e.target.checked || undefined,
+                  )
+                }
+              />
+              From organisations I follow
+            </label>
+          </div>
+        </div>
+      )}
       <div className="form-group">
         <label htmlFor="publication_state">Publication State</label>
         <select
@@ -220,6 +248,7 @@ export default function TournamentFilterForm({
               temporal_status: undefined,
               mine: undefined,
               relationship: undefined,
+              following_organisations: undefined,
               publication_state: undefined,
               starts_at: undefined,
               ends_at: undefined,

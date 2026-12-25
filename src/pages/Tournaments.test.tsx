@@ -30,14 +30,19 @@ function LocationProbe() {
   return <output data-testid="location">{location.search}</output>;
 }
 
-function renderPage(entry = "/tournaments?month=2026-03") {
-  return render(<AuthContext.Provider value={auth()}>
+function renderPage(
+  entry = "/tournaments?month=2026-03",
+  user: AuthContextValue["user"] = null,
+) {
+  return render(<AuthContext.Provider value={auth(user)}>
     <MemoryRouter initialEntries={[entry]}><Routes>
       <Route path="/tournaments" element={<><Tournaments /><LocationProbe /></>} />
       <Route path="/tournaments/:id" element={<div>Tournament detail</div>} />
     </Routes></MemoryRouter>
   </AuthContext.Provider>);
 }
+
+const signedInUser = { id: 7, email: "alex@example.com", roles: ["player"], account_id: 9 } as unknown as AuthContextValue["user"];
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -211,5 +216,41 @@ describe("Tournaments directory", () => {
     expect(screen.getByText("Week from Mar 16 to Mar 22")).toBeInTheDocument();
     expect(screen.getByText("Week one tournament")).toBeInTheDocument();
     expect(screen.getByText("Week two tournament")).toBeInTheDocument();
+  });
+
+  it("lets a signed-in user show only tournaments from organisations they follow", async () => {
+    const user = userEvent.setup();
+    renderPage("/tournaments?month=2026-03", signedInUser);
+    await screen.findByText("Sand Series");
+
+    const checkbox = screen.getByRole("checkbox", { name: "From organisations I follow" });
+    expect(checkbox).not.toBeChecked();
+
+    await user.click(checkbox);
+
+    expect(screen.getByTestId("location")).toHaveTextContent("following_organisations=1");
+    await waitFor(() =>
+      expect(mockedApi.tournaments).toHaveBeenLastCalledWith(
+        expect.objectContaining({ following_organisations: true }),
+        expect.anything(),
+      ),
+    );
+
+    await user.click(checkbox);
+
+    await waitFor(() =>
+      expect(screen.getByTestId("location")).not.toHaveTextContent("following_organisations"),
+    );
+    await waitFor(() => {
+      const lastFilters = mockedApi.tournaments.mock.calls.at(-1)?.[0];
+      expect(lastFilters?.following_organisations).toBeUndefined();
+    });
+  });
+
+  it("hides the followed-organisations checkbox from guests", async () => {
+    renderPage();
+
+    expect(await screen.findByText("Sand Series")).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: "From organisations I follow" })).not.toBeInTheDocument();
   });
 });

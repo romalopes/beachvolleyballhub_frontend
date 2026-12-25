@@ -57,6 +57,9 @@ export function filtersFromSearchParams(params: URLSearchParams): TournamentFilt
     filters.relationship = relationship;
     delete filters.mine;
   }
+  // A boolean organiser filter, bookmarked the same way `mine` is — outside
+  // FILTER_KEYS, which only carries string values.
+  if (params.get("following_organisations") === "1") filters.following_organisations = true;
   return filters;
 }
 
@@ -82,6 +85,7 @@ export function tournamentSearchParams(
     // as relationship=participating, so emitting both would be redundant.
     params.set("mine", "1");
   }
+  if (filters.following_organisations) params.set("following_organisations", "1");
   if (view === "list") params.set("view", view);
   if (range === "week") {
     params.set("range", range);

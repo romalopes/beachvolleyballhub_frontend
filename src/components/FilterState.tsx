@@ -43,6 +43,9 @@ export default function FilterState({ filters, onReset, organisations }: FilterS
   if (filters.relationship?.length) {
     activeFilters.push({ label: 'Your Tournaments', value: filters.relationship.join(', ') });
   }
+  if (filters.following_organisations) {
+    activeFilters.push({ label: 'Organisers', value: 'Organisations I follow' });
+  }
   if (filters.publication_state) {
     activeFilters.push({ label: 'Publication State', value: filters.publication_state });
   }

@@ -74,6 +74,7 @@ const organisation = (overrides: Partial<Organisation> = {}): Organisation => ({
   can_approve_members: false,
   requires_approval: false,
   approval_required: false,
+  my_following: false,
   created_by_person: null,
   created_at: "2026-01-01T00:00:00Z",
   updated_at: "2026-01-01T00:00:00Z",

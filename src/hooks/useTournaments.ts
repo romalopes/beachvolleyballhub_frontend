@@ -104,6 +104,7 @@ export function useCalendarEvents(
           location: finalFilters.location,
           temporal_status: finalFilters.temporal_status,
           relationship: finalFilters.relationship,
+          following_organisations: finalFilters.following_organisations,
           publication_state: finalFilters.publication_state,
           starts_at: finalFilters.starts_at,
           ends_at: finalFilters.ends_at,

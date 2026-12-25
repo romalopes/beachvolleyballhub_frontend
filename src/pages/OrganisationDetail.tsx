@@ -83,6 +83,7 @@ export default function OrganisationDetail() {
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
+  const [followBusy, setFollowBusy] = useState(false);
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [tournamentsError, setTournamentsError] = useState<string | null>(null);
   const [cursor, setCursor] = useState<Date>(new Date());
@@ -305,6 +306,33 @@ export default function OrganisationDetail() {
     }
   };
 
+  // The personal watchlist bookmark, mirroring the tournament detail page.
+  // Following needs no membership — any signed-in account may follow. Following
+  // returns the refreshed payload; unfollowing returns no body, so the local
+  // flag flips instead.
+  const toggleFollow = useCallback(async () => {
+    if (!organisation) return;
+    setFollowBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      if (organisation.my_following) {
+        await api.unfollowOrganisation(organisation.id);
+        setOrganisation({ ...organisation, my_following: false });
+      } else {
+        setOrganisation(await api.followOrganisation(organisation.id));
+      }
+    } catch (reason) {
+      setError(
+        reason instanceof Error
+          ? reason.message
+          : "Failed to update follow.",
+      );
+    } finally {
+      setFollowBusy(false);
+    }
+  }, [organisation]);
+
   if (error && !organisation) {
     return (
       <div className="page">
@@ -352,9 +380,21 @@ export default function OrganisationDetail() {
             )}
           </div>
         </div>
-        <Link className="admin-btn" to="/organisations">
-          Back to organisations
-        </Link>
+        <div className="organisations-detail-header-actions">
+          {user && (
+            <button
+              type="button"
+              className="admin-btn"
+              onClick={() => void toggleFollow()}
+              disabled={followBusy}
+            >
+              {organisation.my_following ? "Unfollow" : "Follow"}
+            </button>
+          )}
+          <Link className="admin-btn" to="/organisations">
+            Back to organisations
+          </Link>
+        </div>
       </header>
 
       {error && (

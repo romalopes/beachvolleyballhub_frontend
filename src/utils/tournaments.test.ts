@@ -68,6 +68,17 @@ describe("tournament directory helpers", () => {
     expect(filtersFromSearchParams(params)).toEqual({ relationship: ["created", "following"] });
   });
 
+  it("round-trips the followed-organisations filter through the URL", () => {
+    const params = tournamentSearchParams({ following_organisations: true }, "list", new Date(2026, 2, 1));
+    expect(params.get("following_organisations")).toBe("1");
+    expect(filtersFromSearchParams(params)).toEqual({ following_organisations: true });
+
+    // Absent means off, not "unknown": the checkbox stays clear on a plain URL.
+    expect(
+      filtersFromSearchParams(new URLSearchParams("view=list")).following_organisations,
+    ).toBeUndefined();
+  });
+
   it("maps the legacy mine=1 bookmark to participating and never emits both", () => {
     expect(filtersFromSearchParams(new URLSearchParams("mine=1"))).toEqual({ mine: true });
     // A relationship filter supersedes the legacy bookmark when both appear.

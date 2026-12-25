@@ -75,6 +75,7 @@ const organisation = (overrides: Partial<Organisation> = {}): Organisation => ({
   can_approve_members: false,
   requires_approval: false,
   approval_required: false,
+  my_following: false,
   created_by_person: null,
   created_at: "2026-01-01T00:00:00Z",
   updated_at: "2026-01-01T00:00:00Z",
@@ -536,6 +537,49 @@ describe("Organisations tree", () => {
       name: "Newport Club",
       default_location_id: 9,
     }));
+  });
+
+  it("lets a signed-in user show only the organisations they follow", async () => {
+    mockedApi.organisations.mockResolvedValue(
+      paginated([
+        organisation({ id: 1, name: "Followed Federation", my_following: true, child_count: 1 }),
+        organisation({ id: 2, name: "Unfollowed Club", parent_organisation_id: 1 }),
+      ]),
+    );
+    renderWithAuth(<Organisations />, authValue({ user: adminUser }));
+
+    expect(await screen.findByRole("link", { name: "Unfollowed Club" })).toBeInTheDocument();
+    expect(screen.getByText("2 organisations across the network.")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("checkbox", { name: "Only organisations I follow" }));
+
+    // A pure client-side slice of the tree the page already holds: the row
+    // disappears without a refetch, and its unfollowed parent re-roots alone.
+    expect(mockedApi.organisations).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("link", { name: "Unfollowed Club" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Followed Federation" })).toBeInTheDocument();
+    expect(screen.getByText("1 organisation across the network.")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("checkbox", { name: "Only organisations I follow" }));
+
+    expect(await screen.findByRole("link", { name: "Unfollowed Club" })).toBeInTheDocument();
+  });
+
+  it("tells the user when they follow nothing instead of implying an empty directory", async () => {
+    mockedApi.organisations.mockResolvedValue(paginated([organisation()]));
+    renderWithAuth(<Organisations />, authValue({ user: adminUser }));
+    await screen.findByRole("link", { name: "FIVB" });
+
+    await userEvent.click(screen.getByRole("checkbox", { name: "Only organisations I follow" }));
+
+    expect(screen.getByText("You do not follow any organisations yet.")).toBeInTheDocument();
+  });
+
+  it("hides the followed-only checkbox from guests", async () => {
+    renderWithAuth(<Organisations />);
+
+    expect(await screen.findByRole("link", { name: "FIVB" })).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: "Only organisations I follow" })).not.toBeInTheDocument();
   });
 });
 
