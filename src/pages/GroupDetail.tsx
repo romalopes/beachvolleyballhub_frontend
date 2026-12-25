@@ -495,6 +495,10 @@ export default function GroupDetail() {
     <div className="page">
       <header className="page-header">
         <h1>{group.name}</h1>
+        <p className="pa-schedule-meta">
+          <Link to={`/groups/${orgSlugGroupSlug}/availability`}>Playing availability</Link>
+          {" — the weekly timetable for when members can play."}
+        </p>
         <p>{group.description || "Group roster"}</p>
       </header>
       <section className="detail-section">

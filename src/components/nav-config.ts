@@ -140,7 +140,7 @@ export const navGroups: SidebarGroup[] = [
       { path: "/hire-analysis", label: "Hire Analysis", icon: Sparkles },
       {
         path: "/admin/analysis-requests",
-        label: "Manage Requests",
+        label: "Analysys Requests",
         icon: ClipboardList,
         platformStaffOnly: true,
       },
@@ -190,7 +190,11 @@ export const userGroup: SidebarGroup = {
   icon: UserCircle,
   items: [
     { path: "/identity", label: "Identity", icon: UsersRound },
-    { path: "/public-profile/edit", label: "Edit public profile", icon: Pencil },
+    {
+      path: "/public-profile/edit",
+      label: "Edit public profile",
+      icon: Pencil,
+    },
     { path: "/profiles/:slug", label: "View public profile", icon: Eye },
     { path: "/settings", label: "Settings", icon: Settings, adminOnly: true },
     {

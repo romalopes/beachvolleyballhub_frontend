@@ -190,7 +190,9 @@ export default function OrganisationDetail() {
         setTournamentsError(null);
       } catch (reason) {
         setTournamentsError(
-          reason instanceof Error ? reason.message : "Failed to load tournaments.",
+          reason instanceof Error
+            ? reason.message
+            : "Failed to load tournaments.",
         );
         setTournaments([]);
       }
@@ -324,9 +326,7 @@ export default function OrganisationDetail() {
       }
     } catch (reason) {
       setError(
-        reason instanceof Error
-          ? reason.message
-          : "Failed to update follow.",
+        reason instanceof Error ? reason.message : "Failed to update follow.",
       );
     } finally {
       setFollowBusy(false);
@@ -364,6 +364,12 @@ export default function OrganisationDetail() {
           )}
           <div>
             <h1>{organisation.name}</h1>
+            <p>
+              <Link to={`/organisations/${organisation.id}/availability`}>
+                Playing availability
+              </Link>
+              {" — the weekly timetable for when members can play."}
+            </p>
             <p>
               {organisation.description ||
                 organisation.organisation_type.replaceAll("_", " ")}
@@ -504,10 +510,7 @@ export default function OrganisationDetail() {
                   {organisation.represented_country ? (
                     <>
                       {organisation.represented_country.flag_emoji && (
-                        <span
-                          aria-hidden="true"
-                          className="country-flag"
-                        >
+                        <span aria-hidden="true" className="country-flag">
                           {organisation.represented_country.flag_emoji}
                         </span>
                       )}
@@ -1008,9 +1011,9 @@ function OrganisationEditForm({
   const [parentId, setParentId] = useState<number | null>(
     organisation.parent_organisation_id,
   );
-  const [representedCountryId, setRepresentedCountryId] = useState<number | null>(
-    organisation.represented_country?.id ?? null,
-  );
+  const [representedCountryId, setRepresentedCountryId] = useState<
+    number | null
+  >(organisation.represented_country?.id ?? null);
   const [requiresApproval, setRequiresApproval] = useState(
     organisation.requires_approval,
   );

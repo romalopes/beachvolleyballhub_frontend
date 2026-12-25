@@ -6809,3 +6809,139 @@ export interface AnnouncementListResponse {
   data: AnnouncementPayload[];
   meta: PaginatedMeta;
 }
+
+// ---------- Playing Availability Timetable (IDENTITY-293) ----------
+
+export type PlayingScheduleStatus = "open" | "closed";
+
+export interface PlayingScheduleOwner {
+  id: number;
+  name: string;
+  slug: string | null;
+}
+
+export interface PlayingScheduleSummary {
+  id: number;
+  title: string;
+  description: string | null;
+  status: PlayingScheduleStatus;
+  status_label: string;
+  owner_type: "group" | "organisation";
+  owner: PlayingScheduleOwner | null;
+  starts_on: string;
+  open_until_date: string | null;
+  timezone: string;
+  slot_minutes: number;
+  window: { starts: string; ends: string };
+  max_participants: number | null;
+  participants_count: number;
+  is_full: boolean;
+  can_edit: boolean;
+  is_participant: boolean;
+  created_by: { account_id: number; name: string };
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PlayingScheduleSlot {
+  slot_date: string;
+  starts_at: string;
+  ends_at: string;
+  /** Local wall-clock start label ("18:00"), computed server-side. */
+  time_label: string;
+  end_label: string;
+  count: number;
+  mine: boolean;
+  available: { account_id: number; name: string }[];
+}
+
+export interface PlayingScheduleWeekPayload extends PlayingScheduleSummary {
+  week: { start: string; end: string };
+  slots: PlayingScheduleSlot[];
+}
+
+export interface PlayingScheduleInput {
+  title: string;
+  description?: string | null;
+  starts_on: string;
+  slot_minutes?: number;
+  window_starts_at?: string;
+  window_ends_at?: string;
+  timezone?: string;
+  open_until_date?: string | null;
+  max_participants?: number | null;
+}
+
+export const playingAvailabilityApi = {
+  listForGroup: (groupIdOrSlug: number | string) =>
+    fetchAPI<{ playing_schedules: PlayingScheduleSummary[] }>(
+      `/groups/${groupIdOrSlug}/playing_schedules`,
+    ).then((response) => response.playing_schedules),
+
+  listForOrganisation: (organisationIdOrSlug: number | string) =>
+    fetchAPI<{ playing_schedules: PlayingScheduleSummary[] }>(
+      `/organisations/${organisationIdOrSlug}/playing_schedules`,
+    ).then((response) => response.playing_schedules),
+
+  createForGroup: (groupIdOrSlug: number | string, input: PlayingScheduleInput) =>
+    postJSON<{ playing_schedule: PlayingScheduleSummary }>(
+      `/groups/${groupIdOrSlug}/playing_schedules`,
+      { playing_schedule: input },
+    ).then((response) => response.playing_schedule),
+
+  createForOrganisation: (organisationIdOrSlug: number | string, input: PlayingScheduleInput) =>
+    postJSON<{ playing_schedule: PlayingScheduleSummary }>(
+      `/organisations/${organisationIdOrSlug}/playing_schedules`,
+      { playing_schedule: input },
+    ).then((response) => response.playing_schedule),
+
+  week: (scheduleId: number, week?: string) => {
+    const query = week ? `?week=${encodeURIComponent(week)}` : "";
+    return fetchAPI<{ playing_schedule: PlayingScheduleWeekPayload }>(
+      `/playing_schedules/${scheduleId}${query}`,
+    ).then((response) => response.playing_schedule);
+  },
+
+  update: (scheduleId: number, input: Partial<PlayingScheduleInput>) =>
+    postJSON<{ playing_schedule: PlayingScheduleSummary }>(
+      `/playing_schedules/${scheduleId}`,
+      { playing_schedule: input },
+      "PATCH",
+    ).then((response) => response.playing_schedule),
+
+  close: (scheduleId: number) =>
+    postJSON<{ playing_schedule: PlayingScheduleSummary }>(
+      `/playing_schedules/${scheduleId}/close`,
+      {},
+    ).then((response) => response.playing_schedule),
+
+  reopen: (scheduleId: number) =>
+    postJSON<{ playing_schedule: PlayingScheduleSummary }>(
+      `/playing_schedules/${scheduleId}/reopen`,
+      {},
+    ).then((response) => response.playing_schedule),
+
+  /**
+   * Replaces the caller's availability for one week. Repeated calls are
+   * idempotent. A full schedule rejects a NEW participant with the
+   * `schedule_full` error code; an existing participant can always edit.
+   */
+  setAvailability: (
+    scheduleId: number,
+    week: string,
+    slots: { slot_date: string; starts_at: string }[],
+  ) =>
+    postJSON<{ playing_schedule: PlayingScheduleWeekPayload }>(
+      `/playing_schedules/${scheduleId}/availability`,
+      { week, slots },
+      "PUT",
+    ).then((response) => response.playing_schedule),
+
+  /** Withdraws the caller's availability for one week; frees a place immediately. */
+  withdrawAvailability: (scheduleId: number, week: string) =>
+    postJSON<{ playing_schedule: PlayingScheduleWeekPayload }>(
+      `/playing_schedules/${scheduleId}/availability?week=${encodeURIComponent(week)}`,
+      {},
+      "DELETE",
+    ).then((response) => response.playing_schedule),
+};

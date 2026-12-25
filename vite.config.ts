@@ -73,6 +73,12 @@ export default defineConfig(({ mode }) => {
           navigateFallback: "/index.html",
           globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
           cleanupOutdatedCaches: true,
+          // The single-file app bundle has grown past workbox's 2 MiB default
+          // precache ceiling (it sat just under it before the Playing
+          // Availability feature, IDENTITY-293). Precaching the bundle is the
+          // point of the offline shell, so raise the ceiling rather than
+          // silently dropping the main chunk from the manifest.
+          maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
           runtimeCaching: [
             {
               // API responses can contain live weather and account-specific data.

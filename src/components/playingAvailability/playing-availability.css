@@ -1,0 +1,194 @@
+/* Weekly Playing Availability Timetable (IDENTITY-293). Uses the app's
+   existing design tokens so day and night themes are honoured without new
+   palette logic. Colour never carries the counts or the mine/full state
+   alone — every state has a text or glyph counterpart. */
+
+.pa-grid-scroll {
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.pa-grid {
+  display: grid;
+  grid-template-columns: 72px repeat(7, minmax(72px, 1fr));
+  gap: 4px;
+  min-width: 620px;
+}
+
+.pa-grid-row {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+}
+
+.pa-grid-head {
+  font-weight: 600;
+  font-size: 0.8rem;
+  text-align: center;
+  color: var(--slate-600, #475569);
+}
+
+.pa-grid-time {
+  font-size: 0.75rem;
+  color: var(--slate-500, #64748b);
+  align-self: center;
+}
+
+.pa-cell {
+  min-height: 44px;
+  border: 1px solid var(--sand-300, #ddd3c4);
+  border-radius: 8px;
+  background: var(--sand-50, #fdfbf7);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8rem;
+  color: var(--slate-700, #334155);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 2px;
+}
+
+.pa-cell--empty {
+  background: transparent;
+  border-style: dashed;
+  cursor: default;
+}
+
+.pa-cell--low {
+  background: var(--ocean-100, #d3e4f6);
+}
+
+.pa-cell--medium {
+  background: var(--ocean-200, #a9c8ec);
+}
+
+.pa-cell--high {
+  background: var(--ocean-300, #7fa9df);
+  color: var(--slate-900, #0f172a);
+}
+
+.pa-cell--mine {
+  border: 2px solid var(--ocean-600, #325a99);
+  font-weight: 700;
+}
+
+.pa-cell:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.pa-cell:focus-visible {
+  outline: 2px solid var(--ocean-600, #325a99);
+  outline-offset: 1px;
+}
+
+.pa-cell-mine-mark {
+  font-size: 0.7rem;
+  color: var(--ocean-700, #284a7d);
+}
+
+.pa-banner {
+  border: 1px solid var(--amber-300, #fcd34d);
+  background: var(--amber-50, #fffbeb);
+  color: var(--slate-800, #1e293b);
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  font-size: 0.9rem;
+}
+
+.pa-banner--info {
+  border-color: var(--ocean-200, #a9c8ec);
+  background: var(--ocean-50, #eaf2fb);
+}
+
+.pa-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.pa-toolbar .pa-week-label {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.pa-participants {
+  font-size: 0.85rem;
+  color: var(--slate-600, #475569);
+}
+
+.pa-schedule-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.pa-schedule-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--sand-200, #ede6db);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.pa-schedule-row .pa-schedule-title {
+  font-weight: 600;
+}
+
+.pa-schedule-row .pa-schedule-meta {
+  font-size: 0.8rem;
+  color: var(--slate-500, #64748b);
+}
+
+.pa-form {
+  display: grid;
+  gap: 10px;
+  border: 1px solid var(--sand-200, #ede6db);
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 16px;
+}
+
+.pa-form-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.pa-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.85rem;
+  color: var(--slate-700, #334155);
+}
+
+.pa-form input,
+.pa-form select,
+.pa-form textarea {
+  min-width: 140px;
+  padding: 6px 8px;
+  border: 1px solid var(--sand-300, #ddd3c4);
+  border-radius: 8px;
+  font: inherit;
+  background: var(--sand-50, #fdfbf7);
+  color: var(--slate-800, #1e293b);
+}
+
+.pa-error {
+  color: var(--red-600, #dc2626);
+  font-size: 0.85rem;
+}
+
+.pa-success {
+  color: var(--ocean-600, #325a99);
+  font-size: 0.85rem;
+}

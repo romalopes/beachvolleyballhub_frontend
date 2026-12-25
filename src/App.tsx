@@ -26,6 +26,7 @@ import WeatherShareReportPage from "./pages/WeatherShareReportPage";
 import AssessmentSessionSharePage from "./pages/AssessmentSessionSharePage";
 import { PublicProfileRoute } from "./pages/PublicProfile";
 import OfflinePage from "./pages/OfflinePage";
+import PlayingAvailabilityPage from "./pages/PlayingAvailabilityPage";
 import Home from "./pages/Home";
 import Skills from "./pages/Skills";
 import SkillDetail from "./pages/SkillDetail";
@@ -552,6 +553,24 @@ export default function App() {
                   element={
                     <AuthenticatedRoute>
                       <GroupDetail />
+                    </AuthenticatedRoute>
+                  }
+                />
+                {/* Playing availability (IDENTITY-293): the weekly timetable
+                    for a group or an organisation. */}
+                <Route
+                  path="/groups/:orgSlugGroupSlug/availability"
+                  element={
+                    <AuthenticatedRoute>
+                      <PlayingAvailabilityPage />
+                    </AuthenticatedRoute>
+                  }
+                />
+                <Route
+                  path="/organisations/:id/availability"
+                  element={
+                    <AuthenticatedRoute>
+                      <PlayingAvailabilityPage />
                     </AuthenticatedRoute>
                   }
                 />
