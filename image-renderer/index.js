@@ -36,7 +36,7 @@ async function renderShareCard(snapshotData, outputPath) {
   const page = await context.newPage();
 
   try {
-    const html = generateHTML(snapshotData);
+    const html = generateHTML(snapshotData, snapshotData.theme);
 
     await page.setContent(html, { waitUntil: "networkidle" });
 
@@ -61,7 +61,7 @@ async function renderShareCard(snapshotData, outputPath) {
   }
 }
 
-export function generateHTML(snapshot) {
+export function generateHTML(snapshot, theme = "day") {
   const {
     location_name,
     forecast_target_time,
@@ -134,21 +134,54 @@ export function generateHTML(snapshot) {
   const formattedTime = formatTime(forecast_target_time, timezone);
 
   return `<!DOCTYPE html>
-<html>
+<html class="${theme === "night" ? "theme-night" : ""}">
 <head>
   <meta charset="utf-8">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body { width: 1344px; height: 1260px; overflow: hidden; }
+
+    /* Theme palettes — day (default) and night. The palette is chosen by the
+       "theme" field on the render payload ("day" or "night"), so the exported
+       PNG matches the appearance the creator was using when they shared it. */
+    :root {
+      --sc-bg-from: #f8fafc;
+      --sc-bg-to: #e2e8f0;
+      --sc-surface: #ffffff;
+      --sc-surface-muted: #f1f5f9;
+      --sc-text-primary: #1e293b;
+      --sc-text-secondary: #475569;
+      --sc-text-muted: #64748b;
+      --sc-text-faint: #94a3b8;
+      --sc-border: #e2e8f0;
+      --sc-brand: #0066cc;
+      --sc-shadow-strong: rgba(0, 0, 0, 0.08);
+      --sc-shadow-soft: rgba(0, 0, 0, 0.05);
+    }
+    html.theme-night {
+      --sc-bg-from: #0f172a;
+      --sc-bg-to: #1e293b;
+      --sc-surface: #1e293b;
+      --sc-surface-muted: #0f172a;
+      --sc-text-primary: #f1f5f9;
+      --sc-text-secondary: #cbd5e1;
+      --sc-text-muted: #94a3b8;
+      --sc-text-faint: #64748b;
+      --sc-border: #334155;
+      --sc-brand: #60a5fa;
+      --sc-shadow-strong: rgba(0, 0, 0, 0.4);
+      --sc-shadow-soft: rgba(0, 0, 0, 0.25);
+    }
+
     .weather-share-card {
       width: 1344px;
       height: 1260px;
-      background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+      background: linear-gradient(135deg, var(--sc-bg-from) 0%, var(--sc-bg-to) 100%);
       border-radius: 32px;
       padding: 48px;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      color: #1e293b;
-      box-shadow: 0 8px 48px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(0, 0, 0, 0.05);
+      color: var(--sc-text-primary);
+      box-shadow: 0 8px 48px var(--sc-shadow-strong), 0 2px 6px var(--sc-shadow-soft);
       display: flex;
       flex-direction: column;
       box-sizing: border-box;
@@ -157,10 +190,10 @@ export function generateHTML(snapshot) {
     .weather-share-card__header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; }
     .weather-share-card__brand { display: flex; align-items: center; gap: 20px; }
     .weather-share-card__logo { flex-shrink: 0; }
-    .weather-share-card__title { font-size: 44px; font-weight: 700; color: #0066cc; letter-spacing: -0.02em; }
+    .weather-share-card__title { font-size: 44px; font-weight: 700; color: var(--sc-brand); letter-spacing: -0.02em; }
     .weather-share-card__time { text-align: right; }
-    .weather-share-card__label { display: block; font-size: 22px; font-weight: 500; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
-    .weather-share-card__value { font-size: 32px; font-weight: 600; color: #1e293b; display: inline-flex; align-items: center; gap: 10px; }
+    .weather-share-card__label { display: block; font-size: 22px; font-weight: 500; color: var(--sc-text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
+    .weather-share-card__value { font-size: 32px; font-weight: 600; color: var(--sc-text-primary); display: inline-flex; align-items: center; gap: 10px; }
     .weather-share-card__value::before {
       content: "";
       width: 15px;
@@ -174,23 +207,23 @@ export function generateHTML(snapshot) {
     .weather-share-card__value--poor::before { background: #f97316; box-shadow: 0 0 12px #f97316; }
     .weather-share-card__value--unsuitable::before { background: #ef4444; box-shadow: 0 0 12px #ef4444; }
     .weather-share-card__value--challenging::before { background: #eab308; box-shadow: 0 0 12px #eab308; }
-    .weather-share-card__location { display: flex; align-items: center; gap: 14px; margin-bottom: 28px; padding-bottom: 24px; border-bottom: 2px solid #e2e8f0; }
+    .weather-share-card__location { display: flex; align-items: center; gap: 14px; margin-bottom: 28px; padding-bottom: 24px; border-bottom: 2px solid var(--sc-border); }
     .weather-share-card__location-icon { font-size: 36px; }
-    .weather-share-card__location-name { font-size: 36px; font-weight: 600; color: #1e293b; }
+    .weather-share-card__location-name { font-size: 36px; font-weight: 600; color: var(--sc-text-primary); }
     .weather-share-card__main { display: flex; gap: 32px; flex: 1; margin-bottom: 8px; }
     .weather-share-card__condition { flex: 0 0 360px; display: flex; flex-direction: column; align-items: center; text-align: center; }
     .weather-share-card__icon { width: 240px; height: 240px; margin-bottom: 12px; }
     .weather-share-card__temp-row { display: flex; flex-direction: column; gap: 4px; }
-    .weather-share-card__temperature { font-size: 50px; font-weight: 600; color: #1e293b; line-height: 1; }
-    .weather-share-card__condition-text { font-size: 24px; color: #475569; font-weight: 500; }
+    .weather-share-card__temperature { font-size: 50px; font-weight: 600; color: var(--sc-text-primary); line-height: 1; }
+    .weather-share-card__condition-text { font-size: 24px; color: var(--sc-text-secondary); font-weight: 500; }
     .weather-share-card__metrics { flex: 1; display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-    .weather-share-card__metric { background: white; border-radius: 9px; padding: 14px; display: flex; flex-direction: column; gap: 5px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05); }
+    .weather-share-card__metric { background: var(--sc-surface); border-radius: 9px; padding: 14px; display: flex; flex-direction: column; gap: 5px; box-shadow: 0 2px 6px var(--sc-shadow-soft); }
     .weather-share-card__metric-top { display: flex; align-items: center; gap: 7px; }
     .weather-share-card__metric-icon { font-size: 28px; }
-    .weather-share-card__metric-label { font-size: 18px; font-weight: 500; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; }
-    .weather-share-card__metric-value { font-size: 25px; font-weight: 600; color: #1e293b; }
+    .weather-share-card__metric-label { font-size: 18px; font-weight: 500; color: var(--sc-text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .weather-share-card__metric-value { font-size: 25px; font-weight: 600; color: var(--sc-text-primary); }
     .weather-share-card__gust { font-size: 16px; color: #ef4444; font-weight: 500; margin-top: 3px; }
-    .weather-share-card__advisor { border-radius: 20px; padding: 40px; margin-bottom: 16px; background: white; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05); flex-shrink: 0; }
+    .weather-share-card__advisor { border-radius: 20px; padding: 40px; margin-bottom: 16px; background: var(--sc-surface); box-shadow: 0 2px 6px var(--sc-shadow-soft); flex-shrink: 0; }
     .weather-share-card__advisor--excellent { border-left: 6px solid #22c55e; }
     .weather-share-card__advisor--good { border-left: 6px solid #84cc16; }
     .weather-share-card__advisor--fair { border-left: 6px solid #eab308; }
@@ -219,20 +252,20 @@ export function generateHTML(snapshot) {
     .weather-share-card__advisor-label--unsuitable::before { background: #ef4444; box-shadow: 0 0 12px #ef4444; }
     .weather-share-card__advisor-label--challenging { color: #eab308; }
     .weather-share-card__advisor-label--challenging::before { background: #eab308; box-shadow: 0 0 12px #eab308; }
-    .weather-share-card__advisor-value { font-size: 36px; color: #475569; }
-    .weather-share-card__advisor-note { font-size: 18px; color: #94a3b8; margin: 0 0 20px 0; }
+    .weather-share-card__advisor-value { font-size: 36px; color: var(--sc-text-secondary); }
+    .weather-share-card__advisor-note { font-size: 18px; color: var(--sc-text-faint); margin: 0 0 20px 0; }
     .weather-share-card__warnings { margin: 0 0 20px 0; }
     .weather-share-card__warning { font-size: 28px; color: #ef4444; margin: 0 0 12px 0; line-height: 1.4; }
-    .weather-share-card__advice { margin: 0; padding-left: 36px; font-size: 28px; color: #475569; line-height: 1.6; }
+    .weather-share-card__advice { margin: 0; padding-left: 36px; font-size: 28px; color: var(--sc-text-secondary); line-height: 1.6; }
     .weather-share-card__advice li { margin-bottom: 8px; }
     .weather-share-card__comfort-range { margin-top: 16px; }
     .weather-share-card__comfort-range-title { font-size: 18px; font-weight: 700; color: #d97706; text-transform: uppercase; letter-spacing: 0.05em; margin: 0 0 8px 0; }
-    .weather-share-card__comfort-range-list { margin: 0; padding-left: 24px; font-size: 24px; color: #475569; line-height: 1.6; }
+    .weather-share-card__comfort-range-list { margin: 0; padding-left: 24px; font-size: 24px; color: var(--sc-text-secondary); line-height: 1.6; }
     .weather-share-card__comfort-range-list li { margin-bottom: 6px; }
-    .weather-share-card__footer { display: flex; justify-content: space-between; align-items: center; padding-top: 24px; border-top: 2px solid #e2e8f0; font-size: 20px; color: #94a3b8; flex-shrink: 0; }
-    .weather-share-card__url { font-family: 'SF Mono', Monaco, 'Cascadia Code', monospace; background: #f1f5f9; padding: 8px 16px; border-radius: 8px; word-break: break-all; max-width: 60%; }
+    .weather-share-card__footer { display: flex; justify-content: space-between; align-items: center; padding-top: 24px; border-top: 2px solid var(--sc-border); font-size: 20px; color: var(--sc-text-faint); flex-shrink: 0; }
+    .weather-share-card__url { font-family: 'SF Mono', Monaco, 'Cascadia Code', monospace; background: var(--sc-surface-muted); padding: 8px 16px; border-radius: 8px; word-break: break-all; max-width: 60%; }
     .weather-share-card__attribution { display: flex; gap: 16px; align-items: center; }
-    .weather-share-card__attribution a { color: #0066cc; text-decoration: none; }
+    .weather-share-card__attribution a { color: var(--sc-brand); text-decoration: none; }
     .weather-share-card__attribution a:hover { text-decoration: underline; }
   </style>
 </head>

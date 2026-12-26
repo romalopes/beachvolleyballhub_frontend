@@ -137,3 +137,21 @@ test("escapeHtml escapes dangerous markup", () => {
   assert.strictEqual(escapeHtml(null), "");
   assert.strictEqual(escapeHtml(undefined), "");
 });
+
+test("day theme renders without the night class", () => {
+  const html = generateHTML(baseSnapshot());
+  assert.ok(!html.includes('class="theme-night"'));
+  assert.ok(html.includes("--sc-text-primary: #1e293b"));
+});
+
+test("night theme renders with the night class and dark palette", () => {
+  const html = generateHTML(baseSnapshot(), "night");
+  assert.ok(html.includes('class="theme-night"'));
+  assert.ok(html.includes("--sc-text-primary: #f1f5f9"));
+});
+
+test("unknown theme falls back to day", () => {
+  const html = generateHTML(baseSnapshot(), "banana");
+  assert.ok(!html.includes('class="theme-night"'));
+  assert.ok(html.includes("--sc-text-primary: #1e293b"));
+});

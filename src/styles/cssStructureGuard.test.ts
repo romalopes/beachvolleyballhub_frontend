@@ -230,8 +230,6 @@ describe("CSS structural integrity", () => {
       for (const { sel, body } of all) {
         if (!darkPrimitive.test(body)) continue;
         if (ownLightFill.test(body)) continue;
-        // Documented exceptions: fixed-dark panels re-pin their own surface.
-        if (/weather-share-card|weather-share-dialog__card/.test(sel)) continue;
 
         const classes = [...sel.matchAll(/\.([a-z][a-z0-9_-]*)/g)].map((m) => m[1]);
         // Covered if this class, or any class it nests under, has a light fill.

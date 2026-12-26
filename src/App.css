@@ -17286,7 +17286,7 @@
 
 .weather-share-dialog__spinner {
   animation: spin 1s linear infinite;
-  color: var(--blue-600);
+  color: var(--accent);
 }
 
 @keyframes spin {
@@ -17336,11 +17336,10 @@
   max-height: calc(90vh - 120px);
 }
 
-/* The card preview renders the shareable graphic, which is deliberately a
-   fixed light/white image independent of the app theme (it is what gets
-   exported for WhatsApp etc.), so its surface stays white. */
+/* The card preview follows the active theme (Day = white card, Night =
+   raised navy surface) so it reads correctly inside the app in both modes. */
 .weather-share-dialog__card {
-  background: white;
+  background: var(--bg-secondary);
   border-radius: 12px;
   overflow: hidden;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
@@ -17488,8 +17487,8 @@
 }
 
 .weather-share-dialog__action-btn--primary:hover:not(:disabled) {
-  background: var(--blue-700);
-  border-color: var(--blue-700);
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
 }
 
 .weather-share-dialog__url {
@@ -17497,19 +17496,19 @@
   flex-direction: column;
   gap: 4px;
   padding-top: 12px;
-  border-top: 1px solid var(--slate-200);
+  border-top: 1px solid var(--border);
   font-size: 12px;
   color: var(--text-secondary);
 }
 
 .weather-share-dialog__url-link {
-  background: var(--slate-100);
+  background: var(--bg-tertiary);
   padding: 8px 12px;
   border-radius: 6px;
   font-family: "SF Mono", Monaco, "Cascadia Code", monospace;
   font-size: 11px;
   word-break: break-all;
-  color: var(--blue-600);
+  color: var(--accent);
   text-decoration: none;
   display: inline-block;
 }
@@ -17523,7 +17522,7 @@
 
 .weather-share-report {
   min-height: 100vh;
-  background: var(--slate-50);
+  background: var(--bg-tertiary);
   font-family:
     system-ui,
     -apple-system,
@@ -17553,7 +17552,7 @@
 
 .weather-share-report__loader {
   animation: spin 1s linear infinite;
-  color: var(--blue-600);
+  color: var(--accent);
 }
 
 .weather-share-report__error {
@@ -17587,8 +17586,8 @@
   gap: 8px;
   margin-top: 8px;
   padding: 12px 24px;
-  background: var(--blue-600);
-  color: white;
+  background: var(--accent);
+  color: var(--accent-contrast);
   border-radius: 8px;
   font-weight: 600;
   text-decoration: none;
@@ -17596,7 +17595,7 @@
 }
 
 .weather-share-report__home-link:hover {
-  background: var(--blue-700);
+  background: var(--accent-strong);
 }
 
 .weather-share-report__header {
@@ -17604,8 +17603,8 @@
   justify-content: space-between;
   align-items: center;
   padding: 20px 24px;
-  background: white;
-  border-bottom: 1px solid var(--slate-200);
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border);
   position: sticky;
   top: 0;
   z-index: 10;
@@ -17618,7 +17617,7 @@
   align-items: center;
   gap: 8px;
   padding: 10px 16px;
-  background: var(--slate-100);
+  background: var(--bg-tertiary);
   color: var(--text-primary);
   border-radius: 8px;
   font-weight: 500;
@@ -17628,8 +17627,8 @@
 }
 
 .weather-share-report__back:hover {
-  background: var(--slate-100);
-  color: var(--blue-600);
+  background: var(--bg-tertiary);
+  color: var(--accent);
 }
 
 .weather-share-report__actions {
@@ -17644,9 +17643,9 @@
   justify-content: center;
   gap: 8px;
   padding: 10px 16px;
-  border: 1px solid var(--slate-200);
+  border: 1px solid var(--border);
   border-radius: 8px;
-  background: white;
+  background: var(--bg-secondary);
   font-size: 14px;
   font-weight: 500;
   color: var(--text-primary);
@@ -17655,8 +17654,8 @@
 }
 
 .weather-share-report__action-btn:hover:not(:disabled) {
-  background: var(--slate-50);
-  border-color: var(--slate-300);
+  background: var(--bg-tertiary);
+  border-color: var(--border-dark);
 }
 
 .weather-share-report__action-btn:disabled {
@@ -17677,7 +17676,7 @@
 .weather-share-report__extra {
   margin-top: 24px;
   padding-top: 24px;
-  border-top: 1px solid var(--slate-200);
+  border-top: 1px solid var(--border);
 }
 
 .weather-share-report__location-link {
@@ -17689,8 +17688,8 @@
   align-items: center;
   gap: 8px;
   padding: 10px 16px;
-  background: var(--slate-100);
-  color: var(--blue-600);
+  background: var(--bg-tertiary);
+  color: var(--accent);
   border-radius: 8px;
   font-weight: 500;
   font-size: 14px;
@@ -17699,10 +17698,8 @@
 }
 
 .weather-share-report__maps-link:hover {
-  /* Was --slate-100 — identical to the resting fill, so the hover did
-     nothing. This card is a fixed-white export surface, so a deeper neutral
-     (not a theme token) is the correct affordance. */
-  background: var(--slate-200);
+  background: var(--bg-tertiary);
+  filter: brightness(0.96);
 }
 
 .weather-share-report__disclaimer {
@@ -17716,7 +17713,7 @@
    ========================================================================== */
 
 .weather-share-card {
-  background: white;
+  background: var(--bg-secondary);
   border-radius: 16px;
   box-shadow:
     0 4px 24px rgba(0, 0, 0, 0.08),
@@ -17729,7 +17726,7 @@
   justify-content: space-between;
   align-items: flex-start;
   padding: 20px 24px;
-  border-bottom: 1px solid var(--slate-200);
+  border-bottom: 1px solid var(--border);
   flex-wrap: wrap;
   gap: 12px;
 }
@@ -17747,13 +17744,13 @@
 .weather-share-card__brand > span {
   font-size: 20px;
   font-weight: 600;
-  color: var(--blue-600);
+  color: var(--accent);
 }
 
 .weather-share-card__time {
   font-size: 13px;
   color: var(--text-secondary);
-  background: var(--slate-100);
+  background: var(--bg-tertiary);
   padding: 4px 10px;
   border-radius: 20px;
   white-space: nowrap;
@@ -17764,7 +17761,7 @@
   align-items: center;
   gap: 8px;
   padding: 12px 24px;
-  border-bottom: 1px solid var(--slate-200);
+  border-bottom: 1px solid var(--border);
   font-weight: 500;
   color: var(--text-primary);
 }
@@ -17780,7 +17777,7 @@
 .weather-share-card__time-display {
   text-align: center;
   padding: 12px 24px;
-  border-bottom: 1px solid var(--slate-200);
+  border-bottom: 1px solid var(--border);
 }
 
 .weather-share-card__time-label {
@@ -17788,7 +17785,7 @@
   font-size: 13px;
   font-weight: 500;
   color: var(--text-secondary);
-  background: var(--slate-100);
+  background: var(--bg-tertiary);
   padding: 6px 12px;
   border-radius: 20px;
 }
@@ -17842,8 +17839,8 @@
 }
 
 .weather-share-card__metric {
-  background: var(--slate-50);
-  border: 1px solid var(--slate-200);
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
   border-radius: 12px;
   padding: 16px;
   display: flex;
@@ -17886,9 +17883,9 @@
   border-radius: 12px;
   padding: 20px 24px;
   margin: 0 24px 24px;
-  background: white;
-  border: 1px solid var(--slate-200);
-  border-left: 4px solid var(--slate-200);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--border);
 }
 
 .weather-share-card__advisor--excellent {
@@ -18022,8 +18019,8 @@
   flex-direction: column;
   gap: 8px;
   padding: 16px 24px;
-  border-top: 1px solid var(--slate-200);
-  background: var(--slate-50);
+  border-top: 1px solid var(--border);
+  background: var(--bg-tertiary);
   font-size: 12px;
   color: var(--text-secondary);
 }
@@ -18034,7 +18031,7 @@
 }
 
 .weather-share-card__attribution a {
-  color: var(--blue-600);
+  color: var(--accent);
   text-decoration: none;
 }
 
@@ -22626,34 +22623,7 @@ html[data-theme="night"] .organisation-group-approval {
    Night contrast fixes — surfaces and text that must move together.
    The raw-primitive sweep moved text to light-resolving tokens; these light
    pastel surfaces stayed light, so they become raised dark surfaces in Night.
-   Inside the fixed-white share cards the custom-property scope below re-pins
-   every token to its Day value, so `var(--bg-tertiary)` etc. still resolve to
-   the light Day colours there.
    ========================================================================== */
-
-/* Fixed-white share graphics: re-pin the Day token values inside their scope
-   so the exported WhatsApp card (and its dialog preview) keep dark text on
-   white regardless of the active theme. */
-html[data-theme="night"] .weather-share-card,
-html[data-theme="night"] .weather-share-dialog__card {
-  --text-primary: var(--charcoal);
-  --text-secondary: var(--slate-500);
-  --text-muted: var(--slate-400);
-  --accent: var(--amber-600);
-  --accent-strong: var(--amber-700);
-  --accent-soft: var(--amber-50);
-  --accent-border: var(--amber-200);
-  --accent-contrast: var(--white);
-  --focus-ring: var(--amber-500);
-  --surface-hover: var(--sand-100);
-  --bg-primary: var(--sand-50);
-  --bg-secondary: var(--white);
-  --bg-tertiary: var(--sand-100);
-  --bg-card: var(--sand-50);
-  --border: var(--sand-300);
-  --border-light: var(--sand-200);
-  --border-dark: var(--sand-400);
-}
 
 /* Light neutral panels become raised dark surfaces. */
 html[data-theme="night"] .drill-legend,

@@ -116,16 +116,24 @@ describe("App.css — shell & Home/weather token usage", () => {
     expect(heroSection).toMatch(/analysis-library-hero[\s\S]*?--amber-950/);
   });
 
-  it("re-pins Day tokens inside the fixed-white share cards", () => {
-    // The exported WhatsApp card keeps white background + dark text in both
-    // themes; its scope must override the Night token values.
-    const shareCardScope = css.slice(
-      css.indexOf('html[data-theme="night"] .weather-share-card'),
-      css.indexOf("/* Light neutral panels become raised dark surfaces. */"),
+  it("gives the share cards theme-aware surfaces (no fixed-white scope)", () => {
+    // The share cards follow the active theme now: their surfaces use
+    // --bg-secondary, so Night swaps white for raised navy automatically.
+    // Regression guard: no Night scope may re-pin Day values inside them
+    // (that used to force the cards white in Night).
+    expect(css).not.toMatch(
+      /html\[data-theme="night"\][^{]*\.weather-share-card\s*[^{]*\{[^}]*--bg-secondary/,
     );
-    expect(shareCardScope).toMatch(/--text-primary:\s*var\(--charcoal\)/);
-    expect(shareCardScope).toMatch(/--bg-secondary:\s*var\(--white\)/);
-    expect(shareCardScope).toMatch(/--accent:\s*var\(--amber-600\)/);
+    const cardRule = css.slice(
+      css.indexOf(".weather-share-card {"),
+      css.indexOf(".weather-share-card__header"),
+    );
+    expect(cardRule).toMatch(/background:\s*var\(--bg-secondary\)/);
+    const dialogCardRule = css.slice(
+      css.indexOf(".weather-share-dialog__card {"),
+      css.indexOf(".weather-share-dialog__card-header"),
+    );
+    expect(dialogCardRule).toMatch(/background:\s*var\(--bg-secondary\)/);
   });
 
   it("uses semantic surfaces (not light primitives) for the public profile header", () => {
