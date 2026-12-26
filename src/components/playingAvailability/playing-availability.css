@@ -13,6 +13,42 @@
   grid-template-columns: 72px repeat(7, minmax(72px, 1fr));
   gap: 4px;
   min-width: 620px;
+  /* Drag-painting must not select cell text or labels as a side effect. */
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Day view (narrow screens, Phase 8): one day column instead of seven. */
+.pa-grid--day {
+  grid-template-columns: 72px minmax(96px, 1fr);
+  min-width: 0;
+}
+
+.pa-day-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin-bottom: 8px;
+  padding-bottom: 2px;
+}
+
+.pa-day-tab {
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--sand-300, #ddd3c4);
+  background: var(--sand-50, #fdfbf7);
+  font: inherit;
+  font-size: 0.8rem;
+  color: var(--slate-700, #334155);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.pa-day-tab[aria-selected="true"] {
+  border-color: var(--ocean-600, #325a99);
+  background: var(--ocean-50, #eaf2fb);
+  font-weight: 700;
 }
 
 .pa-grid-row {

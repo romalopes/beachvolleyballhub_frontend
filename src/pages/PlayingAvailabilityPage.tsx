@@ -16,21 +16,33 @@ import EmptyState from "../components/EmptyState";
 import LoadingState from "../components/LoadingState";
 import WeeklyTimetableGrid from "../components/playingAvailability/WeeklyTimetableGrid";
 import { slotKey } from "../components/playingAvailability/slotKey";
+import { mapPreviousWeekToCurrent } from "../components/playingAvailability/copyPreviousWeek";
 import ScheduleFullBanner from "../components/playingAvailability/ScheduleFullBanner";
 import PlayingScheduleForm from "../components/playingAvailability/PlayingScheduleForm";
+import { useIsNarrowViewport } from "../hooks/useIsNarrowViewport";
 
 function mondayOf(date: Date): string {
   const day = date.getDay();
   const delta = day === 0 ? 6 : day - 1;
-  const monday = new Date(date);
-  monday.setDate(date.getDate() - delta);
-  return monday.toISOString().slice(0, 10);
+  // Local date arithmetic only: mixing local getDate() with UTC toISOString()
+  // shifted the returned Monday a day off for UTC+ timezones (found by the
+  // Phase 10 E2E run — the API normalised it, but the initial week could be
+  // the previous one).
+  const monday = new Date(date.getFullYear(), date.getMonth(), date.getDate() - delta);
+  return toLocalIsoDate(monday);
 }
 
 function shiftWeek(week: string, weeks: number): string {
-  const date = new Date(`${week}T00:00:00`);
-  date.setDate(date.getDate() + weeks * 7);
-  return date.toISOString().slice(0, 10);
+  const [year, month, day] = week.split("-").map(Number);
+  const date = new Date(year, month - 1, day + weeks * 7);
+  return toLocalIsoDate(date);
+}
+
+/** Local calendar date as YYYY-MM-DD (no UTC skew). */
+function toLocalIsoDate(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
 }
 
 function weekRangeLabel(week: string): string {
@@ -67,6 +79,9 @@ export default function PlayingAvailabilityPage() {
   const [showForm, setShowForm] = useState(false);
   const [formSubmitting, setFormSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  // Narrow screens get the one-day-at-a-time timetable instead of seven
+  // horizontally scrolled columns (Phase 8).
+  const narrowViewport = useIsNarrowViewport();
 
   const selected = schedules.find((schedule) => schedule.id === selectedId) ?? null;
 
@@ -116,6 +131,16 @@ export default function PlayingAvailabilityPage() {
   // Presentational only — the API enforces closed/full rules itself.
   const readOnly = !payload || payload.status === "closed" || (payload.is_full && !payload.is_participant);
 
+  // Pending selections must be visible immediately, not only after the save
+  // round-trip: the grid's pressed state is painted from the selection set,
+  // which starts as exactly the payload's `mine` flags and tracks every
+  // toggle. (Found by the Phase 10 E2E run — clicks updated state but the
+  // grid, fed raw payload slots, never showed them.)
+  const paintedSlots = useMemo(
+    () => payload?.slots.map((slot) => ({ ...slot, mine: selection.has(slotKey(slot)) })) ?? [],
+    [payload, selection],
+  );
+
   function toggleSlot(slot: PlayingScheduleSlot) {
     if (readOnly) return;
     setSelection((current) => {
@@ -161,6 +186,33 @@ export default function PlayingAvailabilityPage() {
       setNotice("Availability withdrawn for this week.");
     } catch (withdrawError) {
       setError(withdrawError instanceof Error ? withdrawError.message : "Could not withdraw availability.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  /**
+   * Recurring-availability v1 (Phase 9): pre-fill this week's selection with
+   * last week's pattern, matched per weekday + local time. The user still
+   * reviews and saves — nothing is written by the copy itself.
+   */
+  async function copyPreviousWeek() {
+    if (!payload || !selectedId || readOnly) return;
+    const previous = shiftWeek(payload.week.start, -1);
+    setSaving(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const previousPayload = await playingAvailabilityApi.week(selectedId, previous);
+      const mapped = mapPreviousWeekToCurrent(previousPayload.slots, payload.slots);
+      if (mapped.length === 0) {
+        setNotice("Last week had no availability to copy.");
+      } else {
+        setSelection(new Set(mapped.map(slotKey)));
+        setNotice("Copied last week's availability — review it and save.");
+      }
+    } catch (copyError) {
+      setError(copyError instanceof Error ? copyError.message : "Could not copy last week.");
     } finally {
       setSaving(false);
     }
@@ -330,13 +382,29 @@ export default function PlayingAvailabilityPage() {
             isParticipant={payload.is_participant}
           />
 
-          <WeeklyTimetableGrid slots={payload.slots} disabled={readOnly || saving} onToggle={toggleSlot} />
+          <WeeklyTimetableGrid
+            slots={paintedSlots}
+            disabled={readOnly || saving}
+            onToggle={toggleSlot}
+            variant={narrowViewport ? "day" : "week"}
+          />
 
           {!readOnly && (
             <div className="pa-toolbar">
               <button type="button" className="admin-btn" disabled={saving} onClick={() => void saveSelection()}>
                 {saving ? "Saving…" : "Save availability"}
               </button>
+              {/* Copying needs a previous week inside the schedule's horizon. */}
+              {payload.week.start > payload.starts_on && (
+                <button
+                  type="button"
+                  className="admin-btn"
+                  disabled={saving}
+                  onClick={() => void copyPreviousWeek()}
+                >
+                  Copy last week
+                </button>
+              )}
               <button type="button" className="admin-btn" disabled={saving} onClick={() => void withdraw()}>
                 Withdraw this week
               </button>
@@ -353,7 +421,8 @@ export default function PlayingAvailabilityPage() {
             </div>
           )}
           <p className="pa-schedule-meta">
-            Tip: hover a slot to see who is available; the number shows how many players are available then.
+            Tip: drag across cells to paint several slots at once; hover a slot to see who is
+            available. The number shows how many players are available then.
           </p>
         </section>
       )}

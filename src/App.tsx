@@ -7,7 +7,7 @@ import {
   useNavigate,
   Navigate,
 } from "react-router-dom";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { ChevronsLeft, ChevronsRight, X } from "lucide-react";
 import { AuthProvider } from "./auth/AuthProvider";
 import { useAuth } from "./auth/AuthContext";
@@ -21,111 +21,120 @@ import MobileBottomNav from "./components/MobileBottomNav";
 import { featureFlags } from "./config/featureFlags";
 import { ThemeProvider } from "./theme/ThemeProvider";
 import { useDrawerFocus } from "./hooks/useDrawerFocus";
-import NotificationsPage from "./pages/Notifications";
-import WeatherShareReportPage from "./pages/WeatherShareReportPage";
-import AssessmentSessionSharePage from "./pages/AssessmentSessionSharePage";
+import LoadingState from "./components/LoadingState";
 import { PublicProfileRoute } from "./pages/PublicProfile";
-import OfflinePage from "./pages/OfflinePage";
-import PlayingAvailabilityPage from "./pages/PlayingAvailabilityPage";
-import Home from "./pages/Home";
-import Skills from "./pages/Skills";
-import SkillDetail from "./pages/SkillDetail";
-import Drills from "./pages/Drills";
-import DrillDetail from "./pages/DrillDetail";
-import Videos from "./pages/Videos";
-import Training from "./pages/Training";
-import TrainingDetail from "./pages/TrainingDetail";
-import TrainingFormPage from "./pages/TrainingFormPage";
-import TrainingTemplates from "./pages/TrainingTemplates";
-import TrainingTemplateFormPage from "./pages/TrainingTemplateFormPage";
-import TrainingSeriesPage from "./pages/TrainingSeries";
-import TrainingSeriesFormPage from "./pages/TrainingSeriesFormPage";
-import TrainingSeriesDetail from "./pages/TrainingSeriesDetail";
-import Schedule from "./pages/Schedule";
-import LocationDetail from "./pages/LocationDetail";
-import Tournaments from "./pages/Tournaments";
-import TournamentDetail from "./pages/TournamentDetail";
-import MyTournaments from "./pages/MyTournaments";
-import Players from "./pages/Players";
-import PlayerDetail from "./pages/PlayerDetail";
-import CalculateSkillLevelPage from "./pages/CalculateSkillLevelPage";
-import Coaches from "./pages/Coaches";
-import People from "./pages/People";
-import CoachDetail from "./pages/CoachDetail";
-import Assessments from "./pages/Assessments";
-import AssessmentDefinitions from "./pages/AssessmentDefinitions";
-import AssessmentSessions from "./pages/AssessmentSessions";
-import AssessmentSessionDetail from "./pages/AssessmentSessionDetail";
-import RankingConsolidations from "./pages/RankingConsolidations";
-import Groups from "./pages/Groups";
-import GroupDetail from "./pages/GroupDetail";
-import Messages from "./pages/Messages";
-import Conversation from "./pages/Conversation";
-import Organisations from "./pages/Organisations";
-import OrganisationDetail from "./pages/OrganisationDetail";
-import RankingConsolidationDetail from "./pages/RankingConsolidationDetail";
-import ProfileEditPage from "./pages/ProfileEditPage";
-import AdminUsers from "./pages/AdminUsers";
-import AdminUserDetail from "./pages/AdminUserDetail";
-import TournamentFormPage from "./pages/TournamentFormPage";
-import SettingsDashboard from "./pages/settings/SettingsDashboard";
-import Locations from "./pages/settings/Locations";
-import LocationCreatePage from "./pages/settings/LocationCreatePage";
-import LocationEditPage from "./pages/settings/LocationEditPage";
-import SkillsSettings from "./pages/settings/Skills";
-import SkillFormPage from "./pages/settings/SkillFormPage";
-import DisciplinesSettings from "./pages/settings/Disciplines";
-import DisciplineDetailSettings from "./pages/settings/DisciplineDetail";
-import DisciplineFormPage from "./pages/settings/DisciplineFormPage";
-import DrillsSettings from "./pages/settings/Drills";
-import DrillFormPage from "./pages/settings/DrillFormPage";
-import Logs from "./pages/settings/Logs";
-import LogDetail from "./pages/settings/LogDetail";
-import ConfigurationSettings from "./pages/settings/ConfigurationSettings";
-import SystemLogs from "./pages/settings/SystemLogs";
-import ApiHealth from "./pages/settings/ApiHealth";
-import SubscriptionsSettings from "./pages/settings/Subscriptions";
-import Subscribe from "./pages/Subscribe";
-import Billing from "./pages/Billing";
-import BillingReturn from "./pages/BillingReturn";
-import OrganisationBilling from "./pages/OrganisationBilling";
-import VideoCategoriesSettings from "./pages/settings/VideoCategories";
-import CountryListSettings from "./pages/settings/CountryList";
-import VideoTagsSettings from "./pages/settings/VideoTags";
-import AnalysisPackagesSettings from "./pages/settings/AnalysisPackages";
-import ContactMessagesSettings from "./pages/settings/ContactMessages";
-import InvoicesSettings from "./pages/settings/Invoices";
-import ContactMessageDetailPage from "./pages/settings/ContactMessageDetail";
-import ContactPage from "./pages/Contact";
-import VideosDetail from "./pages/VideosDetail";
-import AnalysisListPage from "./pages/AnalysisListPage";
-import AnalysisDetailPage from "./pages/AnalysisDetailPage";
-import AnalysisFormPage from "./pages/AnalysisFormPage";
-import HireAnalysisPage from "./pages/HireAnalysisPage";
-import GuestAnalysisRequestPage from "./pages/GuestAnalysisRequestPage";
-import MyAnalysisRequestsPage from "./pages/MyAnalysisRequestsPage";
-import AnalysisRequestDetailPage from "./pages/AnalysisRequestDetailPage";
-import AdminAnalysisRequestsPage from "./pages/AdminAnalysisRequestsPage";
-
-import AccountPage from "./pages/Account";
-import AccountDetail from "./pages/AccountDetail";
-import IdentityPage from "./pages/Identity";
-import PublicProfileEditPage from "./pages/PublicProfileEditPage";
-import Login from "./pages/Login";
-import Signup from "./pages/Signup";
-import ForgotPassword from "./pages/ForgotPassword";
-import ResetPassword from "./pages/ResetPassword";
-import VerifyEmail from "./pages/VerifyEmail";
-import TestAccessPage from "./pages/TestAccess";
+// Global stylesheets must stay imported here — the Phase 11 lazy-conversion
+// accidentally dropped these two, which un-styled the entire app (caught by
+// the user; jsdom tests and `vite build` cannot see a missing CSS import).
 import "./App.css";
 import "./hire-analysis.css";
+// Route pages are code-split (Phase 11): each page becomes its own chunk that
+// loads on first navigation, so the initial bundle carries only the shell,
+// providers and guards. The <Suspense> around <Routes> renders <LoadingState />
+// for the brief chunk-load. PublicProfileRoute stays a plain import: it is a
+// named export, which React.lazy cannot consume directly.
+const NotificationsPage = lazy(() => import("./pages/Notifications"));
+const WeatherShareReportPage = lazy(() => import("./pages/WeatherShareReportPage"));
+const AssessmentSessionSharePage = lazy(() => import("./pages/AssessmentSessionSharePage"));
+const OfflinePage = lazy(() => import("./pages/OfflinePage"));
+const PlayingAvailabilityPage = lazy(() => import("./pages/PlayingAvailabilityPage"));
+const Home = lazy(() => import("./pages/Home"));
+const Skills = lazy(() => import("./pages/Skills"));
+const SkillDetail = lazy(() => import("./pages/SkillDetail"));
+const Drills = lazy(() => import("./pages/Drills"));
+const DrillDetail = lazy(() => import("./pages/DrillDetail"));
+const Videos = lazy(() => import("./pages/Videos"));
+const Training = lazy(() => import("./pages/Training"));
+const TrainingDetail = lazy(() => import("./pages/TrainingDetail"));
+const TrainingFormPage = lazy(() => import("./pages/TrainingFormPage"));
+const TrainingTemplates = lazy(() => import("./pages/TrainingTemplates"));
+const TrainingTemplateFormPage = lazy(() => import("./pages/TrainingTemplateFormPage"));
+const TrainingSeriesPage = lazy(() => import("./pages/TrainingSeries"));
+const TrainingSeriesFormPage = lazy(() => import("./pages/TrainingSeriesFormPage"));
+const TrainingSeriesDetail = lazy(() => import("./pages/TrainingSeriesDetail"));
+const Schedule = lazy(() => import("./pages/Schedule"));
+const LocationDetail = lazy(() => import("./pages/LocationDetail"));
+const Tournaments = lazy(() => import("./pages/Tournaments"));
+const TournamentDetail = lazy(() => import("./pages/TournamentDetail"));
+const MyTournaments = lazy(() => import("./pages/MyTournaments"));
+const Players = lazy(() => import("./pages/Players"));
+const PlayerDetail = lazy(() => import("./pages/PlayerDetail"));
+const CalculateSkillLevelPage = lazy(() => import("./pages/CalculateSkillLevelPage"));
+const Coaches = lazy(() => import("./pages/Coaches"));
+const People = lazy(() => import("./pages/People"));
+const CoachDetail = lazy(() => import("./pages/CoachDetail"));
+const Assessments = lazy(() => import("./pages/Assessments"));
+const AssessmentDefinitions = lazy(() => import("./pages/AssessmentDefinitions"));
+const AssessmentSessions = lazy(() => import("./pages/AssessmentSessions"));
+const AssessmentSessionDetail = lazy(() => import("./pages/AssessmentSessionDetail"));
+const RankingConsolidations = lazy(() => import("./pages/RankingConsolidations"));
+const Groups = lazy(() => import("./pages/Groups"));
+const GroupDetail = lazy(() => import("./pages/GroupDetail"));
+const Messages = lazy(() => import("./pages/Messages"));
+const Conversation = lazy(() => import("./pages/Conversation"));
+const Organisations = lazy(() => import("./pages/Organisations"));
+const OrganisationDetail = lazy(() => import("./pages/OrganisationDetail"));
+const RankingConsolidationDetail = lazy(() => import("./pages/RankingConsolidationDetail"));
+const ProfileEditPage = lazy(() => import("./pages/ProfileEditPage"));
+const AdminUsers = lazy(() => import("./pages/AdminUsers"));
+const AdminUserDetail = lazy(() => import("./pages/AdminUserDetail"));
+const TournamentFormPage = lazy(() => import("./pages/TournamentFormPage"));
+const SettingsDashboard = lazy(() => import("./pages/settings/SettingsDashboard"));
+const Locations = lazy(() => import("./pages/settings/Locations"));
+const LocationCreatePage = lazy(() => import("./pages/settings/LocationCreatePage"));
+const LocationEditPage = lazy(() => import("./pages/settings/LocationEditPage"));
+const SkillsSettings = lazy(() => import("./pages/settings/Skills"));
+const SkillFormPage = lazy(() => import("./pages/settings/SkillFormPage"));
+const DisciplinesSettings = lazy(() => import("./pages/settings/Disciplines"));
+const DisciplineDetailSettings = lazy(() => import("./pages/settings/DisciplineDetail"));
+const DisciplineFormPage = lazy(() => import("./pages/settings/DisciplineFormPage"));
+const DrillsSettings = lazy(() => import("./pages/settings/Drills"));
+const DrillFormPage = lazy(() => import("./pages/settings/DrillFormPage"));
+const Logs = lazy(() => import("./pages/settings/Logs"));
+const LogDetail = lazy(() => import("./pages/settings/LogDetail"));
+const ConfigurationSettings = lazy(() => import("./pages/settings/ConfigurationSettings"));
+const SystemLogs = lazy(() => import("./pages/settings/SystemLogs"));
+const ApiHealth = lazy(() => import("./pages/settings/ApiHealth"));
+const SubscriptionsSettings = lazy(() => import("./pages/settings/Subscriptions"));
+const Subscribe = lazy(() => import("./pages/Subscribe"));
+const Billing = lazy(() => import("./pages/Billing"));
+const BillingReturn = lazy(() => import("./pages/BillingReturn"));
+const OrganisationBilling = lazy(() => import("./pages/OrganisationBilling"));
+const VideoCategoriesSettings = lazy(() => import("./pages/settings/VideoCategories"));
+const CountryListSettings = lazy(() => import("./pages/settings/CountryList"));
+const VideoTagsSettings = lazy(() => import("./pages/settings/VideoTags"));
+const AnalysisPackagesSettings = lazy(() => import("./pages/settings/AnalysisPackages"));
+const ContactMessagesSettings = lazy(() => import("./pages/settings/ContactMessages"));
+const InvoicesSettings = lazy(() => import("./pages/settings/Invoices"));
+const ContactMessageDetailPage = lazy(() => import("./pages/settings/ContactMessageDetail"));
+const ContactPage = lazy(() => import("./pages/Contact"));
+const VideosDetail = lazy(() => import("./pages/VideosDetail"));
+const AnalysisListPage = lazy(() => import("./pages/AnalysisListPage"));
+const AnalysisDetailPage = lazy(() => import("./pages/AnalysisDetailPage"));
+const AnalysisFormPage = lazy(() => import("./pages/AnalysisFormPage"));
+const HireAnalysisPage = lazy(() => import("./pages/HireAnalysisPage"));
+const GuestAnalysisRequestPage = lazy(() => import("./pages/GuestAnalysisRequestPage"));
+const MyAnalysisRequestsPage = lazy(() => import("./pages/MyAnalysisRequestsPage"));
+const AnalysisRequestDetailPage = lazy(() => import("./pages/AnalysisRequestDetailPage"));
+const AdminAnalysisRequestsPage = lazy(() => import("./pages/AdminAnalysisRequestsPage"));
+
+const AccountPage = lazy(() => import("./pages/Account"));
+const AccountDetail = lazy(() => import("./pages/AccountDetail"));
+const IdentityPage = lazy(() => import("./pages/Identity"));
+const PublicProfileEditPage = lazy(() => import("./pages/PublicProfileEditPage"));
+const Login = lazy(() => import("./pages/Login"));
+const Signup = lazy(() => import("./pages/Signup"));
+const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
+const VerifyEmail = lazy(() => import("./pages/VerifyEmail"));
+const TestAccessPage = lazy(() => import("./pages/TestAccess"));
 
 // Social pages (IDENTITY-277)
-import Friends from "./pages/Friends";
-import FriendRequests from "./pages/FriendRequests";
-import Followers from "./pages/Followers";
-import Following from "./pages/Following";
-import BlockedAccounts from "./pages/BlockedAccounts";
+const Friends = lazy(() => import("./pages/Friends"));
+const FriendRequests = lazy(() => import("./pages/FriendRequests"));
+const Followers = lazy(() => import("./pages/Followers"));
+const Following = lazy(() => import("./pages/Following"));
+const BlockedAccounts = lazy(() => import("./pages/BlockedAccounts"));
 
 /**
  * Private test-access gate: while the app is not authenticated for testing,
@@ -352,6 +361,7 @@ export default function App() {
       <BrowserRouter>
         <TestAccessGate>
           <AuthProvider>
+            <Suspense fallback={<LoadingState />}>
             <Routes>
               <Route path="/weather/:publicToken" element={<WeatherShareReportPage />} />
               <Route path="/assessments/share/:shareToken" element={<AssessmentSessionSharePage />} />
@@ -1029,6 +1039,7 @@ export default function App() {
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Route>
             </Routes>
+            </Suspense>
             {featureFlags.pwaEnabled && <InstallPrompt />}
           </AuthProvider>
         </TestAccessGate>
