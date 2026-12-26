@@ -177,7 +177,6 @@ async function openAvailability(page: Page, mobile = false) {
       if (args.length === 0) return new RealDate(FIXED);
       return new (RealDate as unknown as new (...a: unknown[]) => Date)(...args);
     } as unknown as DateConstructor;
-    FakeDate.prototype = RealDate.prototype;
     FakeDate.now = () => FIXED;
     FakeDate.parse = RealDate.parse;
     FakeDate.UTC = RealDate.UTC;
