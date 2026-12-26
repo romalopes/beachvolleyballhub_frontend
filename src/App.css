@@ -21389,26 +21389,19 @@ html[data-theme='night'] .profile-role-badge {
   height: 40px;
   border-radius: 50%;
   object-fit: cover;
-  background: var(--sand-200);
-}
-
-.account-card--compact .account-card__avatar {
-  width: 36px;
-  height: 36px;
-}
-
-.account-card__avatar--placeholder {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
+  /* This element is either a loaded <img> or the AuthorizedImage fallback
+     span holding the "user" icon. The surface must be theme-aware so Night
+     swaps the light sand for a raised dark disc, and the icon stroke uses a
+     secondary token that keeps >=3:1 contrast against that surface in both
+     themes (slate-500/sand-100 4.3:1, slate-300/ocean-800 7.7:1). */
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--sand-200);
-  color: var(--text-muted);
 }
 
-.account-card--compact .account-card__avatar--placeholder {
+.account-card--compact .account-card__avatar {
   width: 36px;
   height: 36px;
 }
@@ -21689,7 +21682,12 @@ html[data-theme='night'] .profile-role-badge {
   height: 44px;
   border-radius: 50%;
   object-fit: cover;
-  background: var(--sand-200);
+  /* Theme-aware placeholder surface + icon stroke (see .account-card__avatar). */
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .friends-page .friend-info {
@@ -21872,7 +21870,12 @@ html[data-theme='night'] .profile-role-badge {
   height: 44px;
   border-radius: 50%;
   object-fit: cover;
-  background: var(--sand-200);
+  /* Theme-aware placeholder surface + icon stroke (see .account-card__avatar). */
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .friend-requests-page .request-details {
@@ -22637,7 +22640,6 @@ html[data-theme="night"] .drill-orientation-btn,
 html[data-theme="night"] .assessment-inline-score-table thead th,
 html[data-theme="night"] .assessment-definition-order,
 html[data-theme="night"] .billing-status-badge,
-html[data-theme="night"] .account-card__avatar--placeholder,
 html[data-theme="night"] .weather-share-report__back {
   background: var(--bg-tertiary);
 }
