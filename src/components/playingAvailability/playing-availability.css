@@ -228,3 +228,79 @@
   color: var(--ocean-600, #325a99);
   font-size: 0.85rem;
 }
+
+/* "My availability" hub: the Doodle-style owner selector beside the board. */
+.pa-hub {
+  display: grid;
+  grid-template-columns: minmax(220px, 300px) 1fr;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.pa-hub__aside {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.pa-hub__owner {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.625rem 0.75rem;
+  text-align: left;
+  background: var(--slate-50, #f8fafc);
+  border: 1px solid var(--slate-200, #e2e8f0);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.pa-hub__owner:hover {
+  border-color: var(--ocean-500, #4a7ab5);
+}
+
+.pa-hub__owner--selected {
+  border-color: var(--ocean-600, #325a99);
+  box-shadow: inset 3px 0 0 var(--ocean-600, #325a99);
+  background: var(--ocean-50, #eef4fb);
+}
+
+.pa-hub__owner-name {
+  font-weight: 600;
+  color: var(--slate-900, #0f172a);
+}
+
+.pa-hub__owner-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  color: var(--slate-600, #475569);
+}
+
+.pa-hub__type-badge {
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  background: var(--slate-200, #e2e8f0);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.pa-hub__board {
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .pa-hub {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Promoted entry points on the group/organisation detail pages. */
+.pa-entry-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin: 0.25rem 0;
+}

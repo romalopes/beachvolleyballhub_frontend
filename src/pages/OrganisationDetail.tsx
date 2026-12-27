@@ -364,12 +364,15 @@ export default function OrganisationDetail() {
           )}
           <div>
             <h1>{organisation.name}</h1>
-            <p>
-              <Link to={`/organisations/${organisation.id}/availability`}>
+            <div className="pa-entry-card">
+              <Link
+                className="btn btn-secondary btn-sm"
+                to={`/organisations/${organisation.id}/availability`}
+              >
                 Playing availability
               </Link>
-              {" — the weekly timetable for when members can play."}
-            </p>
+              <span>The weekly timetable for when members can play.</span>
+            </div>
             <p>
               {organisation.description ||
                 organisation.organisation_type.replaceAll("_", " ")}

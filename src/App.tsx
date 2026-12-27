@@ -38,6 +38,7 @@ const WeatherShareReportPage = lazy(() => import("./pages/WeatherShareReportPage
 const AssessmentSessionSharePage = lazy(() => import("./pages/AssessmentSessionSharePage"));
 const OfflinePage = lazy(() => import("./pages/OfflinePage"));
 const PlayingAvailabilityPage = lazy(() => import("./pages/PlayingAvailabilityPage"));
+const MyAvailabilityPage = lazy(() => import("./pages/MyAvailabilityPage"));
 const Home = lazy(() => import("./pages/Home"));
 const Skills = lazy(() => import("./pages/Skills"));
 const SkillDetail = lazy(() => import("./pages/SkillDetail"));
@@ -581,6 +582,16 @@ export default function App() {
                   element={
                     <AuthenticatedRoute>
                       <PlayingAvailabilityPage />
+                    </AuthenticatedRoute>
+                  }
+                />
+                {/* "My availability" hub: every group/organisation board the
+                    account belongs to, selected Doodle-style from one page. */}
+                <Route
+                  path="/playing-availability"
+                  element={
+                    <AuthenticatedRoute>
+                      <MyAvailabilityPage />
                     </AuthenticatedRoute>
                   }
                 />

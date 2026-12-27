@@ -1,5 +1,6 @@
 import {
   Building2,
+  CalendarCheck,
   CalendarDays,
   ClipboardList,
   CreditCard,
@@ -174,6 +175,7 @@ export const navGroups: SidebarGroup[] = [
     icon: Users,
     items: [
       { path: "/messages", label: "Messages", icon: MessageCircle },
+      { path: "/playing-availability", label: "My Availability", icon: CalendarCheck },
       { path: "/people", label: "Discover People", icon: Users },
       { path: "/friends", label: "Friends", icon: UserCheck },
       { path: "/friend-requests", label: "Friend Requests", icon: UserPlus },
