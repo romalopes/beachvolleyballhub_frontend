@@ -21218,6 +21218,9 @@ html[data-theme='night'] .profile-role-badge {
 .social-section__item {
   display: flex;
   align-items: center;
+  /* Let the row shrink with its column so a wide card cannot overflow the
+     section (whose overflow:hidden would clip the card's action button). */
+  min-width: 0;
 }
 
 .social-section__empty {
@@ -21476,6 +21479,67 @@ html[data-theme='night'] .profile-role-badge {
 
 .account-card__action {
   flex-shrink: 0;
+}
+
+/* The identity is the link; the action button is its SIBLING. A button nested
+   inside an anchor is invalid HTML, hides the button from assistive technology
+   (the link's aria-label replaces the content) and makes "Add Friend" navigate
+   to the profile instead of sending the request. */
+.account-card {
+  /* The card must be allowed to shrink below its content width. The social
+     columns are narrow (~200px), and the automatic minimum size (min-content
+     = avatar + the nowrap name + the action button) made the card overflow the
+     list item; the section's `overflow: hidden` then clipped the button. */
+  min-width: 0;
+  max-width: 100%;
+  /* When the action cannot fit beside the identity, it moves to its own row
+     instead of being cut off. */
+  flex-wrap: wrap;
+  row-gap: 0.5rem;
+}
+
+.account-card__link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex: 1 1 120px;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.account-card--compact .account-card__link {
+  gap: 0.625rem;
+}
+
+.account-card__link:hover {
+  text-decoration: none;
+}
+
+/* The name is a flex item: without min-width it cannot shrink, so its
+   ellipsis never kicks in and it forces the card wider than its column. */
+.account-card__name {
+  min-width: 0;
+}
+
+.account-card__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.25rem;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.account-card__action {
+  white-space: nowrap;
+}
+
+.account-card__error {
+  font-size: 0.75rem;
+  color: var(--danger);
+  max-width: 14rem;
+  text-align: right;
 }
 
 /* Home Social Section */

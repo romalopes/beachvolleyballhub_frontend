@@ -839,6 +839,11 @@ export default function Home() {
                 compact
                 showMutualFriends
                 showAction
+                onAction={(person) =>
+                  setSuggestions((current) =>
+                    current.filter((row) => row.id !== person.id),
+                  )
+                }
               />
             ))}
             skeletonRows={3}
