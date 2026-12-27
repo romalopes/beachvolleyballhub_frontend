@@ -13,6 +13,12 @@ interface SocialSectionProps {
   loading?: boolean;
   /** Error state */
   error?: string | null;
+  /**
+   * Called when the reader asks to retry a failed load. When provided, the
+   * error state offers a "Try again" button instead of only pointing at the
+   * full list — a transient API failure should not need a page reload.
+   */
+  onRetry?: () => void;
   /** Empty state message */
   emptyMessage?: string;
   /** Empty state action */
@@ -45,6 +51,7 @@ export function SocialSection({
   children,
   loading = false,
   error = null,
+  onRetry,
   emptyMessage = "No results",
   emptyAction = null,
   seeAllHref,
@@ -78,11 +85,18 @@ export function SocialSection({
         </header>
         <div className="social-section__error">
           <p className="auth-flash auth-flash-error">{error}</p>
-          {seeAllHref && (
-            <Link to={seeAllHref} className="btn btn-ghost btn-sm">
-              {seeAllLabel} <ArrowRight size={14} aria-hidden="true" />
-            </Link>
-          )}
+          <div className="social-section__error-actions">
+            {onRetry && (
+              <button type="button" className="btn btn-ghost btn-sm" onClick={onRetry}>
+                Try again
+              </button>
+            )}
+            {seeAllHref && (
+              <Link to={seeAllHref} className="btn btn-ghost btn-sm">
+                {seeAllLabel} <ArrowRight size={14} aria-hidden="true" />
+              </Link>
+            )}
+          </div>
         </div>
       </section>
     );

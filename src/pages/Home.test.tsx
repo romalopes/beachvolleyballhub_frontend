@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, type Tournament, type WeatherResponse } from "../api";
+import { useAuth } from "../auth/AuthContext";
 import Home from "./Home";
 
 vi.mock("../api", async (importOriginal) => {
@@ -19,6 +20,9 @@ vi.mock("../api", async (importOriginal) => {
       weather: vi.fn(),
       geocode: vi.fn(),
       nearbyOrganisations: vi.fn(),
+      getPeopleSuggestions: vi.fn(),
+      getFriendships: vi.fn(),
+      getPendingFriendRequestCount: vi.fn(),
     },
   };
 });
@@ -32,7 +36,9 @@ vi.mock("../auth/AuthContext", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../auth/AuthContext")>();
   return {
     ...actual,
-    useAuth: () => ({ user: null, loading: false }),
+    // A vi.fn so a test can act as a signed-in reader (the social sections
+    // only load for one) while every other test stays anonymous.
+    useAuth: vi.fn(() => ({ user: null, loading: false })),
   };
 });
 
@@ -45,6 +51,7 @@ function futureIso(daysFromNow: number, hour: number): string {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(useAuth).mockReturnValue({ user: null, loading: false } as never);
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(2026, 9, 28, 12));
   vi.stubEnv("VITE_GOOGLE_MAPS_EMBED_API_KEY", "embed-key");
@@ -67,6 +74,10 @@ beforeEach(() => {
     attribution: { name: "WeatherAPI.com", url: "https://www.weatherapi.com/" },
   });
   mockedApi.nearbyOrganisations.mockResolvedValue({ organisations: [] });
+  mockedApi.getPeopleSuggestions.mockResolvedValue({
+    data: [],
+    meta: { page: 1, per_page: 5, total: 0, total_pages: 0 },
+  });
   mockedApi.geocode.mockResolvedValue({
     latitude: -33.92,
     longitude: 151.26,
@@ -151,6 +162,72 @@ function renderHome() {
     </MemoryRouter>,
   );
 }
+
+describe("Home people-you-may-know section", () => {
+  // The social sections only load for a signed-in reader.
+  function signIn() {
+    vi.mocked(useAuth).mockReturnValue({
+      user: {
+        id: 1,
+        name: "Player",
+        email_address: "player@yahoo.com.br",
+        roles: ["player"],
+      },
+      loading: false,
+    } as never);
+    mockedApi.getFriendships.mockResolvedValue({
+      data: [],
+      meta: { page: 1, per_page: 8, total: 0, total_pages: 0 },
+    });
+    mockedApi.getPendingFriendRequestCount.mockResolvedValue({ count: 0 });
+  }
+
+  it("explains a server failure and offers a retry instead of a dead error", async () => {
+    signIn();
+    mockedApi.getPeopleSuggestions.mockRejectedValueOnce(
+      Object.assign(new Error("API Error: 500"), { status: 500 }),
+    );
+
+    renderHome();
+
+    expect(
+      await screen.findByText(
+        "We couldn't load suggestions right now. Please try again.",
+      ),
+    ).toBeInTheDocument();
+
+    const callsBeforeRetry = mockedApi.getPeopleSuggestions.mock.calls.length;
+    const retry = screen.getByRole("button", { name: "Try again" });
+    await userEvent.click(retry);
+
+    await waitFor(() =>
+      expect(mockedApi.getPeopleSuggestions.mock.calls.length).toBeGreaterThan(
+        callsBeforeRetry,
+      ),
+    );
+  });
+
+  it("retries once on its own so a transient failure heals without a reload", async () => {
+    signIn();
+    mockedApi.getPeopleSuggestions.mockRejectedValueOnce(
+      Object.assign(new Error("API Error: 500"), { status: 500 }),
+    );
+
+    renderHome();
+
+    await screen.findByText(
+      "We couldn't load suggestions right now. Please try again.",
+    );
+
+    await waitFor(
+      () =>
+        expect(mockedApi.getPeopleSuggestions.mock.calls.length).toBeGreaterThan(
+          1,
+        ),
+      { timeout: 5000 },
+    );
+  });
+});
 
 describe("Home location search", () => {
   it("updates the map and external link when a textual location is submitted", async () => {

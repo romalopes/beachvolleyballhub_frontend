@@ -21223,6 +21223,17 @@ html[data-theme='night'] .profile-role-badge {
   min-width: 0;
 }
 
+/* The error state's actions sit side by side: retry first, then the link to
+   the full list. */
+.social-section__error-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: 0.5rem;
+}
+
 .social-section__empty {
   display: flex;
   flex-direction: column;

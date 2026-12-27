@@ -53,6 +53,22 @@ function weekRangeLabel(week: string): string {
   return `${formatter.format(start)} – ${formatter.format(end)}`;
 }
 
+// The API answers 404 for anything the viewer may not see. For an
+// organisation's availability that means "you are not a member of it" — the
+// raw "Not found" tells the reader nothing, so say what actually happened.
+export function describeAvailabilityLoadError(
+  error: unknown,
+  ownerType: "group" | "organisation",
+): string {
+  const status = (error as { status?: number } | null)?.status;
+  if (status === 404) {
+    return ownerType === "organisation"
+      ? "You don't have access to this organisation's availability."
+      : "You don't have access to this group's availability.";
+  }
+  return error instanceof Error ? error.message : "Could not load schedules.";
+}
+
 export default function PlayingAvailabilityPage() {
   const { user } = useAuth();
   const params = useParams<{ orgSlugGroupSlug?: string; id?: string }>();
@@ -98,7 +114,7 @@ export default function PlayingAvailabilityPage() {
         setSelectedId((current) => current ?? list[0]?.id ?? null);
       })
       .catch((loadError: unknown) =>
-        setError(loadError instanceof Error ? loadError.message : "Could not load schedules."))
+        setError(describeAvailabilityLoadError(loadError, ownerType)))
       .finally(() => setLoading(false));
   }, [ownerId, ownerType]);
 

@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useMemo, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   api,
@@ -318,34 +318,66 @@ export default function Home() {
   }, [isAuthenticated]);
 
   // Fetch friends-of-friends suggestions (max 5)
-  useEffect(() => {
+  //
+  // A transient failure (the API restarting, a dropped connection, a reseed
+  // truncating the tables) must not leave the section stuck on "API Error:
+  // 500" until the next full page load. The fetch is retryable, the section
+  // offers a "Try again" button, and one automatic retry heals the common case
+  // without the reader doing anything.
+  const suggestionsRetried = useRef(false);
+
+  const fetchSuggestions = useCallback(() => {
     if (!isAuthenticated) return;
 
-    let cancelled = false;
     setSuggestionsLoading(true);
     setSuggestionsError(null);
 
     api
       .getPeopleSuggestions({ per_page: 5 })
       .then((response) => {
-        if (cancelled) return;
         setSuggestions(response.data);
       })
       .catch((err: unknown) => {
-        if (cancelled) return;
-        const message =
-          err instanceof Error ? err.message : "Failed to load suggestions";
-        setSuggestionsError(message);
+        const status = (err as { status?: number } | null)?.status;
+        setSuggestionsError(
+          typeof status === "number" && status >= 500
+            ? "We couldn't load suggestions right now. Please try again."
+            : err instanceof Error
+              ? err.message
+              : "Failed to load suggestions",
+        );
         console.error("Unable to load suggestions:", err);
       })
       .finally(() => {
-        if (!cancelled) setSuggestionsLoading(false);
+        setSuggestionsLoading(false);
       });
-
-    return () => {
-      cancelled = true;
-    };
   }, [isAuthenticated]);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+
+    fetchSuggestions();
+  }, [fetchSuggestions]);
+
+  // One automatic retry. The manual "Try again" button is the way out if even
+  // that fails; the guard keeps a permanent failure from looping.
+  useEffect(() => {
+    if (!suggestionsError || suggestionsRetried.current) return;
+
+    suggestionsRetried.current = true;
+    const timer = window.setTimeout(() => {
+      setSuggestionsError(null);
+      fetchSuggestions();
+    }, 1500);
+
+    return () => window.clearTimeout(timer);
+  }, [suggestionsError, fetchSuggestions]);
+
+  const retrySuggestions = useCallback(() => {
+    suggestionsRetried.current = false;
+    setSuggestionsError(null);
+    fetchSuggestions();
+  }, [fetchSuggestions]);
 
   // Fetch pending friend requests count
   useEffect(() => {
@@ -816,6 +848,7 @@ export default function Home() {
             total={suggestions.length}
             loading={suggestionsLoading}
             error={suggestionsError}
+            onRetry={retrySuggestions}
             emptyMessage={
               friends.length === 0
                 ? "Add friends to get suggestions"
