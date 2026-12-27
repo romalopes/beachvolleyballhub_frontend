@@ -4,6 +4,7 @@ import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider } from "../auth/AuthProvider";
 import { api } from "../api";
+import { __resetBadgeCountsForTests } from "../services/badgeCounts";
 import NotificationBell from "./NotificationBell";
 
 vi.mock("../api", async (importOriginal) => {
@@ -12,7 +13,7 @@ vi.mock("../api", async (importOriginal) => {
     ...actual,
     api: {
       me: vi.fn(),
-      unreadNotificationCount: vi.fn(),
+      unreadBadges: vi.fn(),
       notifications: vi.fn(),
       markNotificationRead: vi.fn(),
       markAllNotificationsRead: vi.fn(),
@@ -52,8 +53,9 @@ function renderBell(props: { align?: "left" | "right" } = {}) {
 describe("NotificationBell", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    __resetBadgeCountsForTests();
     mockedApi.me.mockResolvedValue(user as never);
-    mockedApi.unreadNotificationCount.mockResolvedValue({ unread_count: 3 });
+    mockedApi.unreadBadges.mockResolvedValue({ unread_count: 3, unread_messages_total: 0 });
     mockedApi.notifications.mockResolvedValue({
       data: [notification()],
       meta: { page: 1, per_page: 8, total: 1, total_pages: 1 },
@@ -87,7 +89,7 @@ describe("NotificationBell", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Notifications, 3 unread" }));
     await screen.findByText("Training cancelled");
     // The badge refetches after a read-state change; report zero from then on.
-    mockedApi.unreadNotificationCount.mockResolvedValue({ unread_count: 0 });
+    mockedApi.unreadBadges.mockResolvedValue({ unread_count: 0, unread_messages_total: 0 });
 
     await userEvent.click(screen.getByRole("button", { name: "Mark all read" }));
 

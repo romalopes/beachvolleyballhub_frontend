@@ -5702,8 +5702,10 @@ export const api = {
     const suffix = query.toString() ? `?${query.toString()}` : "";
     return fetchAPI<PaginatedResponse<AppNotification>>(`/notifications${suffix}`);
   },
-  unreadNotificationCount: () =>
-    fetchAPI<{ unread_count: number }>("/notifications/unread_count"),
+  unreadBadges: () =>
+    fetchAPI<{ unread_count: number; unread_messages_total: number }>(
+      "/notifications/unread_count",
+    ),
   markNotificationRead: (id: number) =>
     postJSON<AppNotification>(`/notifications/${id}/mark_read`, {}, "PATCH"),
   markAllNotificationsRead: () =>
@@ -6333,8 +6335,6 @@ export const api = {
     const query = qs.toString();
     return fetchAPI<ConversationListResponse>(`/conversations${query ? `?${query}` : ""}`);
   },
-  getConversationUnreadTotal: () =>
-    fetchAPI<{ unread_total: number }>("/conversations/unread_total"),
   startConversation: (recipientAccountId: number) =>
     postJSON<{ conversation: ConversationPayload }>(
       "/conversations",

@@ -4,20 +4,17 @@ import { Bell } from "lucide-react";
 import { createPortal } from "react-dom";
 import { api, type AppNotification } from "../api";
 import { useAuth } from "../auth/AuthContext";
+import { emitBadgeCountsChanged, subscribeBadgeCounts } from "../services/badgeCounts";
 import { emitNotificationsChanged, onNotificationsChanged } from "../services/notificationEvents";
-
-// Shared polling state to avoid duplicate API calls between NotificationBell components
-let sharedPollTimer: number | null = null;
-let pollingDepth = 0;
-const POLL_INTERVAL_MS = 45_000;
 
 /**
  * Header bell: an unread badge plus a recent-notifications dropdown.
  *
- * It reads the dedicated `unread_count` endpoint (a single COUNT) rather than the
- * paginated list, and refetches on route change, window focus, tab visibility and
- * the app-level read-state signal. Every failure falls back to zero unread so a
- * missing session can never break the header.
+ * It reads the shared badge store (services/badgeCounts) alongside the messages
+ * badge, so both header badges ride one request. The store refetches on focus,
+ * tab visibility and the app-level read-state signal, and coalesces everything
+ * through a debounce. Every failure falls back to zero unread so a missing
+ * session can never break the header.
  */
 export default function NotificationBell({
   collapsed = false,
@@ -45,50 +42,27 @@ export default function NotificationBell({
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
 
-  // Badge: refetch on route change, focus, visibility and read-state changes,
-  // and poll only while the tab is visible. State is set only from the response
-  // (never synchronously in the effect body).
+  // Badge: one subscription to the shared store; state is set only from the
+  // store's notifications (never synchronously in the effect body).
   useEffect(() => {
-    let cancelled = false;
-    const refresh = () => {
-      if (!user) return;
-      api
-        .unreadNotificationCount()
-        .then((data) => {
-          if (!cancelled) setUnread(data.unread_count ?? 0);
-        })
-        .catch(() => {
-          if (!cancelled) setUnread(0);
-        });
-    };
-    refresh();
-    const unsubscribe = onNotificationsChanged(refresh);
-    const onFocus = refresh;
-    const onVisibility = () => {
-      if (document.visibilityState === "visible") refresh();
-    };
-    window.addEventListener("focus", onFocus);
-    document.addEventListener("visibilitychange", onVisibility);
-    // Use shared polling timer to avoid duplicate API calls between NotificationBell components
-    if (pollingDepth === 0) {
-      sharedPollTimer = window.setInterval(() => {
-        if (document.visibilityState === "visible") refresh();
-      }, POLL_INTERVAL_MS);
+    if (!user) {
+      setUnread(0);
+      return;
     }
-    pollingDepth++;
+
+    const unsubscribe = subscribeBadgeCounts((next) => setUnread(next.unread_count));
+    const unsubscribeEvents = onNotificationsChanged(emitBadgeCountsChanged);
     return () => {
-      pollingDepth--;
-      if (pollingDepth === 0 && sharedPollTimer) {
-        window.clearInterval(sharedPollTimer);
-        sharedPollTimer = null;
-      }
-      window.removeEventListener('focus', onFocus);
-      document.removeEventListener('visibilitychange', onVisibility);
-      // Drop the read-state subscription registered above; without this the
-      // listener would stack on every route change the effect re-runs for.
       unsubscribe();
+      unsubscribeEvents();
     };
-  }, [user, location.pathname]);
+  }, [user]);
+
+  // A navigation may coincide with new activity elsewhere (someone invited you,
+  // a message arrived); the store throttles this to at most one fetch.
+  useEffect(() => {
+    emitBadgeCountsChanged();
+  }, [location.pathname]);
 
   // Close the dropdown on outside click or Escape.
   useEffect(() => {
