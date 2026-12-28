@@ -1,7 +1,8 @@
 import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { api, playingAvailabilityApi } from "../api";
+import { api, playingAvailabilityApi, playingProposalsApi } from "../api";
 import { useAuth } from "../auth/AuthContext";
 import MyAvailabilityPage from "./MyAvailabilityPage";
 
@@ -20,6 +21,11 @@ vi.mock("../api", async (importOriginal) => {
       listForOrganisation: vi.fn(),
       week: vi.fn(),
     },
+    playingProposalsApi: {
+      ...actual.playingProposalsApi,
+      listForGroup: vi.fn(),
+      listForOrganisation: vi.fn(),
+    },
   };
 });
 
@@ -33,6 +39,7 @@ vi.mock("../auth/AuthContext", async (importOriginal) => {
 
 const mockedApi = vi.mocked(api, true);
 const mockedPlaying = vi.mocked(playingAvailabilityApi, true);
+const mockedProposals = vi.mocked(playingProposalsApi, true);
 
 const weekPayload = {
   id: 11,
@@ -53,6 +60,10 @@ const weekPayload = {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(useAuth).mockReturnValue({ user: { id: 1 }, loading: false } as never);
+  // The hub's default tab is "Propose a game"; give the panel an empty list
+  // unless a test overrides it.
+  mockedProposals.listForGroup.mockResolvedValue([]);
+  mockedProposals.listForOrganisation.mockResolvedValue([]);
 });
 
 function renderPage() {
@@ -80,8 +91,8 @@ describe("MyAvailabilityPage", () => {
 
     expect(await screen.findByRole("button", { name: /Beach Squad/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /CBVA/ })).toBeInTheDocument();
-    // The first owner is selected and its (empty) board renders.
-    expect(await screen.findByText(/No schedules yet/i)).toBeInTheDocument();
+    // The default tab is "Propose a game"; the first owner's (empty) proposals render.
+    expect(await screen.findByText(/No proposals yet/i)).toBeInTheDocument();
     expect(mockedPlaying.listForGroup).toHaveBeenCalledWith("7");
     expect(mockedPlaying.listForOrganisation).toHaveBeenCalledWith("3");
   });
@@ -119,6 +130,9 @@ describe("MyAvailabilityPage", () => {
     renderPage();
 
     expect(await screen.findByRole("button", { name: /Doubles Crew/ })).toBeInTheDocument();
+
+    // The weekly grid lives on the second tab now.
+    await userEvent.click(screen.getByRole("tab", { name: "Weekly grid" }));
     await waitFor(() => {
       expect(mockedPlaying.week).toHaveBeenCalledWith(11, expect.any(String));
     });
@@ -139,10 +153,10 @@ describe("MyAvailabilityPage", () => {
 
     renderPage();
 
-    // The owner stays selectable and the board degrades to an empty list
-    // instead of taking the whole page down.
+    // The owner stays selectable and the proposals tab degrades to an empty
+    // list instead of taking the whole page down.
     expect(await screen.findByRole("button", { name: /Beach Squad/ })).toBeInTheDocument();
-    expect(await screen.findByText(/No schedules yet/i)).toBeInTheDocument();
+    expect(await screen.findByText(/No proposals yet/i)).toBeInTheDocument();
   });
 
   it("shows an empty state for an account with no memberships", async () => {

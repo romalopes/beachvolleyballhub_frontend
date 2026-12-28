@@ -304,3 +304,273 @@
   gap: 0.625rem;
   margin: 0.25rem 0;
 }
+
+/* Hub tabs: "Propose a game" vs "Weekly grid". */
+.pa-tabs {
+  display: flex;
+  gap: 0.375rem;
+  margin-bottom: 0.875rem;
+}
+
+.pa-tab {
+  padding: 0.375rem 0.875rem;
+  border: 1px solid var(--slate-200, #e2e8f0);
+  border-radius: 999px;
+  background: var(--slate-50, #f8fafc);
+  cursor: pointer;
+  font-size: 0.875rem;
+}
+
+.pa-tab--active {
+  border-color: var(--ocean-600, #325a99);
+  background: var(--ocean-50, #eef4fb);
+  color: var(--ocean-700, #2a4f80);
+  font-weight: 600;
+}
+
+/* One-off game proposal cards. */
+.pa-proposal {
+  padding: 0.75rem;
+  border: 1px solid var(--slate-200, #e2e8f0);
+  border-radius: 8px;
+  margin-bottom: 0.75rem;
+}
+
+.pa-proposal__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.pa-proposal__slot {
+  font-weight: 600;
+  color: var(--slate-900, #0f172a);
+  margin-top: 0.25rem;
+}
+
+.pa-proposal__meta {
+  margin: 0.25rem 0 0;
+  color: var(--slate-600, #475569);
+  font-size: 0.875rem;
+}
+
+.pa-proposal__counts {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--slate-700, #334155);
+}
+
+.pa-proposal__full {
+  color: var(--amber-700, #b45309);
+  font-weight: 600;
+}
+
+.pa-proposal__badge--cancelled {
+  background: var(--red-100, #fee2e2);
+  color: var(--red-700, #b91c1c);
+}
+
+.pa-proposal__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-top: 0.625rem;
+}
+
+.pa-proposal__btn--active {
+  border-color: var(--ocean-600, #325a99);
+  background: var(--ocean-600, #325a99);
+  color: #ffffff;
+}
+
+.pa-proposal__rosters {
+  margin-top: 0.375rem;
+}
+
+.pa-proposal__rosters p {
+  margin: 0.125rem 0;
+}
+
+/* Helper copy inside the creation forms. */
+.pa-form-hint {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--slate-500, #64748b);
+  margin-top: 0.25rem;
+}
+
+/* ==========================================================================
+   Night theme. The day rules above paint self-consistent light islands
+   (primitives never flip), which reads as glare on the night palette — and
+   text picked up from the page (--text-primary) turns light on the light
+   chrome (the badges were unreadable). Re-point every surface and text to
+   the semantic tokens, which html[data-theme="night"] in index.css maps onto
+   the ocean/amber night palette. The availability heat cells keep their day
+   tints (self-consistent light chips with dark text — the guard's allowed
+   exception), so low/medium cells pin their count text dark here.
+   Day appearance is untouched: every override lives under the theme selector.
+   ========================================================================== */
+html[data-theme="night"] .pa-day-tab {
+  background: var(--bg-tertiary);
+  border-color: var(--border);
+  color: var(--text-secondary);
+}
+
+html[data-theme="night"] .pa-day-tab[aria-selected="true"] {
+  background: var(--surface-hover);
+  border-color: var(--ocean-400);
+  color: var(--text-primary);
+}
+
+html[data-theme="night"] .pa-grid-head {
+  color: var(--text-secondary);
+}
+
+html[data-theme="night"] .pa-grid-time {
+  color: var(--text-muted);
+}
+
+html[data-theme="night"] .pa-cell {
+  background: var(--bg-primary);
+  border-color: var(--border);
+  color: var(--text-secondary);
+}
+
+/* The heat tints stay light in both themes; keep their counts readable. */
+html[data-theme="night"] .pa-cell--low,
+html[data-theme="night"] .pa-cell--medium,
+html[data-theme="night"] .pa-cell--high {
+  color: var(--slate-900);
+}
+
+html[data-theme="night"] .pa-cell--mine {
+  border-color: var(--ocean-400);
+}
+
+html[data-theme="night"] .pa-cell:focus-visible {
+  outline-color: var(--focus-ring);
+}
+
+html[data-theme="night"] .pa-cell-mine-mark {
+  color: var(--ocean-300);
+}
+
+html[data-theme="night"] .pa-banner {
+  background: var(--bg-tertiary);
+  border-color: var(--warning-border);
+  color: var(--text-primary);
+}
+
+html[data-theme="night"] .pa-banner--info {
+  background: var(--ocean-900);
+  border-color: var(--ocean-500);
+}
+
+html[data-theme="night"] .pa-participants {
+  color: var(--text-secondary);
+}
+
+html[data-theme="night"] .pa-schedule-row {
+  border-color: var(--border-light);
+}
+
+html[data-theme="night"] .pa-schedule-row .pa-schedule-meta {
+  color: var(--text-secondary);
+}
+
+html[data-theme="night"] .pa-form {
+  border-color: var(--border-light);
+}
+
+html[data-theme="night"] .pa-form label {
+  color: var(--text-secondary);
+}
+
+html[data-theme="night"] .pa-form input,
+html[data-theme="night"] .pa-form select,
+html[data-theme="night"] .pa-form textarea {
+  background: var(--bg-primary);
+  border-color: var(--border);
+  color: var(--text-primary);
+}
+
+html[data-theme="night"] .pa-error {
+  color: var(--danger);
+}
+
+html[data-theme="night"] .pa-success {
+  color: var(--ocean-300);
+}
+
+html[data-theme="night"] .pa-hub__owner {
+  background: var(--bg-card);
+  border-color: var(--border-light);
+}
+
+html[data-theme="night"] .pa-hub__owner:hover {
+  border-color: var(--ocean-400);
+}
+
+html[data-theme="night"] .pa-hub__owner--selected {
+  background: var(--surface-hover);
+  border-color: var(--ocean-400);
+  box-shadow: inset 3px 0 0 var(--ocean-400);
+}
+
+html[data-theme="night"] .pa-hub__owner-name {
+  color: var(--text-primary);
+}
+
+html[data-theme="night"] .pa-hub__owner-meta {
+  color: var(--text-secondary);
+}
+
+/* The badge inherits page text (light at night) onto a light chip — pair it
+   explicitly so "Open" / "Organisation" stay readable. */
+html[data-theme="night"] .pa-hub__type-badge {
+  background: var(--ocean-700);
+  color: var(--text-primary);
+}
+
+html[data-theme="night"] .pa-tab {
+  background: var(--bg-card);
+  border-color: var(--border-light);
+  color: var(--text-secondary);
+}
+
+html[data-theme="night"] .pa-tab--active {
+  background: var(--surface-hover);
+  border-color: var(--ocean-400);
+  color: var(--text-primary);
+}
+
+html[data-theme="night"] .pa-proposal {
+  border-color: var(--border-light);
+}
+
+html[data-theme="night"] .pa-proposal__slot {
+  color: var(--text-primary);
+}
+
+html[data-theme="night"] .pa-proposal__meta {
+  color: var(--text-secondary);
+}
+
+html[data-theme="night"] .pa-proposal__counts {
+  color: var(--text-secondary);
+}
+
+/* --warning flips to orange-300 at night: amber-700 collapses on ocean-900. */
+html[data-theme="night"] .pa-proposal__full {
+  color: var(--warning);
+}
+
+html[data-theme="night"] .pa-proposal__badge--cancelled {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+html[data-theme="night"] .pa-form-hint {
+  color: var(--text-muted);
+}

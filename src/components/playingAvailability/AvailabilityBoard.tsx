@@ -319,7 +319,9 @@ export default function AvailabilityBoard({ ownerType, ownerId, ownerLabel }: Av
               <span className="pa-schedule-meta">
                 {schedule.status_label} · {schedule.timezone} · {schedule.slot_minutes} min slots ·{" "}
                 {schedule.participants_count}
-                {schedule.max_participants ? ` / ${schedule.max_participants}` : ""} participants
+                {schedule.max_participants ? ` / ${schedule.max_participants}` : ""} participants ·
+                window {schedule.window?.starts}–{schedule.window?.ends} · repeats weekly from{" "}
+                {schedule.starts_on}
               </span>
               <button
                 type="button"
@@ -427,8 +429,9 @@ export default function AvailabilityBoard({ ownerType, ownerId, ownerLabel }: Av
             </div>
           )}
           <p className="pa-schedule-meta">
-            Tip: drag across cells to paint several slots at once; hover a slot to see who is
-            available. The number shows how many players are available then.
+            This timetable repeats weekly — switch weeks to mark your usual free time. Tip: drag
+            across cells to paint several slots at once; hover a slot to see who is available. The
+            number shows how many players are available then.
           </p>
         </section>
       )}

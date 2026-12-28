@@ -6945,3 +6945,94 @@ export const playingAvailabilityApi = {
       "DELETE",
     ).then((response) => response.playing_schedule),
 };
+
+// ---------- Playing Proposals (Phase 2: the Doodle-style "who's in?") ----------
+// A proposal names ONE concrete date/time; members answer can_play / maybe /
+// cant_play. "Not responded" is the absence of a row. The cap is enforced by
+// the API (error_code "proposal_full") — the frontend only mirrors it.
+export type PlayingProposalStatus = "open" | "cancelled";
+export type PlayingProposalResponseValue = "can_play" | "maybe" | "cant_play";
+
+export interface PlayingProposalRosterEntry {
+  account_id: number;
+  name: string;
+}
+
+export interface PlayingProposal {
+  id: number;
+  title: string;
+  description: string | null;
+  location_text: string | null;
+  starts_at: string;
+  ends_at: string;
+  status: PlayingProposalStatus;
+  status_label: string;
+  owner_type: "group" | "organisation";
+  max_players: number | null;
+  can_play_count: number;
+  maybe_count: number;
+  cant_play_count: number;
+  is_full: boolean;
+  my_response: PlayingProposalResponseValue | null;
+  can_edit: boolean;
+  rosters: {
+    can_play: PlayingProposalRosterEntry[];
+    maybe: PlayingProposalRosterEntry[];
+    cant_play: PlayingProposalRosterEntry[];
+  };
+  created_by: { account_id: number; name: string };
+}
+
+export interface PlayingProposalInput {
+  title: string;
+  description?: string | null;
+  location_text?: string | null;
+  starts_at: string;
+  ends_at: string;
+  max_players?: number | null;
+}
+
+export const playingProposalsApi = {
+  listForGroup: (groupIdOrSlug: number | string) =>
+    fetchAPI<{ playing_proposals: PlayingProposal[] }>(
+      `/groups/${groupIdOrSlug}/playing_proposals`,
+    ).then((response) => response.playing_proposals),
+
+  listForOrganisation: (organisationIdOrSlug: number | string) =>
+    fetchAPI<{ playing_proposals: PlayingProposal[] }>(
+      `/organisations/${organisationIdOrSlug}/playing_proposals`,
+    ).then((response) => response.playing_proposals),
+
+  createForGroup: (groupIdOrSlug: number | string, input: PlayingProposalInput) =>
+    postJSON<{ playing_proposal: PlayingProposal }>(
+      `/groups/${groupIdOrSlug}/playing_proposals`,
+      { playing_proposal: input },
+    ).then((response) => response.playing_proposal),
+
+  createForOrganisation: (organisationIdOrSlug: number | string, input: PlayingProposalInput) =>
+    postJSON<{ playing_proposal: PlayingProposal }>(
+      `/organisations/${organisationIdOrSlug}/playing_proposals`,
+      { playing_proposal: input },
+    ).then((response) => response.playing_proposal),
+
+  cancel: (proposalId: number) =>
+    postJSON<{ playing_proposal: PlayingProposal }>(
+      `/playing_proposals/${proposalId}/cancel`,
+      {},
+    ).then((response) => response.playing_proposal),
+
+  setResponse: (proposalId: number, response: PlayingProposalResponseValue) =>
+    postJSON<{ playing_proposal: PlayingProposal }>(
+      `/playing_proposals/${proposalId}/response`,
+      { playing_proposal_response: { response } },
+      "PUT",
+    ).then((response) => response.playing_proposal),
+
+  /** Withdraws the caller's response; frees a capped place immediately. */
+  withdrawResponse: (proposalId: number) =>
+    postJSON<{ playing_proposal: PlayingProposal }>(
+      `/playing_proposals/${proposalId}/response`,
+      {},
+      "DELETE",
+    ).then((response) => response.playing_proposal),
+};

@@ -11,6 +11,7 @@ import { useAuth } from "../auth/AuthContext";
 import EmptyState from "../components/EmptyState";
 import LoadingState from "../components/LoadingState";
 import AvailabilityBoard from "../components/playingAvailability/AvailabilityBoard";
+import ProposalsPanel from "../components/playingAvailability/ProposalsPanel";
 
 type AvailabilityOwner = {
   key: string;
@@ -31,6 +32,9 @@ export default function MyAvailabilityPage() {
   const [owners, setOwners] = useState<AvailabilityOwner[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  // Two lenses on the same membership list: one-off game proposals (Doodle)
+  // and the recurring weekly grid (When2Meet-style overlap discovery).
+  const [tab, setTab] = useState<"proposals" | "grid">("proposals");
 
   useEffect(() => {
     if (!user) return;
@@ -155,12 +159,43 @@ export default function MyAvailabilityPage() {
           </nav>
           <div className="pa-hub__board">
             {selected && (
-              <AvailabilityBoard
-                key={selected.key}
-                ownerType={selected.ownerType}
-                ownerId={selected.ownerId}
-                ownerLabel={selected.name}
-              />
+              <>
+                <div className="pa-tabs" role="tablist" aria-label="Availability view">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === "proposals"}
+                    className={`pa-tab${tab === "proposals" ? " pa-tab--active" : ""}`}
+                    onClick={() => setTab("proposals")}
+                  >
+                    Propose a game
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === "grid"}
+                    className={`pa-tab${tab === "grid" ? " pa-tab--active" : ""}`}
+                    onClick={() => setTab("grid")}
+                  >
+                    Weekly grid
+                  </button>
+                </div>
+                {tab === "proposals" ? (
+                  <ProposalsPanel
+                    key={`proposals-${selected.key}`}
+                    ownerType={selected.ownerType}
+                    ownerId={selected.ownerId}
+                    ownerLabel={selected.name}
+                  />
+                ) : (
+                  <AvailabilityBoard
+                    key={`grid-${selected.key}`}
+                    ownerType={selected.ownerType}
+                    ownerId={selected.ownerId}
+                    ownerLabel={selected.name}
+                  />
+                )}
+              </>
             )}
           </div>
         </div>

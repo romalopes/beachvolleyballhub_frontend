@@ -21523,10 +21523,6 @@ html[data-theme='night'] .profile-role-badge {
   gap: 0.625rem;
 }
 
-.account-card__link:hover {
-  text-decoration: none;
-}
-
 /* The name is a flex item: without min-width it cannot shrink, so its
    ellipsis never kicks in and it forces the card wider than its column. */
 .account-card__name {

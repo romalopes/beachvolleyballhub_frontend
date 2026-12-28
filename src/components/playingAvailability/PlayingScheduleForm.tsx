@@ -64,6 +64,11 @@ export default function PlayingScheduleForm({
   return (
     <form className="pa-form" onSubmit={(event) => void handleSubmit(event)}>
       <h3>New playing availability schedule</h3>
+      <p className="pa-schedule-meta">
+        This creates a <strong>repeating weekly timetable</strong>: every week from the start date,
+        members mark the slots they may be able to play. The daily window below applies to all
+        seven days. For a one-off game, use the <em>Propose a game</em> tab instead.
+      </p>
       <p className="pa-schedule-meta">Owner: {ownerLabel}</p>
       <div className="pa-form-row">
         <label>
@@ -84,6 +89,7 @@ export default function PlayingScheduleForm({
             required
             onChange={(event) => setStartsOn(event.target.value)}
           />
+          <span className="pa-form-hint">When the weekly timetable begins — not a single day.</span>
         </label>
         <label>
           Slot length
