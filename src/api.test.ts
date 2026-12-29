@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { api, ApiValidationError, setToken } from "./api";
+import { api, ApiValidationError, describeUploadError, setToken } from "./api";
 
 const TOKEN_KEY = "bvb_api_token";
 
@@ -896,5 +896,22 @@ describe("identity API contracts", () => {
     expect(fetchMock.mock.calls[0][0]).toBe(
       "/api/v1/player_claim_invitations/9",
     );
+  });
+});
+
+describe("direct upload error messages", () => {
+  it("translates a blocked upload (status 0) into actionable copy", () => {
+    // Status 0 means the browser never got a response — the CORS/network
+    // failure class (e.g. an R2 bucket without a CORS policy).
+    expect(describeUploadError('Error storing "clip.mp4". Status: 0')).toMatch(
+      /storage CORS problem/,
+    );
+  });
+
+  it("keeps real HTTP upload failures verbatim", () => {
+    expect(describeUploadError('Error storing "clip.mp4". Status: 401')).toBe(
+      'Error storing "clip.mp4". Status: 401',
+    );
+    expect(describeUploadError(null)).toBe("Video upload failed");
   });
 });

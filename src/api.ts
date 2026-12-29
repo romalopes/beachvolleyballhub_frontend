@@ -34,6 +34,7 @@ export function clearTestAccessToken(): void {
   setTestAccessToken(null);
 }
 
+import { DirectUpload } from "@rails/activestorage";
 import type { DrillDefinition } from "./components/drill/definition";
 
 // ---------- API error types ----------
@@ -2803,6 +2804,112 @@ async function postFormData<T>(endpoint: string, form: FormData): Promise<T> {
   }
   if (response.status === 204) return undefined as T;
   return response.json();
+}
+
+/**
+ * The client library reports upload failures as strings like
+ * `Error storing "clip.mp4". Status: 401`. Status 0 means the browser never
+ * received any response — a network or CORS-level block (e.g. the storage
+ * bucket lacking a CORS policy for the frontend origin), which otherwise reads
+ * like a server crash. Translate it into actionable copy; keep real HTTP
+ * failures verbatim.
+ */
+export function describeUploadError(error: unknown): string {
+  if (typeof error === "string" && /Status: 0$/.test(error)) {
+    return (
+      "Video upload failed — the storage service did not respond to the " +
+      "browser (network or storage CORS problem). Please try again."
+    );
+  }
+  return typeof error === "string" ? error : "Video upload failed";
+}
+
+/**
+ * Active Storage direct upload: registers a blob with the API and then PUTs
+ * the bytes straight to the storage service (Cloudflare R2) via a presigned
+ * URL, reporting progress as the bytes leave the browser. Resolves with the
+ * signed_id that is submitted in place of the file, so Rails never streams
+ * the bytes and the heavy upload leg is visible to the user.
+ */
+function directUploadFile(
+  file: File,
+  onProgress?: (percent: number) => void,
+): Promise<{ signedId: string }> {
+  return new Promise((resolve, reject) => {
+    const upload = new DirectUpload(
+      file,
+      `${API_BASE_URL}/direct_uploads`,
+      {
+        // The storage PUT is where the bytes actually move — surface its
+        // progress so the UI can render a live bar.
+        directUploadWillStoreFileWithXHR: (xhr) => {
+          xhr.upload.addEventListener("progress", (event) => {
+            if (event.lengthComputable && onProgress) {
+              onProgress(Math.round((event.loaded / event.total) * 100));
+            }
+          });
+        },
+      },
+      // The blob-registration POST must carry the same bearer/test-access
+      // headers as every other API call (guests carry the test token only).
+      authHeaders(),
+    );
+    upload.create((error, blob) => {
+      if (error || !blob) {
+        reject(new Error(describeUploadError(error)));
+      } else {
+        resolve({ signedId: blob.signed_id });
+      }
+    });
+  });
+}
+
+/**
+ * Multipart upload with progress. Same contract as `postFormData`, but built
+ * on XMLHttpRequest because fetch cannot report upload progress. Used when
+ * direct-to-storage upload is unavailable in a browser (storage CORS/network
+ * block) and the file has to travel through the API instead — the progress
+ * then reflects the browser→API leg.
+ */
+function postFormDataWithProgress<T>(
+  endpoint: string,
+  form: FormData,
+  onProgress?: (percent: number) => void,
+): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open("POST", `${API_BASE_URL}${endpoint}`);
+    for (const [key, value] of Object.entries(authHeaders())) {
+      request.setRequestHeader(key, value);
+    }
+    // Content-Type is deliberately not set: the browser must add the multipart
+    // boundary itself (same reason as postFormData).
+    if (onProgress) {
+      request.upload.addEventListener("progress", (event) => {
+        if (event.lengthComputable) {
+          onProgress(Math.round((event.loaded / event.total) * 100));
+        }
+      });
+    }
+    request.addEventListener("load", () => {
+      let data: unknown;
+      try {
+        data = JSON.parse(request.responseText);
+      } catch {
+        data = null;
+      }
+      if (request.status >= 200 && request.status < 300) {
+        resolve(data as T);
+      } else {
+        reject(throwApiError(request.status, data, `API Error: ${request.status}`));
+      }
+    });
+    request.addEventListener("error", () => {
+      // Status 0: the browser never got a response (network/CORS block).
+      reject(throwApiError(0, null, "API unreachable"));
+    });
+    request.send(form);
+  });
 }
 
 // ---------- Test access API (private test-access gate) ----------
@@ -5907,6 +6014,19 @@ export const api = {
     if (response.status === 204) return undefined as T;
     return response.json();
   },
+
+  /** Active Storage direct upload with live progress (hire-analysis videos). */
+  directUploadVideo: (
+    file: File,
+    onProgress?: (percent: number) => void,
+  ): Promise<{ signedId: string }> => directUploadFile(file, onProgress),
+
+  /** Multipart upload with progress (fallback when direct upload is blocked). */
+  postFormDataWithProgress: <T>(
+    endpoint: string,
+    form: FormData,
+    onProgress?: (percent: number) => void,
+  ): Promise<T> => postFormDataWithProgress<T>(endpoint, form, onProgress),
 
   // ---------- Analysis Packages (IDENTITY-265) ----------
   /** Public pricing page. No authentication required. */

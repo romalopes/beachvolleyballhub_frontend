@@ -50,6 +50,15 @@ const messageOf = (error: unknown, fallback: string): string => {
   return failure?.message || fallback;
 };
 
+/** Response shape of POST /analysis_requests, shared by both submit paths. */
+type SubmissionResponse = {
+  analysis_request: {
+    id: number;
+    reference: string;
+    guest_access_token?: string | null;
+  };
+};
+
 export default function HireAnalysisPage() {
   const { login, register } = useAuth();
   const [step, setStep] = useState<"packages" | "form" | "review" | "success">(
@@ -60,6 +69,14 @@ export default function HireAnalysisPage() {
   const [packages, setPackages] = useState<AnalysisPackage[]>([]);
   const [loadingPackages, setLoadingPackages] = useState(true);
   const [loading, setLoading] = useState(false);
+  // Live upload state while videos go to the storage service. `direct` tracks
+  // each browser→R2 upload (1-based position, percent); `server` is the
+  // fallback path's browser→API leg once direct upload proved unavailable.
+  const [uploadPhase, setUploadPhase] = useState<
+    | { mode: "direct"; current: number; total: number; percent: number }
+    | { mode: "server"; percent: number }
+    | null
+  >(null);
 
   const [formData, setFormData] = useState({
     title: "",
@@ -207,6 +224,7 @@ export default function HireAnalysisPage() {
   // signup succeeded. A signed-in submission never carries guest fields: the
   // backend links the account (and the submitter's player profile) itself.
   const performSubmit = async () => {
+    if (loading) return;
     setLoading(true);
     setErrors({});
 
@@ -236,6 +254,21 @@ export default function HireAnalysisPage() {
         );
       }
 
+      // Uploaded videos go straight from the browser to the storage service
+      // (Active Storage direct upload) while the user watches a progress bar;
+      // the request then references each blob by signed_id instead of streaming
+      // the file through Rails, which used to hold this POST open for as long
+      // as the storage upload took (~75s for a large video, with no feedback).
+      const uploadVideos = formData.videos
+        .map((video, index) => ({ video, index }))
+        .filter((entry) => entry.video.source_type === "upload" && entry.video.file);
+      // Once a direct upload proves unavailable in this browser (bucket CORS
+      // not applied, network, extension), every remaining upload switches to
+      // the legacy multipart path so the submission never dead-ends. Applying
+      // the bucket policy (docs/R2_CORS_DIRECT_UPLOAD.md) restores the fast
+      // path automatically — no code change needed.
+      let usedFallback = false;
+
       for (let i = 0; i < formData.videos.length; i++) {
         const video = formData.videos[i];
         formDataToSend.append(
@@ -250,20 +283,57 @@ export default function HireAnalysisPage() {
             video.url,
           );
         } else if (video.source_type === "upload" && video.file) {
+          let signedId: string | null = null;
+          if (!usedFallback) {
+            const position =
+              uploadVideos.findIndex((entry) => entry.index === i) + 1;
+            setUploadPhase({
+              mode: "direct",
+              current: position,
+              total: uploadVideos.length,
+              percent: 0,
+            });
+            try {
+              const uploaded = await api.directUploadVideo(
+                video.file,
+                (percent) => {
+                  setUploadPhase({
+                    mode: "direct",
+                    current: position,
+                    total: uploadVideos.length,
+                    percent,
+                  });
+                },
+              );
+              signedId = uploaded.signedId;
+            } catch (uploadError) {
+              usedFallback = true;
+              console.warn(
+                "Direct video upload unavailable; falling back to server-mediated upload.",
+                uploadError,
+              );
+            }
+          }
+
           formDataToSend.append(
             `analysis_request[analysis_request_videos_attributes][${i}][file]`,
-            video.file,
+            signedId ?? video.file,
           );
         }
       }
 
-      const response = await api.postFormData<{
-        analysis_request: {
-          id: number;
-          reference: string;
-          guest_access_token?: string | null;
-        };
-      }>("/analysis_requests", formDataToSend);
+      const response = usedFallback
+        ? await api.postFormDataWithProgress<SubmissionResponse>(
+            "/analysis_requests",
+            formDataToSend,
+            (percent) => {
+              setUploadPhase({ mode: "server", percent });
+            },
+          )
+        : await api.postFormData<SubmissionResponse>(
+            "/analysis_requests",
+            formDataToSend,
+          );
       setSubmitted(response.analysis_request);
       setStep("success");
     } catch (error: unknown) {
@@ -288,6 +358,7 @@ export default function HireAnalysisPage() {
       }
       alert(failure.message || "Failed to submit request");
     } finally {
+      setUploadPhase(null);
       setLoading(false);
     }
   };
@@ -296,6 +367,7 @@ export default function HireAnalysisPage() {
   // through; guests are first asked whether their email already has an account
   // so the request can be linked to it instead of becoming an orphan guest row.
   const handleSubmit = async () => {
+    if (loading) return;
     if (!validateForm()) return;
 
     if (localStorage.getItem("bvb_api_token")) {
@@ -690,6 +762,9 @@ export default function HireAnalysisPage() {
 
   const goToStep = (target: "packages" | "form" | "review" | "success") => {
     if (!canOpenStep(target)) return;
+    // Never navigate away mid-submission: the upload and the request are in
+    // flight, and the step indicator must not offer a way to double-submit.
+    if (loading) return;
     setStep(target);
   };
 
@@ -1041,12 +1116,29 @@ export default function HireAnalysisPage() {
               </>
             )}
           </dl>
+          {uploadPhase && (
+            <div className="upload-progress" role="status" aria-live="polite">
+              <Loader2 size={18} className="spin" aria-hidden="true" />
+              <span className="upload-progress-label">
+                {uploadPhase.mode === "direct"
+                  ? `Uploading video ${uploadPhase.current} of ${uploadPhase.total} — ${uploadPhase.percent}%`
+                  : `Uploading via server — ${uploadPhase.percent}%`}
+              </span>
+              <div className="upload-progress-track" aria-hidden="true">
+                <div
+                  className="upload-progress-bar"
+                  style={{ width: `${uploadPhase.percent}%` }}
+                />
+              </div>
+            </div>
+          )}
           {authPrompt === null ? (
             <div className="form-actions">
               <button
                 type="button"
                 className="secondary-button"
                 onClick={() => setStep("form")}
+                disabled={loading}
               >
                 <ArrowRight size={16} className="reverse" /> Back
               </button>
@@ -1054,9 +1146,20 @@ export default function HireAnalysisPage() {
                 type="button"
                 className="auth-submit form-actions-primary"
                 onClick={handleSubmit}
+                disabled={loading}
               >
-                Confirm & Submit
-                <ArrowRight size={16} />
+                {loading ? (
+                  uploadPhase ? (
+                    "Uploading…"
+                  ) : (
+                    "Submitting…"
+                  )
+                ) : (
+                  <>
+                    Confirm & Submit
+                    <ArrowRight size={16} />
+                  </>
+                )}
               </button>
             </div>
           ) : (

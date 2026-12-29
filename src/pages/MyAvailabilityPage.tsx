@@ -5,8 +5,7 @@
 // group. The boards themselves are the same AvailabilityBoard the per-owner
 // pages mount — no second scheduling implementation.
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { api, playingAvailabilityApi, type PlayingScheduleSummary } from "../api";
+import { api, playingAvailabilityApi, type Group, type Organisation, type PaginatedResponse, type PlayingScheduleSummary } from "../api";
 import { useAuth } from "../auth/AuthContext";
 import EmptyState from "../components/EmptyState";
 import LoadingState from "../components/LoadingState";
@@ -49,10 +48,12 @@ export default function MyAvailabilityPage() {
       .then(async ([groups, organisations]) => {
         // Both catalogue answers carry { data, meta }. Normalise either shape so
         // the hub is robust whichever convention an endpoint follows.
-        const groupList = Array.isArray(groups) ? groups : ((groups as { data?: unknown[] }).data ?? []);
-        const organisationList = Array.isArray(organisations)
-          ? organisations
-          : ((organisations as { data?: unknown[] }).data ?? []);
+        const groupList: Group[] = Array.isArray(groups)
+          ? (groups as Group[])
+          : ((groups as PaginatedResponse<Group>).data ?? []);
+        const organisationList: Organisation[] = Array.isArray(organisations)
+          ? (organisations as Organisation[])
+          : ((organisations as PaginatedResponse<Organisation>).data ?? []);
         const candidates = [
           ...groupList.map((group) => ({
             key: `group:${group.id}`,

@@ -284,6 +284,39 @@
   transform: rotate(180deg);
 }
 
+/* ---------- Direct-upload progress ---------- */
+
+.upload-progress {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+}
+
+.upload-progress-label {
+  font-size: 0.875rem;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.upload-progress-track {
+  flex: 1;
+  height: 6px;
+  background: var(--border-light);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.upload-progress-bar {
+  height: 100%;
+  background: var(--amber-500);
+  transition: width 0.2s ease;
+}
+
 /* ---------- Video inputs ---------- */
 
 .video-inputs {

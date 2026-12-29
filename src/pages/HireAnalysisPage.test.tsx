@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -13,6 +13,8 @@ vi.mock("../api", async (importOriginal) => {
       ...actual.api,
       getAnalysisPackages: vi.fn(),
       postFormData: vi.fn(),
+      postFormDataWithProgress: vi.fn(),
+      directUploadVideo: vi.fn(),
       checkEmail: vi.fn(),
     },
   };
@@ -418,6 +420,192 @@ describe("HireAnalysisPage", () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Welcome back" })).not.toBeInTheDocument();
     expect(mockedApi.postFormData).toHaveBeenCalledTimes(1);
+  });
+
+  it("uploads video files directly and submits their signed ids", async () => {
+    const user = userEvent.setup();
+    mockedApi.directUploadVideo.mockImplementation(
+      async (_file: File, onProgress?: (percent: number) => void) => {
+        onProgress?.(100);
+        return { signedId: "blob-signed-id" };
+      },
+    );
+    mockedApi.postFormData.mockResolvedValue({
+      analysis_request: { id: 9, reference: "ANL-2026-0009" },
+    });
+    vi.spyOn(window, "alert").mockImplementation(() => {});
+
+    render(
+      <MemoryRouter>
+        <HireAnalysisPage />
+      </MemoryRouter>,
+    );
+
+    await user.click(
+      await screen.findByRole("button", { name: "Select Single Match Analysis" }),
+    );
+    await user.type(screen.getByLabelText("Title *"), "Jump serve review");
+    await user.type(
+      screen.getByLabelText("Description / Analysis Goals *"),
+      "Focus on toss height.",
+    );
+    await user.type(screen.getByLabelText("Name *"), "Jane Smith");
+    await user.type(screen.getByLabelText("Email *"), "jane@example.com");
+
+    const file = new File(["video-bytes"], "match.mp4", { type: "video/mp4" });
+    // The input is visually hidden inside the upload label; fireEvent is the
+    // reliable way to drive it (userEvent refuses invisible elements).
+    fireEvent.change(screen.getByLabelText(/Click or drag to upload video file/), {
+      target: { files: [file] },
+    });
+
+    await user.click(screen.getByRole("button", { name: "Submit Request" }));
+    await user.click(screen.getByRole("button", { name: /Confirm & Submit/i }));
+    // Unknown email (default mock): the signup card appears first.
+    await user.click(screen.getByRole("button", { name: "Continue as guest" }));
+
+    expect(
+      await screen.findByRole("heading", { name: "Request Submitted!" }),
+    ).toBeInTheDocument();
+
+    expect(mockedApi.directUploadVideo).toHaveBeenCalledTimes(1);
+    const [uploadedFile] = mockedApi.directUploadVideo.mock.calls[0];
+    expect(uploadedFile).toBe(file);
+
+    // The signed id replaces the raw file: the backend attaches the blob the
+    // browser already uploaded, without a second upload through Rails.
+    const [endpoint, body] = mockedApi.postFormData.mock.calls[0];
+    expect(endpoint).toBe("/analysis_requests");
+    expect(body).toBeInstanceOf(FormData);
+    expect(
+      (body as FormData).get(
+        "analysis_request[analysis_request_videos_attributes][0][file]",
+      ),
+    ).toBe("blob-signed-id");
+  });
+
+  it("shows live upload progress while the video uploads directly", async () => {
+    const user = userEvent.setup();
+    // Keep the upload in flight so the progress UI can be asserted.
+    let releaseUpload: (value: { signedId: string }) => void = () => {};
+    const uploadGate = new Promise<{ signedId: string }>((resolve) => {
+      releaseUpload = resolve;
+    });
+    mockedApi.directUploadVideo.mockImplementation(
+      async (_file: File, onProgress?: (percent: number) => void) => {
+        onProgress?.(42);
+        return uploadGate;
+      },
+    );
+    mockedApi.postFormData.mockResolvedValue({
+      analysis_request: { id: 9, reference: "ANL-2026-0009" },
+    });
+    vi.spyOn(window, "alert").mockImplementation(() => {});
+
+    render(
+      <MemoryRouter>
+        <HireAnalysisPage />
+      </MemoryRouter>,
+    );
+
+    await user.click(
+      await screen.findByRole("button", { name: "Select Single Match Analysis" }),
+    );
+    await user.type(screen.getByLabelText("Title *"), "Jump serve review");
+    await user.type(
+      screen.getByLabelText("Description / Analysis Goals *"),
+      "Focus on toss height.",
+    );
+    await user.type(screen.getByLabelText("Name *"), "Jane Smith");
+    await user.type(screen.getByLabelText("Email *"), "jane@example.com");
+    fireEvent.change(screen.getByLabelText(/Click or drag to upload video file/), {
+      target: { files: [new File(["video-bytes"], "match.mp4", { type: "video/mp4" })] },
+    });
+    await user.click(screen.getByRole("button", { name: "Submit Request" }));
+    await user.click(screen.getByRole("button", { name: /Confirm & Submit/i }));
+    await user.click(screen.getByRole("button", { name: "Continue as guest" }));
+
+    // While the upload is in flight, the progress bar is live and the submit
+    // button reflects the uploading state, disabled.
+    expect(await screen.findByText(/Uploading video 1 of 1 — 42%/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Uploading…" })).toBeDisabled();
+
+    releaseUpload({ signedId: "blob-signed-id" });
+
+    expect(
+      await screen.findByRole("heading", { name: "Request Submitted!" }),
+    ).toBeInTheDocument();
+  });
+
+  it("falls back to the server-mediated upload when the direct upload is blocked", async () => {
+    const user = userEvent.setup();
+    // Status 0: the storage service never responded to the browser (e.g. the
+    // R2 bucket's CORS policy has not been applied yet).
+    mockedApi.directUploadVideo.mockRejectedValue(
+      new Error('Error storing "match.mp4". Status: 0'),
+    );
+    let releaseSubmit: (value: {
+      analysis_request: { id: number; reference: string };
+    }) => void = () => {};
+    mockedApi.postFormDataWithProgress.mockImplementation(
+      <T,>(
+        _endpoint: string,
+        _body: FormData,
+        onProgress?: (percent: number) => void,
+      ): Promise<T> => {
+        onProgress?.(55);
+        return new Promise((resolve) => {
+          releaseSubmit = resolve as unknown as typeof releaseSubmit;
+        }) as Promise<T>;
+      },
+    );
+    const warnMock = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    render(
+      <MemoryRouter>
+        <HireAnalysisPage />
+      </MemoryRouter>,
+    );
+
+    await user.click(
+      await screen.findByRole("button", { name: "Select Single Match Analysis" }),
+    );
+    await user.type(screen.getByLabelText("Title *"), "Jump serve review");
+    await user.type(
+      screen.getByLabelText("Description / Analysis Goals *"),
+      "Focus on toss height.",
+    );
+    await user.type(screen.getByLabelText("Name *"), "Jane Smith");
+    await user.type(screen.getByLabelText("Email *"), "jane@example.com");
+    fireEvent.change(screen.getByLabelText(/Click or drag to upload video file/), {
+      target: { files: [new File(["video-bytes"], "match.mp4", { type: "video/mp4" })] },
+    });
+    await user.click(screen.getByRole("button", { name: "Submit Request" }));
+    await user.click(screen.getByRole("button", { name: /Confirm & Submit/i }));
+    await user.click(screen.getByRole("button", { name: "Continue as guest" }));
+
+    // The fallback leg keeps the same progress bar alive.
+    expect(await screen.findByText(/Uploading via server — 55%/)).toBeInTheDocument();
+
+    releaseSubmit({ analysis_request: { id: 9, reference: "ANL-2026-0009" } });
+
+    expect(
+      await screen.findByRole("heading", { name: "Request Submitted!" }),
+    ).toBeInTheDocument();
+    expect(warnMock).toHaveBeenCalledWith(
+      "Direct video upload unavailable; falling back to server-mediated upload.",
+      expect.any(Error),
+    );
+    // The raw file (not a signed id) travelled through the API, which
+    // Rack::Cors covers — and the fetch-based helper was bypassed.
+    const [endpoint, body] = mockedApi.postFormDataWithProgress.mock.calls[0];
+    expect(endpoint).toBe("/analysis_requests");
+    expect(
+      (body as FormData).get(
+        "analysis_request[analysis_request_videos_attributes][0][file]",
+      ),
+    ).toBeInstanceOf(File);
+    expect(mockedApi.postFormData).not.toHaveBeenCalled();
   });
 });
 
